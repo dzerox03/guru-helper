@@ -20,6 +20,8 @@ const KONFIG = {
 };
 </script>
 <title>Kelas Bu Eka</title>
+<link rel="icon" type="image/png" href="ikon-bu-eka.png">
+<link rel="apple-touch-icon" href="ikon-bu-eka.png">
 <meta name="claude:search" content="Kelas Bu Eka: aplikasi web kelas untuk guru dan siswa. Guru mengatur jadwal mengajar, membuat tugas, mencatat nilai, nilai akhir berbobot, remedial, presensi harian, dan jurnal mengajar; siswa mengunggah tugas serta melihat nilai, kehadiran, dan jadwal. Mirip panel admin sekolah dengan sidebar gelap dan bilah atas hijau.">
 <style>
 :root{
@@ -85,7 +87,15 @@ label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10p
 
 /* login */
 .login{min-height:100vh;display:grid;place-items:center;padding:20px}
-.login-card{width:100%;max-width:380px;padding:24px}
+.login-card{width:100%;max-width:400px;padding:24px}
+.foto-login{display:block;width:min(220px,64%);height:auto;margin:0 auto 6px;border-radius:24px;background:#a9c8ef}
+.judul-login{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sandi{position:relative}
+.sandi input{padding-right:48px}
+.mata{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:var(--muted);cursor:pointer;display:grid;place-items:center;border-radius:8px}
+.mata:hover{color:var(--ink);background:var(--bg)}
+.mata:focus-visible{outline:2px solid var(--pri)}
+.form label>.sandi{margin-top:4px}
 .logo{width:48px;height:48px;border-radius:14px;background:var(--pri);display:grid;place-items:center;margin-bottom:14px}
 .login .seg{margin:16px 0 4px}
 .login .btn.full{margin-top:18px}
@@ -255,9 +265,9 @@ th.sep,td.sep{border-left:2px solid var(--line)}
 
 <section id="vLogin" class="login">
   <div class="card login-card">
-    <div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6M8 11h6"/></svg></div>
-    <h1>Kelas Bu Eka</h1>
-    <div class="muted" id="lblSekolah"></div>
+    <img class="foto-login" src="logo-bu-eka.jpg" width="480" height="480" alt="Ilustrasi Bu Eka, guru Biologi, dengan tulisan Kelas Bu Eka">
+    <h1 class="judul-login">Kelas Bu Eka</h1>
+    <div class="muted" id="lblSekolah" style="text-align:center"></div>
     <div class="seg" id="segRole">
       <button data-role="siswa" class="on">Siswa</button>
       <button data-role="guru">Guru</button>
@@ -1441,6 +1451,28 @@ function chipsKelas(sel, fnName, extra){
 async function pastikanGuru(){ if (!S.g) S.g = await call('guruData', S.user.token); return S.g; }
 function pilihKelas(key){ const d = S.g; if (!d.kelas.some(k => k.id === S[key])) S[key] = d.kelas[0] ? d.kelas[0].id : ''; return S[key]; }
 
+/* Tombol mata untuk melihat / menyembunyikan kata sandi */
+const MATA_BUKA = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const MATA_TUTUP = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+function pasangMata(akar){
+  (akar || document).querySelectorAll('input[type=password]').forEach(inp => {
+    if (inp.parentNode.classList.contains('sandi')) return;
+    const w = document.createElement('div'); w.className = 'sandi';
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'mata'; b.innerHTML = MATA_BUKA; b.setAttribute('aria-label', 'Tampilkan kata sandi');
+    b.onclick = () => {
+      const lihat = inp.type === 'password';
+      inp.type = lihat ? 'text' : 'password';
+      b.innerHTML = lihat ? MATA_TUTUP : MATA_BUKA;
+      b.setAttribute('aria-label', lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
+      inp.focus();
+    };
+    w.appendChild(b);
+  });
+}
+pasangMata(document.getElementById('vLogin'));
+
 /* ================= Login ================= */
 $('#lblSekolah').textContent = NAMA_SEKOLAH;
 if (DEMO){
@@ -1455,7 +1487,8 @@ $$('#segRole button').forEach(b => b.onclick = () => {
 $('#inPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btnLogin').click(); });
 $('#btnLogin').onclick = () => jalan(async () => {
   const u = await call('login', S.role, $('#inUser').value, $('#inPass').value);
-  $('#inPass').value = '';
+  $('#inPass').value = ''; $('#inPass').type = 'password';
+  const m = $('#vLogin .mata'); if (m) m.innerHTML = MATA_BUKA;
   masuk(u);
 });
 $('#btnMenu').onclick = () => document.body.classList.toggle(window.innerWidth >= 900 ? 'menu-tutup' : 'menu-buka');
@@ -2044,6 +2077,7 @@ async function vAkun(){
       <label>Email (opsional)<input id="gEmail" type="email" placeholder="opsional"></label>
       <label>Sandi awal (min. 6 karakter)<input id="gSandi" type="password" autocomplete="new-password"></label>
       <button class="btn" onclick="act.tambahGuru()">Tambah guru</button></div></div>` : ''}`;
+  pasangMata(main);
 }
 
 /* ================= Aksi ================= */
