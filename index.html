@@ -16,8 +16,8 @@ const KONFIG = {
   NAMA_SEKOLAH: 'Madrasah Aliyah Negeri Kotawaringin Timur'
 };
 </script>
-<title>Tugas Sekolah</title>
-<meta name="claude:search" content="Aplikasi web sekolah untuk guru dan siswa: pengumpulan tugas, pencatatan nilai, nilai akhir berbobot, remedial, presensi harian, jurnal mengajar, dan dasbor guru. Siswa mengunggah tugas dan mengecek nilai serta kehadiran. Mirip Google Classroom sederhana dengan buku nilai, tampilan kartu biru-putih yang ramah ponsel.">
+<title>Kelas Bu Eka</title>
+<meta name="claude:search" content="Kelas Bu Eka: aplikasi web kelas untuk guru dan siswa. Guru mengatur jadwal mengajar, membuat tugas, mencatat nilai, nilai akhir berbobot, remedial, presensi harian, dan jurnal mengajar; siswa mengunggah tugas serta melihat nilai, kehadiran, dan jadwal. Mirip panel admin sekolah dengan sidebar gelap dan bilah atas hijau.">
 <style>
 :root{
   color-scheme:light;
@@ -126,6 +126,16 @@ body.menu-tutup .isi{margin-left:0}
   .crumb{padding:12px 16px;font-size:14px}
 }
 
+/* jadwal */
+.minggu{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
+.minggu .card{margin:0}
+.hari-ini{border:2px solid var(--pri)}
+.sesi{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;border-left:4px solid var(--pri);background:var(--bg);border-radius:8px;padding:10px 10px 10px 12px;margin-top:10px}
+.jam{font-weight:800;font-variant-numeric:tabular-nums;min-width:104px}
+.aksi{display:flex;gap:6px;margin-left:auto}
+.sesi-ringkas{display:flex;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.sesi-ringkas:last-child{border-bottom:0}
+
 /* dashboard */
 .dash{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start;margin-bottom:8px}
 .dash .card{margin-bottom:20px;padding:22px}
@@ -144,7 +154,8 @@ dl.info{display:grid;grid-template-columns:minmax(110px,38%) minmax(0,1fr);margi
 dl.info dt,dl.info dd{padding:13px 0;border-bottom:1px solid var(--line);margin:0}
 dl.info dt{font-weight:600}
 dl.info dd::before{content:': '}
-table.garis{border:2px solid var(--line);min-width:600px}
+table.garis{border:2px solid var(--line)}
+@media (max-width:899px){table.garis{min-width:600px}}
 table.garis td:first-child{white-space:nowrap}
 table.garis th,table.garis td{border:1px solid var(--line);white-space:normal}
 table.garis th{background:#fff;color:var(--ink);font-size:14px;font-weight:700}
@@ -242,7 +253,7 @@ th.sep,td.sep{border-left:2px solid var(--line)}
 <section id="vLogin" class="login">
   <div class="card login-card">
     <div class="logo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6M8 11h6"/></svg></div>
-    <h1>Tugas Sekolah</h1>
+    <h1>Kelas Bu Eka</h1>
     <div class="muted" id="lblSekolah"></div>
     <div class="seg" id="segRole">
       <button data-role="siswa" class="on">Siswa</button>
@@ -260,7 +271,7 @@ th.sep,td.sep{border-left:2px solid var(--line)}
 <section id="vApp" hidden>
   <aside id="side">
     <div class="brand"><div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h6M8 11h6"/></svg></div>
-      <div><b>Tugas Sekolah</b><span id="brandSub">Madrasah</span></div></div>
+      <div><b>Kelas Bu Eka</b><span id="brandSub">Madrasah</span></div></div>
     <div class="pita" id="pita"></div>
     <nav id="nav"></nav>
   </aside>
@@ -273,7 +284,7 @@ th.sep,td.sep{border-left:2px solid var(--line)}
     </header>
     <div class="crumb" id="crumb"></div>
     <main id="main"></main>
-    <footer class="kaki"><span><b>Tugas Sekolah</b> · <span id="kakiSekolah"></span></span><span id="kakiPeran"></span></footer>
+    <footer class="kaki"><span><b>Kelas Bu Eka</b> · <span id="kakiSekolah"></span></span><span id="kakiPeran"></span></footer>
   </div>
 </section>
 
@@ -293,8 +304,10 @@ const KOLOM = {
   Tugas:     ['id', 'idKelas', 'judul', 'deskripsi', 'tenggat', 'dibuat', 'jenis', 'kategori', 'lampiranId', 'lampiranNama', 'lampiranUrl', 'tautan'],
   Kumpul:    ['id', 'idTugas', 'idSiswa', 'fileId', 'namaFile', 'url', 'waktu', 'nilai', 'komentar', 'remedial'],
   Pertemuan: ['id', 'idKelas', 'tanggal', 'jamKe', 'materi', 'catatan'],
-  Absen:     ['id', 'idKelas', 'tanggal', 'idSiswa', 'status', 'ket'] // hanya I/S/A; yang tidak tercatat = Hadir
+  Absen:     ['id', 'idKelas', 'tanggal', 'idSiswa', 'status', 'ket'], // hanya I/S/A; yang tidak tercatat = Hadir
+  Jadwal:    ['id', 'idKelas', 'hari', 'mulai', 'selesai', 'jamKe', 'ruang', 'catatan'] // hari 1 = Senin ... 7 = Minggu
 };
+const NAMA_HARI = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
 const KATEGORI = ['Tugas', 'UH', 'PTS', 'PAS'];
 const NAMA_KATEGORI = { Tugas: 'Tugas', UH: 'Ulangan Harian', PTS: 'PTS', PAS: 'PAS' };
 const BOBOT_AWAL = { Tugas: 30, UH: 30, PTS: 20, PAS: 20 };
@@ -443,6 +456,7 @@ function guruData(token) {
       });
     }).sort(function (a, b) { return b.tenggat.localeCompare(a.tenggat); }),
     komentarCepat: json_(g.komentarCepat, KOMENTAR_AWAL),
+    jadwal: daftarJadwal_(kelas),
     profil: { nama: g.nama || u.nama, username: g.username || '' }
   };
 }
@@ -929,7 +943,61 @@ function dasbor(token, hariIni) {
   });
   tugasAktif.sort(function (a, b) { return a.tenggat.localeCompare(b.tenggat); });
   perhatian.sort(function (a, b) { return b.alasan.length - a.alasan.length; });
-  return { perluDinilai: perluDinilai, tugasAktif: tugasAktif.slice(0, 6), kelas: kelasRingkas, perhatian: perhatian.slice(0, 20) };
+  const hk = hariDari_(hariIni);
+  const jadwalHariIni = daftarJadwal_(kelasSaya_(u)).filter(function (j) { return j.hari === hk; }).map(function (j) {
+    return Object.assign(j, { presensi: pert.some(function (x) { return x.idKelas === j.idKelas && x.tanggal === hariIni; }) });
+  });
+  return { perluDinilai: perluDinilai, tugasAktif: tugasAktif.slice(0, 6), kelas: kelasRingkas, perhatian: perhatian.slice(0, 20), jadwalHariIni: jadwalHariIni };
+}
+
+/* --- jadwal mengajar --- */
+function hariDari_(tgl) {
+  const p = String(tgl).split('-').map(Number);
+  const d = new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+  return d === 0 ? 7 : d;
+}
+function daftarJadwal_(kelasList) {
+  const peta = {};
+  kelasList.forEach(function (k) { peta[k.id] = k; });
+  return ST.rows('Jadwal').filter(function (j) { return peta[j.idKelas]; }).map(function (j) {
+    const k = peta[j.idKelas];
+    return { id: j.id, idKelas: j.idKelas, kelas: k.nama, mapel: k.mapel || '', hari: +j.hari, mulai: j.mulai,
+      selesai: j.selesai, jamKe: j.jamKe || '', ruang: j.ruang || '', catatan: j.catatan || '' };
+  }).sort(function (a, b) { return a.hari - b.hari || a.mulai.localeCompare(b.mulai); });
+}
+function simpanJadwal(token, d) {
+  const u = auth_(token, 'guru');
+  d = d || {};
+  const hari = +d.hari, mulai = str_(d.mulai).slice(0, 5), selesai = str_(d.selesai).slice(0, 5);
+  if (!d.idKelas) err_('Pilih kelas.');
+  if (!(hari >= 1 && hari <= 7)) err_('Pilih hari.');
+  if (!/^\d{2}:\d{2}$/.test(mulai) || !/^\d{2}:\d{2}$/.test(selesai)) err_('Jam mulai dan jam selesai wajib diisi.');
+  if (selesai <= mulai) err_('Jam selesai harus setelah jam mulai.');
+  return ST.lock(function () {
+    cekKelas_(u, d.idKelas);
+    const semua = daftarJadwal_(kelasSaya_(u));
+    if (d.id && !semua.some(function (j) { return j.id === d.id; })) err_('Jadwal tidak ditemukan.');
+    const b = semua.find(function (j) { return j.hari === hari && j.id !== d.id && j.mulai < selesai && j.selesai > mulai; });
+    if (b) err_('Bentrok dengan jadwal ' + b.kelas + ', pukul ' + b.mulai + ' – ' + b.selesai + '.');
+    const isi = { idKelas: d.idKelas, hari: hari, mulai: mulai, selesai: selesai, jamKe: str_(d.jamKe), ruang: str_(d.ruang), catatan: str_(d.catatan) };
+    if (d.id) {
+      const r = ST.rows('Jadwal').find(function (j) { return j.id === d.id; });
+      ST.update('Jadwal', r._row, isi);
+      return d.id;
+    }
+    const id = ST.uid();
+    ST.append('Jadwal', [Object.assign({ id: id }, isi)]);
+    return id;
+  });
+}
+function hapusJadwal(token, id) {
+  const u = auth_(token, 'guru');
+  return ST.lock(function () {
+    if (!daftarJadwal_(kelasSaya_(u)).some(function (j) { return j.id === id; })) err_('Jadwal tidak ditemukan.');
+    const r = ST.rows('Jadwal').find(function (j) { return j.id === id; });
+    ST.remove('Jadwal', [r._row]);
+    return true;
+  });
 }
 
 /* --- siswa --- */
@@ -953,7 +1021,7 @@ function siswaData(token) {
   const c = { I: 0, S: 0, A: 0 };
   ab.forEach(function (a) { if (c[a.status] != null) c[a.status]++; });
   return {
-    kkm: st.kkm, mapel: st.mapel, tugas: tugas,
+    kkm: st.kkm, mapel: st.mapel, tugas: tugas, jadwal: k.id ? daftarJadwal_([k]) : [],
     kehadiran: {
       pertemuan: pert.length, H: Math.max(0, pert.length - ab.length), I: c.I, S: c.S, A: c.A,
       catatan: ab.slice(0, 10).map(function (a) { return { tanggal: a.tanggal, status: a.status, ket: a.ket }; })
@@ -1081,6 +1149,11 @@ function isiDataDemo() {
   }
   const materi = ['Pengenalan sel', 'Struktur sel hewan', 'Struktur sel tumbuhan', 'Organel sel', 'Transport membran', 'Praktikum mikroskop'];
   hari.reverse().forEach((t, i) => ST.append('Pertemuan', [{ id: 'm' + i, idKelas: 'k1', tanggal: t, jamKe: '3–4', materi: materi[i % materi.length], catatan: i === 2 ? 'Proyektor rusak, materi lewat papan tulis' : '' }]));
+  const hk = new Date().getDay() || 7;
+  const jd = [[1, 'k1', '07:30', '09:00', '1–2', 'Lab Biologi'], [2, 'k2', '09:15', '10:45', '3–4', 'X IPA 2'],
+    [4, 'k1', '10:00', '11:30', '4–5', 'X IPA 1'], [5, 'k2', '07:30', '09:00', '1–2', 'Lab Biologi']];
+  if (!jd.some(j => j[0] === hk)) jd.push([hk, 'k1', '13:00', '14:30', '7–8', 'X IPA 1']);
+  ST.append('Jadwal', jd.map((j, i) => ({ id: 'j' + i, idKelas: j[1], hari: j[0], mulai: j[2], selesai: j[3], jamKe: j[4], ruang: j[5], catatan: '' })));
   const ab = [[1, 's4', 'A', ''], [3, 's4', 'A', ''], [2, 's5', 'S', 'Demam'], [4, 's3', 'I', 'Acara keluarga'], [hari.length - 1, 's4', 'S', '']];
   ab.forEach(([i, s, st, ket], n) => { if (hari[i]) ST.append('Absen', [{ id: 'a' + n, idKelas: 'k1', tanggal: hari[i], idSiswa: s, status: st, ket }]); });
 }
@@ -1197,6 +1270,9 @@ const API = {
     return daftarRemedial(t, tg.idKelas);
   },
 
+  async simpanJadwal(t, d) { const id = await rpc('simpan_jadwal', { p_token: t, p_data: d }); basi(); return id; },
+  async hapusJadwal(t, id) { await rpc('hapus_jadwal', { p_token: t, p_id: id }); basi(); return true; },
+
   async presensiHari(t, k, tgl) { await snap(SEGAR); return presensiHari(t, k, tgl); },
   async simpanPresensi(t, k, tgl, d) { await rpc('simpan_presensi', { p_token: t, p_kelas: k, p_tanggal: tgl, p_data: d }); basi(); return true; },
   async hapusPresensi(t, k, tgl) { await rpc('hapus_presensi', { p_token: t, p_kelas: k, p_tanggal: tgl }); basi(); return true; },
@@ -1216,7 +1292,7 @@ const API = {
 </script>
 <script>
 /* ================= Util ================= */
-const NAMA_SEKOLAH = (KONFIG.NAMA_SEKOLAH || 'Tugas Sekolah') + (DEMO ? ' (mode demo)' : '');
+const NAMA_SEKOLAH = (KONFIG.NAMA_SEKOLAH || 'Kelas Bu Eka') + (DEMO ? ' (mode demo)' : '');
 const MAKS_MB = 10;
 const UI_KAT = [['Tugas', 'Tugas'], ['UH', 'Ulangan Harian'], ['PTS', 'PTS'], ['PAS', 'PAS']];
 const UI_STATUS = { H: 'Hadir', I: 'Izin', S: 'Sakit', A: 'Alpa' };
@@ -1349,6 +1425,7 @@ const IKON = {
   kelas: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.3c2.2.7 3.5 2.8 3.5 5.7"/>',
   akun: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
   keluar: '<path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M10 16l-4-4 4-4M6 12h10"/>',
+  jadwal: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M13 13h4M13 17h4"/>',
   papan: '<path d="M9 3h6v3H9zM7 4.5H6a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5.5a1 1 0 0 0-1-1h-1M8.5 11h7M8.5 15h7"/>'
 };
 const ikon = (k, ukuran) => `<svg viewBox="0 0 24 24" width="${ukuran || 20}" height="${ukuran || 20}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IKON[k]}</svg>`;
@@ -1363,7 +1440,7 @@ function masuk(u){
   $('#kakiSekolah').textContent = NAMA_SEKOLAH;
   $('#kakiPeran').textContent = u.role === 'guru' ? 'Masuk sebagai guru' : 'Siswa ' + (u.kelas || '') + ' · NIS ' + (u.nis || '');
   const menu = u.role === 'guru'
-    ? [['beranda','Dashboard'],['h','PEMBELAJARAN'],['tugas','Tugas'],['presensi','Presensi & Jurnal'],['nilai','Nilai'],['kelas','Kelas & Siswa'],['h','AKUN'],['akun','Akun']]
+    ? [['beranda','Dashboard'],['h','PEMBELAJARAN'],['jadwal','Jadwal Mengajar'],['tugas','Tugas'],['presensi','Presensi & Jurnal'],['nilai','Nilai'],['kelas','Kelas & Siswa'],['h','AKUN'],['akun','Akun']]
     : [['tugas','Tugas Saya'],['nilai','Nilai & Kehadiran'],['h','AKUN'],['akun','Akun']];
   S.label = {};
   menu.forEach(m => { if (m[0] !== 'h') S.label[m[0]] = m[1]; });
@@ -1387,7 +1464,7 @@ function go(tab){
   setCrumb(S.label[tab]);
   window.scrollTo(0, 0);
   const r = S.user.role === 'guru'
-    ? {beranda: gBeranda, tugas: gTugas, presensi: gPresensi, nilai: gNilai, kelas: gKelas, akun: vAkun}
+    ? {beranda: gBeranda, jadwal: gJadwal, tugas: gTugas, presensi: gPresensi, nilai: gNilai, kelas: gKelas, akun: vAkun}
     : {tugas: sTugas, nilai: sNilai, akun: vAkun};
   main.innerHTML = '<p class="muted">Memuat…</p>';
   jalan(() => r[tab]());
@@ -1411,6 +1488,13 @@ async function gBeranda(){
           <div class="muted">Guru</div>
           <div class="small muted" style="margin-top:4px">${salam} · ${tglHari(hariIni())}</div>
           <div class="row"><button class="btn" onclick="go('tugas')">Buat Tugas</button><button class="btn garis" onclick="go('akun')">Ganti Sandi</button></div>
+        </div>
+        <div class="card"><div class="judul-kartu">${ikon('jadwal', 26)}Jadwal Hari Ini<span class="small muted" style="margin-left:auto;font-weight:500">${NAMA_HARI_UI[new Date().getDay() || 7]}</span></div>
+          ${d.jadwalHariIni.length ? d.jadwalHariIni.map(j => `<div class="sesi-ringkas">
+            <div class="jam">${esc(j.mulai)}–${esc(j.selesai)}</div>
+            <div class="grow"><b>${esc(j.kelas)}</b>${j.mapel ? ' · ' + esc(j.mapel) : ''}<div class="small muted">${[j.jamKe ? 'Jam ke-' + esc(j.jamKe) : '', j.ruang ? esc(j.ruang) : ''].filter(Boolean).join(' · ')}</div></div>
+            ${j.presensi ? '<span class="badge solid-ok">Sudah presensi</span>' : `<button class="btn sm" onclick="act.kePresensi('${j.idKelas}')">Presensi</button>`}
+          </div>`).join('') : `<p class="muted" style="margin:12px 0 0">Tidak ada jadwal mengajar hari ini. <button class="lnk" onclick="go('jadwal')">Atur jadwal</button></p>`}
         </div>
         <div class="card"><div class="judul-kartu">${ikon('papan', 26)}Ringkasan Hari Ini</div>
           <dl class="info">
@@ -1466,6 +1550,41 @@ async function gBeranda(){
         : '<p class="muted">Tidak ada siswa yang perlu perhatian khusus.</p>'}
       <p class="muted small" style="margin-top:8px">Kriteria: tidak mengumpulkan ≥ 2 tugas, alpa ≥ 2 kali bulan ini, atau nilai akhir di bawah KKM.</p>
     </div>`;
+}
+
+/* ================= GURU: Jadwal mengajar ================= */
+const NAMA_HARI_UI = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+const WARNA_KELAS = ['#321fdb', '#2eb85c', '#f9b115', '#e55353', '#3399ff', '#9b59b6', '#e67e22', '#16a085'];
+function warnaKelas(id){ const i = S.g ? S.g.kelas.findIndex(k => k.id === id) : 0; return WARNA_KELAS[(i < 0 ? 0 : i) % WARNA_KELAS.length]; }
+function menit(j){ const p = String(j).split(':').map(Number); return p[0] * 60 + (p[1] || 0); }
+function lamaWaktu(m){ const j = Math.floor(m / 60), r = m % 60; return (j ? j + ' jam' : '') + (j && r ? ' ' : '') + (r ? r + ' menit' : '') || '0 menit'; }
+function hariKe(tgl){ const p = tgl.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]).getDay() || 7; }
+
+async function gJadwal(){
+  const d = S.g = await call('guruData', S.user.token);
+  const hk = new Date().getDay() || 7;
+  const hari = [1, 2, 3, 4, 5, 6].concat(d.jadwal.some(j => j.hari === 7) ? [7] : []);
+  const total = d.jadwal.reduce((a, j) => a + menit(j.selesai) - menit(j.mulai), 0);
+  main.innerHTML = `
+    <div class="card"><div class="item-head"><div><h2>Jadwal Mengajar</h2>
+        <div class="muted small">${d.jadwal.length} pertemuan per minggu · ${lamaWaktu(total)} tatap muka</div></div>
+      ${d.kelas.length ? '<button class="btn" onclick="act.formJadwal()">+ Tambah jadwal</button>' : ''}</div>
+      ${d.kelas.length ? '' : '<p class="muted" style="margin-top:10px">Buat kelas dulu di menu <b>Kelas &amp; Siswa</b>.</p>'}
+      ${d.kelas.length > 1 ? `<div class="legenda" style="margin-top:12px">${d.kelas.map(k => `<span><b style="color:${warnaKelas(k.id)}">■</b> ${esc(k.nama)}</span>`).join('')}</div>` : ''}
+    </div>
+    <div class="minggu">${hari.map(h => {
+      const list = d.jadwal.filter(j => j.hari === h);
+      return `<div class="card ${h === hk ? 'hari-ini' : ''}">
+        <div class="item-head"><h3 style="margin:0">${NAMA_HARI_UI[h]}</h3>${h === hk ? '<span class="badge solid-ok">Hari ini</span>' : `<span class="small muted">${list.length ? list.length + ' sesi' : ''}</span>`}</div>
+        ${list.length ? list.map(j => `<div class="sesi" style="border-left-color:${warnaKelas(j.idKelas)}">
+          <div class="jam">${esc(j.mulai)}–${esc(j.selesai)}</div>
+          <div class="grow" style="min-width:140px"><b>${esc(j.kelas)}</b>${j.mapel ? ' · ' + esc(j.mapel) : ''}
+            <div class="small muted">${[j.jamKe ? 'Jam ke-' + esc(j.jamKe) : '', j.ruang ? esc(j.ruang) : '', j.catatan ? esc(j.catatan) : ''].filter(Boolean).join(' · ') || '&nbsp;'}</div></div>
+          <div class="aksi"><button class="btn sec sm" onclick="act.formJadwal('${j.id}')">Edit</button><button class="btn danger sm" onclick="act.hapusJadwal('${j.id}')">Hapus</button></div>
+        </div>`).join('') : '<div class="small muted" style="padding-top:10px">Tidak ada jadwal.</div>'}
+        ${d.kelas.length ? `<button class="link" style="padding:10px 0 0" onclick="act.formJadwal('', ${h})">+ Tambah di hari ${NAMA_HARI_UI[h]}</button>` : ''}
+      </div>`;
+    }).join('')}</div>`;
 }
 
 /* ================= GURU: Tugas ================= */
@@ -1594,7 +1713,7 @@ function renderPantau(filter, scroll){
 function teksPengingat(){
   const d = S.mon, belum = d.siswa.filter(s => s.status === 'Belum');
   return `📌 Pengingat tugas *${d.tugas.judul}* (${d.tugas.kelas})\nTenggat: ${tgl(d.tugas.tenggat)}\n\nBelum mengumpulkan (${belum.length}):\n` +
-    belum.map((s, i) => `${i + 1}. ${s.nama}`).join('\n') + '\n\nSegera kumpulkan lewat aplikasi tugas, ya. Terima kasih.';
+    belum.map((s, i) => `${i + 1}. ${s.nama}`).join('\n') + '\n\nSegera kumpulkan lewat aplikasi Kelas Bu Eka, ya. Terima kasih.';
 }
 function perubahan(){
   return S.mon.siswa.filter(s => {
@@ -1648,6 +1767,10 @@ async function gPresensi(idK){
       </div>
       <div class="savebar"><span class="small muted">${esc(S.g.kelas.find(k => k.id === id).nama)}</span>
         <button class="btn" onclick="act.simpanPresensi()">Simpan presensi &amp; jurnal</button></div>`;
+    if (!r.jurnal.jamKe){
+      const jd = (S.g.jadwal || []).find(x => x.idKelas === id && x.hari === hariKe(S.presTgl) && x.jamKe);
+      if (jd) $('#jJam').value = jd.jamKe;
+    }
     hitungHISA();
   } else {
     const [r, tb] = await Promise.all([call('rekapPresensi', S.user.token, id, S.presBulan), call('tabelPresensi', S.user.token, id, S.presBulan)]);
@@ -1804,6 +1927,10 @@ async function sTugas(){
   main.innerHTML = `
     <div class="card"><h2>Halo, ${esc(S.user.nama.split(' ')[0])}!</h2>
       <div class="muted">${aktif ? `Ada <b>${aktif}</b> tugas yang belum kamu kirim.` : 'Semua tugas aktif sudah kamu kirim.'}</div></div>
+    ${d.jadwal && d.jadwal.length ? `<div class="card"><div class="judul-kartu">${ikon('jadwal', 24)}Jadwal pelajaran${d.mapel ? ' ' + esc(d.mapel) : ''}</div>
+      ${d.jadwal.map(j => `<div class="sesi-ringkas"><div style="min-width:70px"><b>${NAMA_HARI_UI[j.hari]}</b></div>
+        <div class="jam">${esc(j.mulai)}–${esc(j.selesai)}</div><div class="grow small muted">${[j.jamKe ? 'Jam ke-' + esc(j.jamKe) : '', esc(j.ruang)].filter(Boolean).join(' · ')}</div>
+        ${j.hari === (new Date().getDay() || 7) ? '<span class="badge solid-ok">Hari ini</span>' : ''}</div>`).join('')}</div>` : ''}
     ${list.length ? list.map(t => {
       const dinilai = t.nilai !== '' || t.remedial !== '', dk = t.jenis === 'kelas';
       return `<div class="card item">
@@ -1976,6 +2103,35 @@ const act = {
   },
   salinPengingat(){ salin(teksPengingat(), 'Pesan pengingat tersalin'); },
 
+  formJadwal: (id, hariAwal) => jalan(async () => {
+    await pastikanGuru();
+    const j = id ? S.g.jadwal.find(x => x.id === id) : null;
+    let v = j ? Object.assign({}, j) : { id: '', idKelas: S.g.kelas[0] ? S.g.kelas[0].id : '', hari: hariAwal || (new Date().getDay() || 7),
+      mulai: '07:30', selesai: '09:00', jamKe: '', ruang: '', catatan: '' };
+    for (;;) {
+      const ok = await modal(j ? 'Edit jadwal' : 'Tambah jadwal', `<div class="form">
+        <label>Kelas<select id="jdKelas">${S.g.kelas.map(k => `<option value="${k.id}" ${v.idKelas === k.id ? 'selected' : ''}>${esc(k.nama)}${k.mapel ? ' · ' + esc(k.mapel) : ''}</option>`).join('')}</select></label>
+        <label>Hari<select id="jdHari">${[1, 2, 3, 4, 5, 6, 7].map(h => `<option value="${h}" ${+v.hari === h ? 'selected' : ''}>${NAMA_HARI_UI[h]}</option>`).join('')}</select></label>
+        <div class="dua-kol"><label>Jam mulai<input id="jdMulai" type="time" value="${esc(v.mulai)}"></label>
+          <label>Jam selesai<input id="jdSelesai" type="time" value="${esc(v.selesai)}"></label></div>
+        <div class="dua-kol"><label>Jam pelajaran ke-<input id="jdJamKe" value="${esc(v.jamKe)}" placeholder="mis. 1–2"></label>
+          <label>Ruang<input id="jdRuang" value="${esc(v.ruang)}" placeholder="mis. Lab Biologi"></label></div>
+        <label>Catatan (opsional)<input id="jdCatatan" value="${esc(v.catatan)}" placeholder="mis. minggu ganjil saja"></label>
+      </div>`, j ? 'Simpan perubahan' : 'Tambah');
+      if (!ok) return;
+      v = { id: j ? j.id : '', idKelas: $('#jdKelas').value, hari: $('#jdHari').value, mulai: $('#jdMulai').value, selesai: $('#jdSelesai').value,
+        jamKe: $('#jdJamKe').value, ruang: $('#jdRuang').value, catatan: $('#jdCatatan').value };
+      try { await call('simpanJadwal', S.user.token, v); break; }
+      catch (e) { toast(e.message, true); }
+    }
+    toast(j ? 'Jadwal diperbarui' : 'Jadwal ditambahkan');
+    gJadwal();
+  }),
+  hapusJadwal: id => jalan(async () => {
+    const j = S.g.jadwal.find(x => x.id === id);
+    if (!await tanya(`Hapus jadwal ${j.kelas} hari ${NAMA_HARI_UI[j.hari]}, ${j.mulai}–${j.selesai}?`)) return;
+    await call('hapusJadwal', S.user.token, id); toast('Jadwal dihapus'); gJadwal();
+  }),
   keNilai(id){ S.nilaiKelas = id; S.nilaiMode = 'akhir'; go('nilai'); },
   kePresensi(id){ S.presKelas = id; S.presMode = 'hari'; S.presTgl = hariIni(); go('presensi'); },
   setHadir(id, st){
