@@ -13,6 +13,9 @@
 const KONFIG = {
   SUPABASE_URL: 'https://kxkmyxkpjelzrypwiptv.supabase.co',
   SUPABASE_KEY: 'sb_publishable_VlZJEmFslfYTydLu7Ec9ig_vvo6An_t',
+  // URL aplikasi web Apps Script "PenyimpananDrive" (berakhiran /exec).
+  // Jika diisi, file tugas siswa & lampiran soal disimpan di Google Drive.
+  DRIVE_URL: '',
   NAMA_SEKOLAH: 'Madrasah Aliyah Negeri Kotawaringin Timur'
 };
 </script>
@@ -1060,6 +1063,7 @@ function kumpulkan(token, idTugas, namaFile, mime, base64) {
 /* ===== Penyimpanan: Supabase (bila KONFIG diisi) atau mode demo ===== */
 const DEMO = !KONFIG.SUPABASE_URL || !KONFIG.SUPABASE_KEY;
 const CONFIG = { MAKS_FILE_MB: 10 };
+const DRIVE = !DEMO && !!KONFIG.DRIVE_URL; // file tugas & lampiran disimpan di Google Drive
 let SNAP = null, SNAP_PROSES = null;
 
 /* Data yang sudah diambil dari server disimpan sementara (SNAP) agar
@@ -1188,6 +1192,28 @@ async function berkas(body) {
   if (!r.ok || j.error) throw new Error(j.error || j.message || 'Gagal memproses file.');
   return j;
 }
+async function drive(body) {
+  let r, j;
+  try { r = await fetch(KONFIG.DRIVE_URL, { method: 'POST', body: JSON.stringify(body) }); }
+  catch (e) { throw new Error('Tidak bisa terhubung ke Google Drive. Periksa koneksi internet.'); }
+  try { j = await r.json(); } catch (e) { j = null; }
+  if (!j) throw new Error('Layanan Google Drive belum terpasang dengan benar (periksa DRIVE_URL).');
+  if (j.error) throw new Error(j.error);
+  return j;
+}
+function keBase64(f) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(f); });
+}
+const urlDrive = id => 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view';
+async function unggahLampiran(t, f) {
+  if (DRIVE) {
+    const r = await drive({ aksi: 'unggah_lampiran', token: t, nama: f.name, mime: f.type, data: await keBase64(f) });
+    return r.path;
+  }
+  const u = await berkas({ aksi: 'unggah_lampiran', token: t, nama: f.name });
+  await unggah(u, f);
+  return u.path;
+}
 async function unggah(u, f) {
   const { error } = await SB.storage.from(u.bucket).uploadToSignedUrl(u.path, u.token, f, { contentType: f.type || 'application/octet-stream' });
   if (error) throw new Error(/size|large|413/i.test(error.message || '') ? 'Ukuran file melebihi ' + CONFIG.MAKS_FILE_MB + ' MB.' : (error.message || 'Gagal mengunggah file.'));
@@ -1200,7 +1226,8 @@ async function snap(maxUmur) {
       try {
         const data = await rpc(S.user.role === 'guru' ? 'data_guru' : 'data_siswa', { p_token: S.user.token });
         (data.Tugas || []).forEach(t => {
-          t.lampiranUrl = t.lampiranId ? KONFIG.SUPABASE_URL + '/storage/v1/object/public/lampiran/' + t.lampiranId.split('/').map(encodeURIComponent).join('/') : '';
+          t.lampiranUrl = !t.lampiranId ? '' : t.lampiranId.indexOf('drive:') === 0 ? urlDrive(t.lampiranId.slice(6))
+            : KONFIG.SUPABASE_URL + '/storage/v1/object/public/lampiran/' + t.lampiranId.split('/').map(encodeURIComponent).join('/');
         });
         (data.Kumpul || []).forEach(k => { k.url = ''; });
         SNAP = { data: data, waktu: Date.now() };
@@ -1236,9 +1263,7 @@ const API = {
     delete x.lampiran;
     if (d.lampiran && d.lampiran.file) {
       const f = d.lampiran.file;
-      const u = await berkas({ aksi: 'unggah_lampiran', token: t, nama: f.name });
-      await unggah(u, f);
-      x.lampiranPath = u.path; x.lampiranNama = f.name;
+      x.lampiranPath = await unggahLampiran(t, f); x.lampiranNama = f.name;
     }
     const n = await rpc('buat_tugas', { p_token: t, p_data: x }); basi(); return n;
   },
@@ -1247,9 +1272,7 @@ const API = {
     delete x.lampiran;
     if (d.lampiran && d.lampiran.file) {
       const f = d.lampiran.file;
-      const u = await berkas({ aksi: 'unggah_lampiran', token: t, nama: f.name });
-      await unggah(u, f);
-      x.lampiranPath = u.path; x.lampiranNama = f.name;
+      x.lampiranPath = await unggahLampiran(t, f); x.lampiranNama = f.name;
     }
     await rpc('ubah_tugas', { p_token: t, p_tugas: id, p_data: x }); basi(); return true;
   },
@@ -1259,7 +1282,11 @@ const API = {
   async simpanNilaiBanyak(t, id, daftar) {
     await rpc('simpan_nilai', { p_token: t, p_tugas: id, p_daftar: daftar }); basi(); await snap(0); return monitor(t, id);
   },
-  async bukaFile(t, idKumpul) { return (await berkas({ aksi: 'lihat', token: t, idKumpul: idKumpul })).url; },
+  async bukaFile(t, idKumpul) {
+    const k = ST.rows('Kumpul').find(x => x.id === idKumpul);
+    if (k && String(k.fileId).indexOf('drive:') === 0) return urlDrive(k.fileId.slice(6));
+    return (await berkas({ aksi: 'lihat', token: t, idKumpul: idKumpul })).url;
+  },
 
   async rekapNilai(t, k) { await snap(SEGAR); return rekapNilai(t, k); },
   async tabelNilai(t, k) { await snap(SEGAR); return tabelNilai(t, k); },
@@ -1281,6 +1308,11 @@ const API = {
 
   async siswaData(t) { await snap(0); return siswaData(t); },
   async kirimTugas(t, idTugas, f) {
+    if (DRIVE) {
+      const r = await drive({ aksi: 'unggah_tugas', token: t, idTugas: idTugas, nama: f.name, mime: f.type, data: await keBase64(f) });
+      basi();
+      return r;
+    }
     const u = await berkas({ aksi: 'unggah_tugas', token: t, idTugas: idTugas, nama: f.name });
     await unggah(u, f);
     const r = await berkas({ aksi: 'kumpulkan', token: t, idTugas: idTugas, path: u.path, nama: f.name });
