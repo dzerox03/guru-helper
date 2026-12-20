@@ -549,6 +549,19 @@ function hapusSiswa(token, idSiswa) {
   });
 }
 
+function hapusSemuaSiswa(token, idKelas) {
+  const u = auth_(token, 'guru');
+  return ST.lock(function () {
+    cekKelas_(u, idKelas);
+    const ids = {};
+    const baris = ST.rows('Siswa').filter(function (s) { if (s.idKelas === idKelas) { ids[s.id] = true; return true; } return false; });
+    ST.remove('Kumpul', ST.rows('Kumpul').filter(function (k) { return ids[k.idSiswa]; }).map(function (k) { return k._row; }));
+    ST.remove('Absen', ST.rows('Absen').filter(function (a) { return ids[a.idSiswa]; }).map(function (a) { return a._row; }));
+    ST.remove('Siswa', baris.map(function (s) { return s._row; }));
+    return baris.length;
+  });
+}
+
 function resetSandi(token, idSiswa) {
   const u = auth_(token, 'guru');
   return ST.lock(function () {
@@ -1256,6 +1269,7 @@ const API = {
   async daftarSiswa(t, k) { await snap(SEGAR); return daftarSiswa(t, k); },
   async tambahSiswa(t, k, teks) { const r = await rpc('tambah_siswa', { p_token: t, p_kelas: k, p_teks: teks }); basi(); return r; },
   async hapusSiswa(t, id) { await rpc('hapus_siswa', { p_token: t, p_siswa: id }); basi(); return true; },
+  async hapusSemuaSiswa(t, k) { const n = await rpc('hapus_semua_siswa', { p_token: t, p_kelas: k }); basi(); return n; },
   resetSandi: (t, id) => rpc('reset_sandi', { p_token: t, p_siswa: id }),
 
   async buatTugas(t, d) {
@@ -1936,7 +1950,8 @@ async function gKelas(sel){
     </div>
     <div class="card">
       <div class="item-head"><h2>Siswa ${esc(kelas.nama)} (${siswa.length})</h2>
-        <button class="btn danger sm" onclick="act.hapusKelas('${idK}')">Hapus kelas</button></div>
+        <div class="row">${siswa.length ? `<button class="btn danger sm" onclick="act.hapusSemuaSiswa('${idK}', ${siswa.length})">Hapus semua siswa</button>` : ''}
+          <button class="btn danger sm" onclick="act.hapusKelas('${idK}')">Hapus kelas</button></div></div>
       ${siswa.length ? `<ul class="slist">${siswa.map((s, i) => `<li>
         <span class="no">${i + 1}</span>
         <div class="grow"><b>${esc(s.nama)}</b><div class="muted small">NIS ${esc(s.nis)}</div></div>
@@ -2239,6 +2254,17 @@ const act = {
     toast(r.ditambah + ' siswa ditambahkan' + (r.dilewati.length ? ', ' + r.dilewati.length + ' dilewati' : ''));
     if (r.dilewati.length) await info('Baris yang dilewati', r.dilewati.join('\n'));
     gKelas();
+  }),
+  hapusSemuaSiswa: (idK, n) => jalan(async () => {
+    const k = S.g.kelas.find(x => x.id === idK);
+    const ok = await modal('Hapus semua siswa', `<p>Semua <b>${n} siswa</b> di kelas <b>${esc(k.nama)}</b> akan dihapus, beserta
+      <b>nilai, pengumpulan tugas, dan catatan presensinya</b>. Tindakan ini tidak bisa dibatalkan.</p>
+      <p class="small muted">File tugas yang sudah tersimpan di Google Drive/Storage tidak ikut terhapus.</p>
+      <label>Ketik <b>HAPUS</b> untuk melanjutkan<input id="kfHapus" autocomplete="off"></label>`, 'Hapus semua', 'Batal');
+    if (!ok) return;
+    if ($('#kfHapus').value.trim().toUpperCase() !== 'HAPUS') throw new Error('Penghapusan dibatalkan: ketik HAPUS untuk konfirmasi.');
+    const jml = await call('hapusSemuaSiswa', S.user.token, idK);
+    toast(jml + ' siswa dihapus dari ' + k.nama); gKelas();
   }),
   hapusSiswa: (id, el) => jalan(async () => {
     if (!await tanya('Hapus siswa ' + el.dataset.nama + '?')) return;
