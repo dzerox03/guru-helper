@@ -574,6 +574,35 @@ function buatTugas(token, d) {
   });
 }
 
+function ubahTugas(token, idTugas, d) {
+  const u = auth_(token, 'guru');
+  d = d || {};
+  const judul = str_(d.judul);
+  if (!judul) err_('Judul tugas wajib diisi.');
+  if (!d.tenggat || isNaN(new Date(d.tenggat))) err_('Tanggal/tenggat belum diisi.');
+  const tautan = str_(d.tautan);
+  if (tautan && !/^https?:\/\//i.test(tautan)) err_('Tautan harus diawali http:// atau https://');
+  const jenis = d.jenis === 'kelas' ? 'kelas' : 'unggah';
+  return ST.lock(function () {
+    const t = cekTugas_(u, idTugas);
+    if (jenis === 'kelas' && (t.jenis || 'unggah') === 'unggah' &&
+        ST.rows('Kumpul').some(function (k) { return k.idTugas === idTugas && k.namaFile; })) {
+      err_('Sudah ada siswa yang mengunggah file, jadi tugas ini tidak bisa diubah menjadi tugas di kelas.');
+    }
+    const patch = { judul: judul, deskripsi: str_(d.deskripsi), tenggat: new Date(d.tenggat).toISOString(), jenis: jenis,
+      kategori: KATEGORI.indexOf(d.kategori) >= 0 ? d.kategori : (t.kategori || 'Tugas'), tautan: tautan };
+    if (d.hapusLampiran) { patch.lampiranId = ''; patch.lampiranNama = ''; patch.lampiranUrl = ''; }
+    if (d.lampiran && d.lampiran.base64) {
+      cekUkuran_(d.lampiran.base64);
+      const nama = str_(d.lampiran.nama).slice(0, 120) || 'lampiran';
+      const f = ST.simpanFile(['Lampiran soal'], nama, d.lampiran.mime, d.lampiran.base64, true);
+      patch.lampiranId = f.id; patch.lampiranNama = nama; patch.lampiranUrl = f.url;
+    }
+    ST.update('Tugas', t._row, patch);
+    return true;
+  });
+}
+
 function salinTugas(token, idTugas, idKelasList) {
   const u = auth_(token, 'guru');
   const t = cekTugas_(u, idTugas);
@@ -1140,6 +1169,17 @@ const API = {
     }
     const n = await rpc('buat_tugas', { p_token: t, p_data: x }); basi(); return n;
   },
+  async ubahTugas(t, id, d) {
+    const x = Object.assign({}, d);
+    delete x.lampiran;
+    if (d.lampiran && d.lampiran.file) {
+      const f = d.lampiran.file;
+      const u = await berkas({ aksi: 'unggah_lampiran', token: t, nama: f.name });
+      await unggah(u, f);
+      x.lampiranPath = u.path; x.lampiranNama = f.name;
+    }
+    await rpc('ubah_tugas', { p_token: t, p_tugas: id, p_data: x }); basi(); return true;
+  },
   async salinTugas(t, id, kelas) { const n = await rpc('salin_tugas', { p_token: t, p_tugas: id, p_kelas: kelas }); basi(); return n; },
   async hapusTugas(t, id) { await rpc('hapus_tugas', { p_token: t, p_tugas: id }); basi(); return true; },
   async monitor(t, id) { await snap(0); return monitor(t, id); },
@@ -1470,6 +1510,7 @@ async function gTugas(){
         <div class="bar"><span style="width:${pct}%"></span></div>
         <div class="small muted">${dk ? `${jml} dari ${t.jumlahSiswa} siswa sudah dinilai` : `${jml} dari ${t.jumlahSiswa} siswa mengumpulkan · ${t.jumlahNilai} dinilai`}</div>
         <div class="row"><button class="btn sm" onclick="act.pantau('${t.id}')">${dk ? 'Catat nilai' : 'Pantau &amp; nilai'}</button>
+          <button class="btn sec sm" onclick="act.editTugas('${t.id}')">Edit</button>
           ${d.kelas.length > 1 ? `<button class="btn sec sm" onclick="act.salinTugas('${t.id}')">Salin ke kelas lain</button>` : ''}
           <button class="btn danger sm" onclick="act.hapusTugas('${t.id}')">Hapus</button></div>
       </div>`;
@@ -1485,7 +1526,8 @@ function renderPantau(filter, scroll){
   const sudahNilai = d.siswa.filter(s => s.nilai !== '').length;
   const belum = d.siswa.filter(s => s.status === 'Belum');
   const head = `
-    <button class="link" onclick="go('tugas')">← Kembali ke daftar tugas</button>
+    <div class="row" style="justify-content:space-between"><button class="link" onclick="go('tugas')">← Kembali ke daftar tugas</button>
+      <button class="btn sec sm" onclick="act.editTugas('${d.tugas.id}', true)">Edit tugas</button></div>
     <datalist id="dlKom">${kom.map(k => `<option value="${esc(k)}">`).join('')}</datalist>
     <div class="card"><div class="item-head"><h2>${esc(d.tugas.judul)}</h2><span class="badge info">${esc(katLabel(d.tugas.kategori))}</span></div>
       <div class="muted small">${esc(d.tugas.kelas)} · ${dk ? 'Dikerjakan di kelas, ' : 'Tenggat '}${tgl(d.tugas.tenggat)}</div>
@@ -1855,6 +1897,42 @@ const act = {
       toast(n > 1 ? `Tugas dibuat di ${n} kelas` : 'Tugas dibuat');
       gTugas();
     } finally { btn.disabled = false; }
+  }),
+  editTugas: (id, dariPantau) => jalan(async () => {
+    await pastikanGuru();
+    const t = S.g.tugas.find(x => x.id === id) || (S.mon && S.mon.tugas.id === id ? S.mon.tugas : null);
+    if (!t) throw new Error('Tugas tidak ditemukan, muat ulang halaman.');
+    const k = S.g.kelas.find(x => x.id === t.idKelas);
+    const ok = await modal('Edit tugas', `<div class="form">
+      <div class="small muted">Kelas ${esc(k ? k.nama : '-')}</div>
+      <label>Judul<input id="eJudul" value="${esc(t.judul)}"></label>
+      <div class="dua-kol">
+        <label>Cara pengerjaan<select id="eJenis">
+          <option value="unggah" ${t.jenis !== 'kelas' ? 'selected' : ''}>Siswa mengunggah file</option>
+          <option value="kelas" ${t.jenis === 'kelas' ? 'selected' : ''}>Dikerjakan di kelas</option></select></label>
+        <label>Kategori nilai<select id="eKat">${UI_KAT.map(c => `<option value="${c[0]}" ${t.kategori === c[0] ? 'selected' : ''}>${c[1]}</option>`).join('')}</select></label>
+      </div>
+      <label>Petunjuk<textarea id="eDesk" rows="3">${esc(t.deskripsi)}</textarea></label>
+      <label>Tenggat / tanggal<input id="eTenggat" type="datetime-local" value="${localDT(new Date(t.tenggat))}"></label>
+      <label>Tautan materi/video<input id="eTautan" type="url" value="${esc(t.tautan)}" placeholder="https://…"></label>
+      <div><label style="margin:0 0 4px">Lampiran soal</label>
+        ${t.lampiranNama ? `<div class="small" style="margin-bottom:6px">Sekarang: 📄 ${esc(t.lampiranNama)}
+          <label style="display:inline-flex;gap:6px;align-items:center;margin:0 0 0 8px;color:var(--bad)"><input type="checkbox" id="eHapusLamp">hapus</label></div>` : '<div class="small muted" style="margin-bottom:6px">Belum ada lampiran.</div>'}
+        <input id="eLamp" type="file"><div class="small muted" style="margin-top:4px">Pilih file untuk mengganti lampiran (opsional).</div></div>
+    </div>`, 'Simpan perubahan');
+    if (!ok) return;
+    const f = $('#eLamp').files[0];
+    if (f && f.size > MAKS_MB * 1048576) throw new Error('Lampiran maksimal ' + MAKS_MB + ' MB.');
+    const v = $('#eTenggat').value;
+    await call('ubahTugas', S.user.token, id, {
+      judul: $('#eJudul').value, jenis: $('#eJenis').value, kategori: $('#eKat').value, deskripsi: $('#eDesk').value,
+      tenggat: v ? new Date(v).toISOString() : '', tautan: $('#eTautan').value.trim(),
+      hapusLampiran: !!($('#eHapusLamp') && $('#eHapusLamp').checked),
+      lampiran: f ? (DEMO ? { nama: f.name, mime: f.type, base64: await bacaFile(f) } : { nama: f.name, mime: f.type, file: f }) : null
+    });
+    toast('Tugas diperbarui');
+    if (dariPantau){ S.g = await call('guruData', S.user.token); S.mon = await call('monitor', S.user.token, id); renderPantau(S.monFilter); }
+    else gTugas();
   }),
   salinTugas: id => jalan(async () => {
     const t = S.g.tugas.find(x => x.id === id);
