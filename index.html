@@ -291,6 +291,67 @@ th.sep,td.sep{border-left:2px solid var(--line)}
 #dlg .card{max-width:420px;width:100%;margin:0;max-height:85vh;overflow:auto}
 #dlg .row{justify-content:flex-end;margin-top:14px}
 @media(max-width:520px){.nilai-row{grid-template-columns:80px 1fr}.nilai-row .btn{grid-column:1/-1}.dua-kol{grid-template-columns:1fr}}
+
+/* ===== tampilan siswa ===== */
+#navBawah{display:none}
+.merek-hp{display:none;font-size:17px;font-weight:800}
+.s-hero{background:var(--hijau);color:#fff;border-radius:18px;padding:20px 20px 60px;margin-bottom:-46px}
+.s-hero h2{margin:2px 0 6px;font-size:24px;font-weight:800;color:#fff}
+.s-hero .kecil{font-size:13px;opacity:.9}
+.s-progres{margin:0 12px 16px;position:relative;box-shadow:0 6px 20px rgba(17,24,39,.08)}
+.s-progres .bar{height:10px;margin:10px 0 12px}
+.s-progres .bar span{background:var(--pri)}
+.s-tiga{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.s-tiga div{border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px}
+.s-tiga b{font-size:20px;line-height:1.1}
+.s-tiga span{font-size:12px;color:#4b5563}
+.sec-s{font-size:16px;font-weight:700;margin:18px 2px 10px}
+.tng{display:flex;gap:12px;align-items:center}
+.tng .ik{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center}
+.tng .grow{min-width:0}
+.tng.utama{flex-wrap:wrap}
+.tng.utama .btn{flex-basis:100%;min-height:46px;border-radius:12px}
+.card.mendesak{border:2px solid #fca5a5}
+.s-tab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#e9ebef;border-radius:12px;padding:4px;margin-bottom:14px;position:sticky;top:64px;z-index:5}
+.s-tab button{min-height:42px;border:0;border-radius:9px;background:none;font:inherit;font-weight:600;font-size:14px;color:#4b5563;cursor:pointer}
+.s-tab button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.jns{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.sisa-chip{flex:none;font-size:12px;font-weight:700;border-radius:8px;padding:5px 8px;white-space:nowrap}
+.drop{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:2px dashed #a5b4fc;border-radius:12px;background:var(--pri-soft);color:var(--pri);font-weight:600;cursor:pointer;padding:8px 12px;text-align:center;margin-top:12px}
+.drop.ada{border-style:solid;border-color:var(--pri)}
+.nilai-kotak{width:54px;height:54px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:20px;font-weight:800}
+.kuis1{max-width:620px;margin:0 auto}
+.kuis1 .kepala{background:#312e81;color:#fff;border-radius:18px 18px 0 0;padding:16px}
+.kuis1 .kepala b{color:#fff}
+.titik{display:flex;gap:6px;margin-top:14px}
+.titik button{flex:1;height:8px;border:0;border-radius:4px;padding:0;cursor:pointer;background:rgba(255,255,255,.25)}
+.titik button.isi{background:#a5b4fc}
+.titik button.kini{background:#fff}
+.kuis1 .badan{background:#fff;border-radius:0 0 18px 18px;padding:20px 16px 16px;border:1px solid var(--line);border-top:0}
+.kuis1 .tanya1{font-size:19px;font-weight:700;line-height:1.45;margin:6px 0 18px;white-space:pre-wrap}
+.opsi1{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 12px;margin-bottom:10px;border-radius:16px;border:2px solid var(--line);background:#fff;cursor:pointer;text-align:left;font:inherit;font-size:15px;color:var(--ink)}
+.opsi1:hover{border-color:#c7d2fe}
+.opsi1.on{border-color:var(--pri);background:var(--pri-soft)}
+.opsi1 .h{width:38px;height:38px;flex:none;border-radius:11px;color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px}
+.opsi1 span:nth-child(2){flex:1}
+.kuis1 .nav2{display:flex;gap:10px;margin-top:18px}
+.kuis1 .nav2 .btn{flex:1;min-height:52px;border-radius:14px}
+.selesai{max-width:520px;margin:0 auto;text-align:center}
+.selesai .centang{width:88px;height:88px;border-radius:50%;background:#dcfce7;color:#047857;display:grid;place-items:center;margin:4px auto 12px}
+.selesai .angka-besar{font-size:64px;font-weight:800;color:var(--pri);line-height:1;margin:16px 0 4px}
+@media (max-width:899px){
+  body.siswa #navBawah{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);padding:4px 2px calc(8px + env(safe-area-inset-bottom))}
+  #navBawah button{border:0;background:none;font:inherit;font-size:11px;font-weight:500;color:#6b7280;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;min-height:52px;cursor:pointer}
+  #navBawah button.on{color:var(--pri);font-weight:700}
+  body.siswa #btnMenu{display:none}
+  body.siswa .merek-hp{display:block}
+  body.siswa #hNama{display:none}
+  body.siswa #toast{bottom:88px}
+  body.siswa main{padding-bottom:96px}
+  body.siswa .kaki{padding-bottom:84px}
+  body.siswa .savebar{bottom:72px}
+}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -325,12 +386,14 @@ th.sep,td.sep{border-left:2px solid var(--line)}
   <div class="isi">
     <header class="top">
       <button id="btnMenu" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <b class="merek-hp">Kelas Bu Eka</b>
       <div class="grow"></div>
       <span id="hNama"></span><div class="ava" id="hAva"></div>
     </header>
     <div class="crumb" id="crumb"></div>
     <div class="arsip" id="bannerArsip" hidden></div>
     <main id="main"></main>
+    <nav id="navBawah" aria-label="Menu siswa"></nav>
     <footer class="kaki"><span><b>Kelas Bu Eka</b> · <span id="kakiSekolah"></span></span><span id="kakiPeran"></span></footer>
   </div>
 </section>
@@ -1960,6 +2023,7 @@ const IKON = {
   materi: '<path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v18h5a2 2 0 0 1 2 2z"/>',
   sikap: '<path d="M12 21s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 6C19 16.6 12 21 12 21z"/>',
   cadang: '<path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  rumah: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   papan: '<path d="M9 3h6v3H9zM7 4.5H6a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5.5a1 1 0 0 0-1-1h-1M8.5 11h7M8.5 15h7"/>'
 };
 const ikon = (k, ukuran) => `<svg viewBox="0 0 24 24" width="${ukuran || 20}" height="${ukuran || 20}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IKON[k]}</svg>`;
@@ -1978,7 +2042,7 @@ function masuk(u){
   const menu = u.role === 'guru'
     ? [['beranda','Dashboard'],['h','PEMBELAJARAN'],['jadwal','Jadwal Mengajar'],['umum','Pengumuman'],['tugas','Tugas & Kuis'],['materi','Bank Materi'],
        ['presensi','Presensi & Jurnal'],['h','PENILAIAN'],['nilai','Nilai'],['sikap','Catatan Sikap'],['kelas','Kelas & Siswa'],['h','AKUN'],['akun','Akun & Cadangan']]
-    : [['tugas','Tugas Saya'],['materi','Materi'],['nilai','Nilai & Kehadiran'],['h','AKUN'],['akun','Akun']];
+    : [['beranda','Beranda'],['tugas','Tugas Saya'],['materi','Materi'],['nilai','Nilai & Kehadiran'],['h','AKUN'],['akun','Akun']];
   S.label = {};
   menu.forEach(m => { if (m[0] !== 'h') S.label[m[0]] = m[1]; });
   $('#nav').innerHTML = menu.map(m => m[0] === 'h' ? `<div class="nav-h">${m[1]}</div>`
@@ -1986,8 +2050,12 @@ function masuk(u){
     + `<button id="btnKeluar">${ikon('keluar')}<span>Logout</span></button>`;
   $$('#nav button[data-tab]').forEach(b => b.onclick = () => { tutupMenu(); go(b.dataset.tab); });
   $('#btnKeluar').onclick = () => { tutupMenu(); keluar(); };
+  document.body.classList.toggle('siswa', u.role === 'siswa');
+  $('#navBawah').innerHTML = u.role === 'siswa' ? [['beranda','Beranda','rumah'],['tugas','Tugas','tugas'],['materi','Materi','materi'],['nilai','Nilai','nilai'],['akun','Akun','akun']]
+    .map(m => `<button data-tab="${m[0]}">${ikon(m[2], 24)}<span>${m[1]}</span></button>`).join('') : '';
+  $$('#navBawah button').forEach(b => b.onclick = () => go(b.dataset.tab));
   if (u.role === 'siswa' && u.wajibGanti) return tampilWajibGanti();
-  go(u.role === 'guru' ? 'beranda' : 'tugas');
+  go('beranda');
 }
 function tampilSemester(){
   const kini = SEMESTER_AKTIF === semesterKini_();
@@ -2012,20 +2080,21 @@ function tampilWajibGanti(){
   pasangMata(main);
 }
 function setCrumb(hal){
-  $('#crumb').innerHTML = `<a href="#" onclick="go('${S.user.role === 'guru' ? 'beranda' : 'tugas'}');return false">Home</a><i>/</i><span style="color:var(--pri)">${S.user.role === 'guru' ? 'Guru' : 'Siswa'}</span><i>/</i>${esc(hal || '')}`;
+  $('#crumb').innerHTML = `<a href="#" onclick="go('beranda');return false">Home</a><i>/</i><span style="color:var(--pri)">${S.user.role === 'guru' ? 'Guru' : 'Siswa'}</span><i>/</i>${esc(hal || '')}`;
 }
 function keluar(diam){
   if (S.user && !diam) call('logout', S.user.token).catch(() => {});
   S.user = null; S.g = null; store('tugas_sesi');
   $('#vApp').hidden = true; $('#vLogin').hidden = false; main.innerHTML = '';
+  document.body.classList.remove('siswa');
 }
 function go(tab){
-  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $$('#nav button, #navBawah button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   setCrumb(S.label[tab]);
   window.scrollTo(0, 0);
   const r = S.user.role === 'guru'
     ? {beranda: gBeranda, jadwal: gJadwal, umum: gUmum, tugas: gTugas, materi: gMateri, presensi: gPresensi, nilai: gNilai, sikap: gSikap, kelas: gKelas, akun: vAkun}
-    : {tugas: sTugas, materi: sMateri, nilai: sNilai, akun: vAkun};
+    : {beranda: sBeranda, tugas: sTugas, materi: sMateri, nilai: sNilai, akun: vAkun};
   if (S.user.role === 'siswa' && S.user.wajibGanti) return tampilWajibGanti();
   S.tab = tab;
   main.innerHTML = '<p class="muted">Memuat…</p>';
@@ -2502,44 +2571,122 @@ function nilaiEfektif(t, kkm){
   if (t.remedial !== '') e = Math.max(e == null ? 0 : e, Math.min(+t.remedial, kkm));
   return e;
 }
+/* ================= SISWA ================= */
+const WARNA_OPSI = ['#e11d48', '#2563eb', '#d97706', '#059669', '#7c3aed', '#0891b2'];
+function statusSiswa_(t){
+  if (t.nilai !== '' || t.remedial !== '') return 'dinilai';
+  if (t.namaFile || t.jawaban) return 'dikirim';
+  return 'belum';
+}
+function chipSisa_(t){
+  if (t.jenis === 'kelas') return '<span class="sisa-chip" style="background:#eef2ff;color:#3730a3">Di kelas</span>';
+  const ms = new Date(t.tenggat) - Date.now(), hari = ms / 864e5;
+  if (ms < 0) return '<span class="sisa-chip" style="background:#fee2e2;color:#991b1b">Lewat tenggat</span>';
+  const teks = ms < 3600e3 ? '< 1 jam lagi' : ms < 864e5 ? Math.floor(ms / 3600e3) + ' jam lagi' : Math.floor(hari) + ' hari lagi';
+  const w = hari <= 1 ? 'background:#fee2e2;color:#b91c1c' : hari <= 3 ? 'background:#fef3c7;color:#92400e' : 'background:#f3f4f6;color:#374151';
+  return `<span class="sisa-chip" style="${w}">${teks}</span>`;
+}
+function labelJenis_(t){
+  const j = t.jenis === 'kuis' ? ['Kuis online', '#6d28d9'] : t.jenis === 'kelas' ? ['Di kelas', '#3730a3'] : ['Unggah file', '#047857'];
+  return `<span class="jns" style="color:${j[1]}">${j[0]} · ${esc(katLabel(t.kategori))}</span>`;
+}
+function ringkasSiswa_(d){
+  const list = d.tugas;
+  const selesai = list.filter(t => statusSiswa_(t) !== 'belum').length;
+  const belum = list.filter(t => t.jenis !== 'kelas' && statusSiswa_(t) === 'belum' && new Date(t.tenggat) > new Date());
+  const ef = list.map(t => nilaiEfektif(t, d.kkm)).filter(e => e != null);
+  const h = d.kehadiran;
+  return { total: list.length, selesai: selesai, belum: belum,
+    rata: ef.length ? ef.reduce((a, b) => a + b, 0) / ef.length : null,
+    hadir: h.pertemuan ? Math.round(h.H / h.pertemuan * 100) : null };
+}
+function kartuProgres_(r){
+  const pct = r.total ? Math.round(r.selesai / r.total * 100) : 0;
+  return `<div class="card s-progres">
+    <div class="item-head"><span class="small" style="font-weight:600;color:#4b5563">Progres semester ini</span>
+      <span class="small muted"><b style="color:var(--ink);font-size:18px">${r.selesai}</b> / ${r.total} tugas selesai</span></div>
+    <div class="bar"><span style="width:${pct}%"></span></div>
+    <div class="s-tiga">
+      <div style="background:#eef2ff"><b style="color:#3730a3">${r.rata == null ? '-' : angka(r.rata)}</b><span>Rata-rata nilai</span></div>
+      <div style="background:#ecfdf5"><b style="color:#047857">${r.hadir == null ? '-' : r.hadir + '%'}</b><span>Kehadiran</span></div>
+      <div style="background:#fff7ed"><b style="color:#b45309">${r.belum.length}</b><span>Belum dikirim</span></div>
+    </div></div>`;
+}
+async function sBeranda(){
+  const d = S.sdata = await call('siswaData', S.user.token);
+  const r = ringkasSiswa_(d);
+  const jam = new Date().getHours();
+  const salam = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
+  const dekat = r.belum.slice().sort((a, b) => a.tenggat.localeCompare(b.tenggat)).slice(0, 3);
+  const hari = new Date().getDay() || 7;
+  const ikT = t => t.jenis === 'kuis'
+    ? `<div class="ik" style="background:#ede9fe;color:#6d28d9">${ikon('tugas', 22)}</div>`
+    : `<div class="ik" style="background:${new Date(t.tenggat) - Date.now() <= 864e5 ? '#fee2e2;color:#b91c1c' : '#e0e7ff;color:#3730a3'}">${ikon('materi', 22)}</div>`;
+  const aksiT = t => t.jenis === 'kuis' ? `act.kerjakanKuis('${t.id}')` : `act.bukaTugas('${t.id}')`;
+  main.innerHTML = `
+    <div class="s-hero"><div class="kecil">${salam} · ${tglHari(hariIni())}</div>
+      <h2>Halo, ${esc(S.user.nama.split(' ')[0])}!</h2>
+      <div class="kecil">${esc(S.user.kelas || '')}${d.mapel ? ' · ' + esc(d.mapel) : ''}</div></div>
+    ${kartuProgres_(r)}
+    <h3 class="sec-s">Tenggat terdekat</h3>
+    ${dekat.length ? dekat.map((t, i) => `<div class="card ${i === 0 && new Date(t.tenggat) - Date.now() <= 2 * 864e5 ? 'mendesak' : ''}">
+      <div class="tng ${i === 0 ? 'utama' : ''}">${ikT(t)}
+        <div class="grow"><b>${esc(t.judul)}</b><div class="small" style="color:${new Date(t.tenggat) - Date.now() <= 864e5 ? 'var(--bad);font-weight:600' : 'var(--muted)'}">${tgl(t.tenggat)} · ${sisa(t.tenggat).replace('Sisa ', 'sisa ')}${t.jenis === 'kuis' ? ' · ' + t.soal.length + ' soal' : ''}</div></div>
+        <button class="btn ${i === 0 ? '' : 'sec sm'}" onclick="${aksiT(t)}">${t.jenis === 'kuis' ? (i === 0 ? 'Mulai kuis' : 'Mulai') : (i === 0 ? 'Unggah tugas' : 'Buka')}</button></div></div>`).join('')
+      : `<div class="card"><div class="tng"><div class="ik" style="background:#dcfce7;color:#047857">${ikon('tugas', 22)}</div><div class="grow"><b>Semua tugas sudah dikirim</b><div class="small muted">Kerja bagus! Tugas baru akan muncul di sini.</div></div></div></div>`}
+    ${(d.pengumuman || []).length ? `<h3 class="sec-s">Pengumuman</h3>${d.pengumuman.slice(0, 3).map(p => kartuUmum(p, false)).join('')}` : ''}
+    ${(d.jadwal || []).length ? `<h3 class="sec-s">Jadwal pelajaran</h3><div class="card">
+      ${d.jadwal.map(j => `<div class="sesi-ringkas"><div style="min-width:64px"><b>${NAMA_HARI_UI[j.hari]}</b></div>
+        <div class="jam">${esc(j.mulai)}–${esc(j.selesai)}</div><div class="grow small muted">${[j.jamKe ? 'Jam ke-' + esc(j.jamKe) : '', esc(j.ruang)].filter(Boolean).join(' · ')}</div>
+        ${j.hari === hari ? '<span class="badge solid-ok">Hari ini</span>' : ''}</div>`).join('')}</div>` : ''}`;
+}
 async function sTugas(){
   const d = await call('siswaData', S.user.token);
-  const list = d.tugas;
   S.sdata = d;
-  const aktif = list.filter(t => t.jenis !== 'kelas' && t.status === 'Belum' && new Date(t.tenggat) > new Date()).length;
+  const grup = { belum: [], dikirim: [], dinilai: [] };
+  d.tugas.forEach(t => grup[statusSiswa_(t)].push(t));
+  grup.belum.sort((a, b) => a.tenggat.localeCompare(b.tenggat));
+  const tab = S.tabTugas || (grup.belum.length ? 'belum' : 'dinilai');
+  S.tabTugas = tab;
+  const list = grup[tab];
+  const kosong = { belum: 'Tidak ada tugas yang perlu dikerjakan. Kerja bagus!', dikirim: 'Belum ada tugas yang menunggu dinilai.', dinilai: 'Belum ada tugas yang dinilai.' }[tab];
   main.innerHTML = `
-    <div class="card"><h2>Halo, ${esc(S.user.nama.split(' ')[0])}!</h2>
-      <div class="muted">${aktif ? `Ada <b>${aktif}</b> tugas yang belum kamu kirim.` : 'Semua tugas aktif sudah kamu kirim.'}</div></div>
-    ${(d.pengumuman || []).slice(0, 5).map(p => kartuUmum(p, false)).join('')}
-    ${d.jadwal && d.jadwal.length ? `<div class="card"><div class="judul-kartu">${ikon('jadwal', 24)}Jadwal pelajaran${d.mapel ? ' ' + esc(d.mapel) : ''}</div>
-      ${d.jadwal.map(j => `<div class="sesi-ringkas"><div style="min-width:70px"><b>${NAMA_HARI_UI[j.hari]}</b></div>
-        <div class="jam">${esc(j.mulai)}–${esc(j.selesai)}</div><div class="grow small muted">${[j.jamKe ? 'Jam ke-' + esc(j.jamKe) : '', esc(j.ruang)].filter(Boolean).join(' · ')}</div>
-        ${j.hari === (new Date().getDay() || 7) ? '<span class="badge solid-ok">Hari ini</span>' : ''}</div>`).join('')}</div>` : ''}
-    ${list.length ? list.map(t => {
-      const dinilai = t.nilai !== '' || t.remedial !== '', dk = t.jenis === 'kelas', kz = t.jenis === 'kuis';
-      return `<div class="card item">
-        <b>${esc(t.judul)}</b>
-          <div class="muted small">${dk ? 'Dikerjakan di kelas · ' + tgl(t.tenggat) : 'Tenggat ' + tgl(t.tenggat) + ' · ' + sisa(t.tenggat)}</div>
-          <div class="badges"><span class="badge info">${esc(katLabel(t.kategori))}</span>${kz ? `<span class="badge pri">Kuis online · ${t.soal.length} soal</span>` : ''}${dinilai ? '<span class="badge pri">Dinilai</span>' : dk ? '<span class="badge mute">Di kelas</span>' : badge(t.status, t.tenggat)}</div>
-        ${t.deskripsi ? `<p class="pre">${esc(t.deskripsi)}</p>` : ''}
-        ${lampiranHTML(t)}
-        ${t.namaFile ? `<div class="file"><span>📎 ${esc(t.namaFile)}</span><span class="muted small">${tgl(t.waktu)}</span></div>` : ''}
-        ${dinilai ? `<div class="row"><span class="muted small">Nilai:</span><span class="nilai-besar">${angka(nilaiEfektif(t, d.kkm))}</span>
-            ${t.remedial !== '' ? `<span class="small muted">(awal ${t.nilai !== '' ? esc(t.nilai) : '-'}, remedial ${esc(t.remedial)})</span>` : ''}</div>
-          ${t.komentar ? `<div class="komentar"><b>Komentar guru:</b> ${esc(t.komentar)}</div>` : ''}
-          ${kz && t.jawaban ? (t.soal.some(q => q.kunci != null) ? `<div class="row"><button class="btn sec sm" onclick="act.pembahasan('${t.id}')">Lihat pembahasan</button></div>`
-            : '<div class="catatan">Pembahasan dan kunci jawaban bisa dilihat setelah tenggat berakhir.</div>') : ''}`
-        : dk ? '<div class="catatan">Tugas ini dikerjakan di kelas. Nilainya akan muncul di sini setelah dicatat guru.</div>'
-        : kz ? (t.soal.length ? `<div class="row"><button class="btn" onclick="act.kerjakanKuis('${t.id}')">Kerjakan kuis (${t.soal.length} soal)</button></div>
-            <div class="catatan">Kuis hanya bisa dikirim satu kali. Jawabanmu tersimpan otomatis di perangkat ini sampai dikirim.${new Date(t.tenggat) < new Date() ? ' Pengiriman sekarang akan ditandai terlambat.' : ''}</div>`
-            : '<div class="catatan">Soal kuis belum tersedia.</div>')
-        : `<div class="upload">
-            <input type="file" id="f_${t.id}" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.zip">
-            <button class="btn" onclick="act.kirim('${t.id}', this)">${t.namaFile ? 'Kirim ulang' : 'Kirim tugas'}</button>
-            <div class="muted small">PDF, Word, Excel, PowerPoint, foto, atau ZIP. Maks ${MAKS_MB} MB.${new Date(t.tenggat) < new Date() ? ' Pengiriman sekarang akan ditandai terlambat.' : ''}</div>
-          </div>`}
-      </div>`;
-    }).join('') : '<div class="card"><p class="muted">Belum ada tugas dari guru.</p></div>'}`;
+    <div class="s-tab" role="tablist">${[['belum','Belum'],['dikirim','Dikirim'],['dinilai','Dinilai']].map(x =>
+      `<button role="tab" aria-selected="${x[0] === tab}" class="${x[0] === tab ? 'on' : ''}" onclick="S.tabTugas='${x[0]}';sTugas()">${x[1]} (${grup[x[0]].length})</button>`).join('')}</div>
+    ${list.length ? list.map(t => tab === 'dinilai' ? kartuDinilai_(t, d) : kartuTugasSiswa_(t)).join('') : `<div class="card"><p class="muted" style="margin:0">${kosong}</p></div>`}`;
+  if (S.fokusTugas) { const el = $('#tg_' + S.fokusTugas); S.fokusTugas = ''; if (el) el.scrollIntoView({ block: 'start' }); }
+}
+function kartuTugasSiswa_(t){
+  const dk = t.jenis === 'kelas', kz = t.jenis === 'kuis', lewat = new Date(t.tenggat) < new Date();
+  return `<div class="card item" id="tg_${t.id}">
+    <div class="item-head" style="align-items:flex-start"><div class="grow" style="display:flex;flex-direction:column;gap:4px">${labelJenis_(t)}<b style="font-size:16px">${esc(t.judul)}</b></div>${t.namaFile ? '' : chipSisa_(t)}</div>
+    <div class="muted small" style="margin-top:4px">${dk ? 'Dikerjakan di kelas · ' + tgl(t.tenggat) : 'Tenggat ' + tgl(t.tenggat)}</div>
+    ${t.deskripsi ? `<p class="pre">${esc(t.deskripsi)}</p>` : ''}
+    ${lampiranHTML(t)}
+    ${t.namaFile ? `<div class="file"><span>📎 ${esc(t.namaFile)}</span><span class="muted small">${tgl(t.waktu)}</span></div>
+      <div class="row">${badge(t.status)}<span class="small muted">Menunggu dinilai Bu Eka</span></div>` : ''}
+    ${dk ? '<div class="catatan">Tugas ini dikerjakan di kelas. Nilainya akan muncul setelah dicatat guru.</div>'
+    : kz ? (t.jawaban ? '' : t.soal.length ? `<button class="btn" style="width:100%;min-height:48px;margin-top:12px;border-radius:12px" onclick="act.kerjakanKuis('${t.id}')">Mulai kuis (${t.soal.length} soal)</button>
+        <div class="small muted" style="margin-top:8px">Hanya bisa dikirim sekali. Jawaban tersimpan otomatis di perangkat ini.${lewat ? ' Pengiriman sekarang ditandai terlambat.' : ''}</div>`
+        : '<div class="catatan">Soal kuis belum tersedia.</div>')
+    : `<label class="drop" id="dr_${t.id}">${ikon('materi', 20)}<span id="nm_${t.id}">${t.namaFile ? 'Ganti file' : 'Pilih file atau foto'}</span>
+        <input type="file" id="f_${t.id}" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.zip" onchange="act.pilihFile('${t.id}', this)"></label>
+      <button class="btn" id="kb_${t.id}" hidden style="width:100%;min-height:48px;margin-top:10px;border-radius:12px" onclick="act.kirim('${t.id}', this)">${t.namaFile ? 'Kirim ulang' : 'Kirim tugas'}</button>
+      <div class="small muted" style="margin-top:8px">PDF, Word, Excel, PowerPoint, foto, atau ZIP. Maks ${MAKS_MB} MB.${lewat ? ' Pengiriman sekarang ditandai terlambat.' : ''}</div>`}
+  </div>`;
+}
+function kartuDinilai_(t, d){
+  const e = nilaiEfektif(t, d.kkm), kurang = e != null && e < d.kkm;
+  const kz = t.jenis === 'kuis';
+  const ket = t.komentar ? '“' + esc(t.komentar) + '”' : kz && t.namaFile ? esc(t.namaFile.replace('Kuis online · ', '')) : esc(katLabel(t.kategori));
+  return `<div class="card item" id="tg_${t.id}"><div class="tng">
+      <div class="nilai-kotak" style="${kurang ? 'background:#fee2e2;color:#991b1b' : 'background:#dcfce7;color:#166534'}">${angka(e)}</div>
+      <div class="grow"><b>${esc(t.judul)}</b><div class="small muted">${ket}</div>
+        ${kurang ? `<div class="small" style="color:var(--bad);font-weight:600">Di bawah KKM ${d.kkm}${t.remedial === '' ? ' · ikuti remedial' : ''}</div>` : ''}
+        ${t.remedial !== '' ? `<div class="small muted">Nilai awal ${t.nilai !== '' ? esc(t.nilai) : '-'}, remedial ${esc(t.remedial)}</div>` : ''}</div></div>
+    ${kz && t.jawaban && t.soal.some(q => q.kunci != null) ? `<button class="btn sec sm" style="margin-top:10px" onclick="act.pembahasan('${t.id}')">Lihat pembahasan</button>` : ''}
+    ${kz && t.jawaban && !t.soal.some(q => q.kunci != null) ? '<div class="small muted" style="margin-top:8px">Pembahasan bisa dilihat setelah tenggat.</div>' : ''}
+  </div>`;
 }
 
 async function sNilai(){
@@ -2758,18 +2905,25 @@ function acakUrutan(arr, benih){
 }
 function renderKuisSiswa(){
   const t = S.kuis.t, jwb = S.kuis.jawab;
-  const urut = acakUrutan(t.soal, S.user.id + t.id);
-  const terisi = urut.filter(q => jwb[q.id] != null).length;
-  main.innerHTML = `
-    <button class="link" onclick="go('tugas')">← Kembali (jawaban tersimpan)</button>
-    <div class="card"><h2>${esc(t.judul)}</h2><div class="muted small">${urut.length} soal · Tenggat ${tgl(t.tenggat)}</div>
-      ${t.deskripsi ? `<p class="pre">${esc(t.deskripsi)}</p>` : ''}${lampiranHTML(t)}</div>
-    <div class="progres"><div class="small"><b id="kuisTerisi">${terisi}</b> dari ${urut.length} soal terjawab</div>
-      <div class="bar" style="margin:4px 0 0"><span id="kuisBar" style="width:${Math.round(terisi / urut.length * 100)}%"></span></div></div>
-    ${urut.map((q, i) => `<div class="card soal-kuis"><div class="tanya">${i + 1}. ${esc(q.pertanyaan)}</div>
-      ${q.pilihan.map((p, j) => `<label class="pil ${jwb[q.id] === j ? 'dipilih' : ''}"><input type="radio" name="kq_${q.id}" ${jwb[q.id] === j ? 'checked' : ''} onchange="act.jawab('${q.id}', ${j}, this)">
-        <span><b>${HURUF[j]}.</b> ${esc(p)}</span></label>`).join('')}</div>`).join('')}
-    <div class="savebar"><span class="small muted">Kuis hanya bisa dikirim satu kali.</span><button class="btn" onclick="act.kirimKuis()">Kirim jawaban</button></div>`;
+  const urut = S.kuis.urut || (S.kuis.urut = acakUrutan(t.soal, S.user.id + t.id));
+  const i = Math.max(0, Math.min(urut.length - 1, S.kuis.i || 0)); S.kuis.i = i;
+  const q = urut[i], akhir = i === urut.length - 1;
+  const terisi = urut.filter(x => jwb[x.id] != null).length;
+  main.innerHTML = `<div class="kuis1">
+    <div class="kepala"><div class="tng">
+      <button class="btn" style="background:rgba(255,255,255,.14);width:44px;height:44px;padding:0;flex:none" aria-label="Keluar, jawaban tersimpan" onclick="go('tugas')">✕</button>
+      <div class="grow"><b>${esc(t.judul)}</b><div class="small" style="color:#c7d2fe">${terisi} dari ${urut.length} terjawab · tersimpan otomatis</div></div>
+      <span style="font-weight:700;background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;flex:none">${i + 1}/${urut.length}</span></div>
+      <div class="titik">${urut.map((x, k) => `<button aria-label="Soal ${k + 1}${jwb[x.id] != null ? ', sudah dijawab' : ''}" class="${k === i ? 'kini' : jwb[x.id] != null ? 'isi' : ''}" onclick="act.kuisKe(${k})"></button>`).join('')}</div></div>
+    <div class="badan">
+      ${i === 0 && (t.deskripsi || t.lampiranNama || t.tautan) ? `<div class="catatan" style="margin:0 0 14px">${t.deskripsi ? `<div class="pre" style="margin:0">${esc(t.deskripsi)}</div>` : ''}${lampiranHTML(t)}</div>` : ''}
+      <div class="small" style="font-weight:800;color:var(--pri)">SOAL ${i + 1}</div>
+      <div class="tanya1">${esc(q.pertanyaan)}</div>
+      ${q.pilihan.map((p, j) => `<button class="opsi1 ${jwb[q.id] === j ? 'on' : ''}" aria-pressed="${jwb[q.id] === j}" onclick="act.jawab('${q.id}', ${j})">
+        <span class="h" style="background:${WARNA_OPSI[j]}">${HURUF[j]}</span><span>${esc(p)}</span>${jwb[q.id] === j ? '<b style="color:var(--pri)">✓</b>' : ''}</button>`).join('')}
+      <div class="nav2"><button class="btn sec" ${i === 0 ? 'disabled' : ''} onclick="act.kuisKe(${i - 1})">Sebelumnya</button>
+        ${akhir ? '<button class="btn" style="background:var(--ok)" onclick="act.kirimKuis()">Kirim jawaban</button>' : `<button class="btn" onclick="act.kuisKe(${i + 1})">Berikutnya</button>`}</div>
+    </div></div>`;
 }
 function renderPembahasan(t){
   main.innerHTML = `<button class="link" onclick="go('tugas')">← Kembali</button>
@@ -2802,6 +2956,8 @@ async function vAkun(){
       <label>Sandi baru (min. 6 karakter)<input type="password" id="pBaru" autocomplete="new-password"></label>
       <label>Ulangi sandi baru<input type="password" id="pBaru2" autocomplete="new-password"></label>
       <button class="btn" onclick="act.gantiSandi()">Simpan sandi</button></div></div>
+    ${S.user.role === 'siswa' ? `<div class="card"><div class="item-head"><div><b>${esc(S.user.nama)}</b><div class="muted small">Kelas ${esc(S.user.kelas || '')} · NIS ${esc(S.user.nis || '')}</div></div>
+      <button class="btn danger" onclick="keluar()">Keluar</button></div></div>` : ''}
     ${S.user.role === 'guru' ? `
     <div class="card"><h2>Komentar cepat</h2>
       <p class="muted small">Muncul sebagai pilihan saat memberi komentar nilai, jadi tidak perlu mengetik berulang.</p>
@@ -2973,7 +3129,7 @@ const act = {
     if ($('#wBaru').value !== $('#wBaru2').value) throw new Error('Ulangan kata sandi baru tidak sama.');
     await call('gantiSandi', S.user.token, $('#wLama').value, $('#wBaru').value);
     S.user.wajibGanti = false; store('tugas_sesi', S.user);
-    toast('Kata sandi baru tersimpan'); go('tugas');
+    toast('Kata sandi baru tersimpan'); go('beranda');
   }),
   unduhSemua: () => jalan(async () => {
     const d = await call('semuaData', S.user.token);
@@ -3162,30 +3318,42 @@ const act = {
   }),
 
   /* --- kuis: siswa --- */
+  bukaTugas(id){ S.tabTugas = 'belum'; S.fokusTugas = id; go('tugas'); },
+  pilihFile(id, inp){
+    const f = inp.files[0];
+    $('#nm_' + id).textContent = f ? f.name + ' · ' + (f.size / 1048576).toFixed(1) + ' MB' : 'Pilih file atau foto';
+    $('#dr_' + id).classList.toggle('ada', !!f);
+    $('#kb_' + id).hidden = !f;
+  },
+  kuisKe(i){ S.kuis.i = i; window.scrollTo(0, 0); renderKuisSiswa(); },
   kerjakanKuis: id => {
     const t = S.sdata.tugas.find(x => x.id === id);
-    S.kuis = { t: t, kunciSimpan: 'kuis_' + S.user.id + '_' + id };
+    S.kuis = { t: t, i: 0, kunciSimpan: 'kuis_' + S.user.id + '_' + id };
     S.kuis.jawab = load(S.kuis.kunciSimpan) || {};
     setCrumb('Tugas Saya / ' + t.judul);
     window.scrollTo(0, 0); renderKuisSiswa();
   },
-  jawab(qid, j, el){
+  jawab(qid, j){
     S.kuis.jawab[qid] = j; store(S.kuis.kunciSimpan, S.kuis.jawab);
-    el.closest('.soal-kuis').querySelectorAll('.pil').forEach(l => l.classList.toggle('dipilih', l.contains(el)));
-    const n = Object.keys(S.kuis.jawab).length, total = S.kuis.t.soal.length;
-    $('#kuisTerisi').textContent = n; $('#kuisBar').style.width = Math.round(n / total * 100) + '%';
+    renderKuisSiswa();
   },
   kirimKuis: () => jalan(async () => {
     const total = S.kuis.t.soal.length, n = Object.keys(S.kuis.jawab).length;
     if (!await tanya(n < total ? `Masih ada ${total - n} soal yang belum dijawab. Tetap kirim? Kuis hanya bisa dikirim satu kali.` : 'Kirim jawaban sekarang? Kuis hanya bisa dikirim satu kali.')) return;
     const r = await call('kirimKuis', S.user.token, S.kuis.t.id, S.kuis.jawab);
     store(S.kuis.kunciSimpan);
-    main.innerHTML = `<div class="card" style="text-align:center;max-width:460px;margin:20px auto">
-      <h2>Jawaban terkirim 🎉</h2><div class="muted">${esc(S.kuis.t.judul)}</div>
-      <div class="nilai-besar" style="font-size:56px;margin:18px 0 6px">${angka(r.nilai)}</div>
-      <div>${r.benar} dari ${r.total} soal benar${r.status === 'Terlambat' ? ' · <span style="color:var(--warn)">terlambat</span>' : ''}</div>
-      <p class="small muted" style="margin-top:12px">Pembahasan bisa dilihat setelah tenggat berakhir.</p>
-      <button class="btn" onclick="go('tugas')">Kembali ke daftar tugas</button></div>`;
+    S.tabTugas = '';
+    const d = S.sdata = await call('siswaData', S.user.token), rg = ringkasSiswa_(d);
+    window.scrollTo(0, 0);
+    main.innerHTML = `<div class="selesai">
+      <div class="card"><div class="centang"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg></div>
+        <h2 style="font-size:24px">Jawaban terkirim!</h2><div class="muted">${esc(S.kuis.t.judul)} · ${r.status === 'Terlambat' ? '<span style="color:var(--warn)">terlambat</span>' : 'tepat waktu'}</div>
+        <div class="angka-besar">${angka(r.nilai)}</div><div>${r.benar} dari ${r.total} soal benar</div></div>
+      <div class="card" style="background:var(--pri-soft);text-align:left"><div class="tng"><b style="font-size:22px;color:var(--pri)">★</b>
+        <div class="grow"><b>${rg.selesai} dari ${rg.total} tugas semester ini selesai</b><div class="small muted">${rg.belum.length ? 'Tinggal ' + rg.belum.length + ' tugas lagi yang belum dikirim.' : 'Semua tugas aktif sudah kamu kirim.'}</div></div></div></div>
+      <div class="card" style="text-align:left"><div class="small">Pembahasan dan kunci jawaban bisa dilihat setelah tenggat, <b>${tgl(S.kuis.t.tenggat)}</b>.</div></div>
+      <button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="go('beranda')">Kembali ke beranda</button>
+      <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="go('tugas')">Lihat tugas lain</button></div>`;
   }),
   pembahasan: id => { const t = S.sdata.tugas.find(x => x.id === id); window.scrollTo(0, 0); renderPembahasan(t); },
 
@@ -3297,7 +3465,7 @@ const act = {
       const h = DEMO ? await call('kumpulkan', S.user.token, idT, f.name, f.type, await bacaFile(f))
         : await call('kirimTugas', S.user.token, idT, f);
       toast('Tugas terkirim' + (h.status === 'Terlambat' ? ' (terlambat)' : ''));
-      sTugas();
+      S.tabTugas = 'dikirim'; sTugas();
     } finally { btn.disabled = false; }
   }),
 
