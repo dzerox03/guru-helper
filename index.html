@@ -192,7 +192,7 @@ textarea.desk{font-size:14px;min-height:64px}
 .dash .card{margin-bottom:20px;padding:22px}
 @media (max-width:899px){.dash{grid-template-columns:minmax(0,1fr);gap:0}}
 .profil{text-align:center}
-.ava-besar{width:150px;height:150px;border-radius:50%;margin:4px auto 16px;background:linear-gradient(160deg,var(--pri),#6a5cf0);color:#fff;display:grid;place-items:center;font-size:52px;font-weight:800;letter-spacing:1px}
+.ava-besar{border:0;padding:0;cursor:pointer;font-family:inherit;overflow:hidden;width:150px;height:150px;border-radius:50%;margin:4px auto 16px;background:linear-gradient(160deg,var(--pri),#6a5cf0);color:#fff;display:grid;place-items:center;font-size:52px;font-weight:800;letter-spacing:1px}
 .profil h2{font-size:24px;margin:0 0 4px}
 .profil .row{justify-content:center;margin-top:16px;gap:0}
 .profil .row .btn{border-radius:0}
@@ -710,7 +710,7 @@ function guruData(token) {
     pengumuman: daftarPengumuman_(kelas),
     materi: daftarMateri_(ST.rows('Materi').filter(function (m) { return m.idGuru === u.id; }), kelas),
     jadwal: daftarJadwal_(kelas),
-    profil: { nama: g.nama || u.nama, username: g.username || '' }
+    profil: { nama: g.nama || u.nama, username: g.username || '', avatar: g.avatar || '', foto: g.foto || '' }
   };
 }
 
@@ -2222,6 +2222,7 @@ function go(tab){
 async function gBeranda(){
   const [g, d] = await Promise.all([call('guruData', S.user.token), call('dasbor', S.user.token, hariIni())]);
   S.g = g;
+  perbaruiProfil_(g);
   const jam = new Date().getHours();
   const salam = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
   const totalNilai = d.perluDinilai.reduce((a, t) => a + t.jumlah, 0);
@@ -2231,7 +2232,7 @@ async function gBeranda(){
     <div class="dash">
       <div>
         <div class="card profil">
-          <div class="ava-besar">${esc(inisial(S.user.nama))}</div>
+          <button class="ava-besar" aria-label="Ganti foto profil" onclick="go('akun')">${S.user.foto || S.user.avatar ? avatarHTML(S.user, 150) : esc(inisial(S.user.nama))}</button>
           <h2>${esc(S.user.nama)}</h2>
           <div class="muted">Guru</div>
           <div class="small muted" style="margin-top:4px">${salam} · ${tglHari(hariIni())}</div>
