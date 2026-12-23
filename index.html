@@ -299,6 +299,12 @@ th.sep,td.sep{border-left:2px solid var(--line)}
 
 /* ===== tampilan siswa ===== */
 #navBawah{display:none}
+.coba{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);text-align:center}
+.coba span{font-size:13px;color:var(--muted)}
+.coba div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.coba .btn{padding:10px 8px;font-size:14px}
+.bannerdemo{background:var(--info-soft);color:var(--info);border-bottom:1px solid var(--line);padding:10px 24px;font-size:14px;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}
+.bannerdemo .btn{margin-left:auto;background:var(--card);color:var(--info)}
 .merek-hp{display:none;font-size:17px;font-weight:800}
 .s-hero{background:var(--hijau);color:#fff;border-radius:18px;padding:20px 20px 60px;margin-bottom:-46px}
 .s-hero h2{margin:2px 0 6px;font-size:24px;font-weight:800;color:#fff}
@@ -443,6 +449,9 @@ body.gelap .lencana.kunci{border-color:#3a4352}
     <label for="inPass">Kata sandi</label>
     <input id="inPass" type="password" autocomplete="current-password">
     <button class="btn full" id="btnLogin">Masuk</button>
+    <div class="coba"><span>Hanya ingin mencoba?</span>
+      <div><button type="button" class="btn sec" onclick="act.masukDemo('guru', this)">Coba sebagai guru</button>
+        <button type="button" class="btn sec" onclick="act.masukDemo('siswa', this)">Coba sebagai siswa</button></div></div>
     <p class="hint" id="demoHint" hidden></p>
   </div>
 </section>
@@ -464,6 +473,7 @@ body.gelap .lencana.kunci{border-color:#3a4352}
       <span id="hNama"></span><span id="hAva"></span>
     </header>
     <div class="crumb" id="crumb"></div>
+    <div class="bannerdemo" id="bannerDemo" hidden></div>
     <div class="arsip" id="bannerArsip" hidden></div>
     <main id="main"></main>
     <nav id="navBawah" aria-label="Menu siswa"></nav>
@@ -2020,6 +2030,7 @@ const API = {
     if (d.file && d.file.file) { x.filePath = await unggahLampiran(t, d.file.file, 'unggah_materi'); x.fileNama = d.file.file.name; }
     const id = await rpc('simpan_materi', { p_token: t, p_data: x }); basi(); return id;
   },
+  async resetDataDemo(t) { const r = await rpc('reset_data_demo', { p_token: t }); SNAP = null; return r; },
   async simpanProfil(t, av, foto) { const r = await rpc('simpan_profil', { p_token: t, p_avatar: av, p_foto: foto }); basi(); return r; },
   async fotoKelas(t, k) { return await rpc('foto_kelas', { p_token: t, p_kelas: k }); },
   async hapusMateri(t, id) { await rpc('hapus_materi', { p_token: t, p_id: id }); basi(); return true; },
@@ -2228,6 +2239,9 @@ function masuk(u){
   $('#vLogin').hidden = true; $('#vApp').hidden = false;
   $('#hNama').textContent = u.nama;
   tampilAvatarAtas();
+  $('#bannerDemo').hidden = !u.demo;
+  if (u.demo) $('#bannerDemo').innerHTML = `<span><b>Akun demo.</b> Semua data di sini hanya contoh dan bisa dilihat pengunjung lain. Jangan isi data asli.</span>`
+    + (u.role === 'guru' ? '<button class="btn sm" onclick="act.resetDemo()">Reset data demo</button>' : '');
   $('#lonceng').hidden = u.role !== 'siswa';
   if (u.role === 'siswa') simpanCfgSW_();
   SEMESTER_AKTIF = load('semester_' + u.id) || semesterKini_();
@@ -3524,7 +3538,7 @@ async function vAkun(){
   if (S.user.role === 'guru') await pastikanGuru();
   const kom = S.user.role === 'guru' ? S.g.komentarCepat : [];
   main.innerHTML = `
-    ${kartuProfil_()}
+    ${S.user.demo ? '<div class="card"><b>Akun demo</b><p class="small muted" style="margin:4px 0 0">Ganti kata sandi, foto profil, tambah guru, tambah siswa, dan unggah file dinonaktifkan di akun ini.</p></div>' : kartuProfil_()}
     ${kartuTampilan_()}
     ${kartuPasang_(false)}
     ${S.user.role === 'siswa' ? `<div class="card"><h2>Notifikasi</h2>${DEMO ? '<p class="small muted" style="margin:0">Notifikasi HP aktif di aplikasi asli (bukan demo).</p>'
@@ -3532,11 +3546,11 @@ async function vAkun(){
       : Notification.permission === 'granted' ? '<p class="small" style="margin:0;color:var(--ok);font-weight:600">Notifikasi aktif di perangkat ini.</p>'
       : Notification.permission === 'denied' ? '<p class="small muted" style="margin:0">Notifikasi diblokir. Izinkan lewat ikon gembok di bilah alamat browser → Notifikasi.</p>'
       : '<p class="small muted">Dapat kabar saat ada tugas baru, tenggat tinggal sehari, dan nilai keluar.</p><button class="btn" onclick="act.izinNotif()">Aktifkan notifikasi</button>'}</div>` : ''}
-    <div class="card"><h2>Ganti kata sandi</h2><div class="form">
+    ${S.user.demo ? '' : `<div class="card"><h2>Ganti kata sandi</h2><div class="form">
       <label>Sandi lama<input type="password" id="pLama" autocomplete="current-password"></label>
       <label>Sandi baru (min. 6 karakter)<input type="password" id="pBaru" autocomplete="new-password"></label>
       <label>Ulangi sandi baru<input type="password" id="pBaru2" autocomplete="new-password"></label>
-      <button class="btn" onclick="act.gantiSandi()">Simpan sandi</button></div></div>
+      <button class="btn" onclick="act.gantiSandi()">Simpan sandi</button></div></div>`}
     ${S.user.role === 'siswa' ? `<div class="card"><div class="item-head"><div><b>${esc(S.user.nama)}</b><div class="muted small">Kelas ${esc(S.user.kelas || '')} · NISN ${esc(S.user.nis || '')}</div></div>
       <button class="btn danger" onclick="keluar()">Keluar</button></div></div>` : ''}
     ${S.user.role === 'guru' ? `
@@ -3544,7 +3558,7 @@ async function vAkun(){
       <p class="muted small">Muncul sebagai pilihan saat memberi komentar nilai, jadi tidak perlu mengetik berulang.</p>
       <ul class="slist" id="lKom">${kom.map((k, i) => `<li><span class="grow">${esc(k)}</span><button class="btn danger sm" onclick="act.hapusKom(${i})">Hapus</button></li>`).join('') || '<li class="muted">Belum ada komentar cepat.</li>'}</ul>
       <div class="row" style="margin-top:10px"><input id="kBaru" placeholder="Tulis komentar baru"><button class="btn" onclick="act.tambahKom()">Tambah</button></div></div>
-    <div class="card"><h2>Tambah akun guru</h2><div class="form">
+    ${S.user.demo ? '' : `<div class="card"><h2>Tambah akun guru</h2><div class="form">
       <label>Nama<input id="gNama" placeholder="mis. Pak Budi"></label>
       <label>Username<input id="gUser" autocomplete="off"></label>
       <label>Email (opsional)<input id="gEmail" type="email" placeholder="opsional"></label>
@@ -3553,12 +3567,26 @@ async function vAkun(){
     <div class="card"><div class="judul-kartu">${ikon('cadang', 24)}Cadangan data</div>
       <p class="small" style="margin-top:12px">${DEMO ? 'Di aplikasi asli, ' : ''}Cadangan otomatis dibuat <b>setiap Minggu malam</b> ke Google Drive (folder <b>Kelas Bu Eka → Cadangan</b>), jika fungsi <code>pasangBackupMingguan</code> di Apps Script sudah dijalankan. Sepuluh cadangan terakhir disimpan.</p>
       <p class="small muted">Anda juga bisa mengunduh semua data kelas Anda sekarang sebagai file Excel.</p>
-      <button class="btn sec" onclick="act.unduhSemua()">Unduh semua data (Excel)</button></div>` : ''}`;
+      <button class="btn sec" onclick="act.unduhSemua()">Unduh semua data (Excel)</button></div>`}` : ''}`;
   pasangMata(main);
 }
 
 /* ================= Aksi ================= */
 const act = {
+  /* --- akun demo --- */
+  masukDemo: (peran, btn) => jalan(async () => {
+    const [u, p] = DEMO ? (peran === 'guru' ? ['guru', 'guru123'] : ['1001', '1001']) : (peran === 'guru' ? ['demo', 'demo123'] : ['demo1', 'demo123']);
+    btn.disabled = true;
+    try { masuk(await call('login', peran, u, p)); }
+    catch (e) { throw new Error(DEMO ? e.message : 'Akun demo belum tersedia. ' + e.message); }
+    finally { btn.disabled = false; }
+  }),
+  resetDemo: () => jalan(async () => {
+    if (!await tanya('Kembalikan semua data demo seperti semula? Perubahan yang dibuat di akun demo akan hilang.')) return;
+    await call('resetDataDemo', S.user.token);
+    S.g = null; ['presKelas', 'nilaiKelas', 'sikapKelas', 'tugasFilter', 'umumFilter'].forEach(k => S[k] = '');
+    toast('Data demo sudah direset'); go('beranda');
+  }),
   ubahJenis(){
     const dk = $('#tJenis') && $('#tJenis').value === 'kelas';
     if (!$('#tTenggat')) return;
