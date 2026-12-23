@@ -21,7 +21,12 @@ const KONFIG = {
 </script>
 <title>Kelas Bu Eka</title>
 <link rel="icon" type="image/png" href="ikon-bu-eka.png">
-<link rel="apple-touch-icon" href="ikon-bu-eka.png">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#5b8a03">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kelas Bu Eka">
 <meta name="claude:search" content="Kelas Bu Eka: aplikasi web kelas untuk guru dan siswa. Guru mengatur jadwal mengajar, membuat tugas, mencatat nilai, nilai akhir berbobot, remedial, presensi harian, dan jurnal mengajar; siswa mengunggah tugas serta melihat nilai, kehadiran, dan jadwal. Mirip panel admin sekolah dengan sidebar gelap dan bilah atas hijau.">
 <style>
 :root{
@@ -50,7 +55,7 @@ a{color:var(--pri)}
 .btn.sm{padding:6px 12px;font-size:13px;min-height:34px}
 .btn.full{width:100%}
 .link{background:none;border:0;color:var(--pri);font:inherit;font-weight:600;padding:4px 0 12px;cursor:pointer}
-input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 input[type=checkbox]{width:18px;height:18px;padding:0;flex:none;accent-color:var(--pri)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--pri-soft);border-color:var(--pri)}
 label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 4px}
@@ -77,9 +82,9 @@ label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10p
 .sec-title{margin:20px 4px 10px}
 .seg{display:flex;background:var(--mute-soft);border-radius:10px;padding:3px;gap:3px;overflow-x:auto;margin-bottom:12px}
 .seg button{flex:1 0 auto;border:0;background:none;font:inherit;font-weight:600;color:var(--muted);padding:8px 10px;border-radius:8px;cursor:pointer;white-space:nowrap}
-.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);background:#fff;font:inherit;font-weight:600;padding:7px 12px;border-radius:99px;cursor:pointer;color:var(--ink)}
+.chip{border:1px solid var(--line);background:var(--card);font:inherit;font-weight:600;padding:7px 12px;border-radius:99px;cursor:pointer;color:var(--ink)}
 .chip small{color:var(--muted);font-weight:600;margin-left:4px}
 .chip.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .chip.on small{color:#dfe6ff}
@@ -104,7 +109,7 @@ label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10p
 /* kerangka: sidebar + bilah atas */
 #vApp{min-height:100vh}
 #side{position:fixed;top:0;bottom:0;left:0;width:260px;background:var(--side);color:var(--side-ink);overflow-y:auto;z-index:30;transition:transform .25s}
-.brand{height:64px;background:#fff;display:flex;align-items:center;gap:10px;padding:0 18px;color:var(--ink)}
+.brand{height:64px;background:var(--card);display:flex;align-items:center;gap:10px;padding:0 18px;color:var(--ink)}
 .brand .logo{width:40px;height:40px;border-radius:10px;margin:0}
 .brand b{display:block;font-size:16px;line-height:1.1;color:var(--pri)}
 .brand span{display:block;font-size:12px;font-weight:700;color:var(--hijau)}
@@ -122,12 +127,12 @@ label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10p
 #btnMenu{background:none;border:0;color:#fff;cursor:pointer;padding:8px;border-radius:8px;display:grid;place-items:center}
 #btnMenu:hover{background:rgba(255,255,255,.15)}
 #hNama{font-size:15px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ava{width:40px;height:40px;border-radius:99px;background:#fff;color:var(--hijau);display:grid;place-items:center;font-weight:800;flex:none;font-size:15px}
-.crumb{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;font-size:15px;color:var(--muted)}
+.ava{width:40px;height:40px;border-radius:99px;background:var(--card);color:var(--hijau);display:grid;place-items:center;font-weight:800;flex:none;font-size:15px}
+.crumb{background:var(--card);border-bottom:1px solid var(--line);padding:14px 24px;font-size:15px;color:var(--muted)}
 .crumb a{color:var(--pri);text-decoration:none}
 .crumb i{font-style:normal;color:#b1b7c1;margin:0 8px}
 main{width:100%;max-width:1200px;margin:0 auto;padding:20px 16px 80px;flex:1}
-.kaki{border-top:1px solid var(--line);background:#fff;padding:14px 24px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.kaki{border-top:1px solid var(--line);background:var(--card);padding:14px 24px;font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .kaki b{color:var(--pri);font-weight:600}
 body.menu-tutup #side{transform:translateX(-100%)}
 body.menu-tutup .isi{margin-left:0}
@@ -145,13 +150,13 @@ body.menu-tutup .isi{margin-left:0}
 .umum{border-left:4px solid var(--pri)}
 .umum.pin{border-left-color:#f9b115;background:#fffdf5}
 .umum .isi-umum{white-space:pre-wrap;margin-top:8px}
-.soal-ed{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:#fff}
+.soal-ed{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--card)}
 .soal-ed .opsi{display:flex;gap:8px;align-items:center;margin-top:8px}
 .soal-ed .opsi input[type=radio]{width:20px;height:20px;flex:none;accent-color:var(--ok)}
 .soal-ed .opsi .huruf{width:24px;font-weight:800;color:var(--muted);flex:none;text-align:center}
 .soal-kuis{margin-bottom:12px}
 .soal-kuis .tanya{font-weight:600;white-space:pre-wrap}
-.pil{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;margin-top:8px;cursor:pointer;background:#fff;color:var(--ink);font-size:15px;font-weight:500}
+.pil{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;margin-top:8px;cursor:pointer;background:var(--card);color:var(--ink);font-size:15px;font-weight:500}
 .pil input{width:18px;height:18px;margin-top:2px;flex:none;accent-color:var(--pri)}
 .pil.dipilih{border-color:var(--pri);background:var(--pri-soft)}
 .pil.benar{border-color:var(--ok);background:var(--ok-soft)}
@@ -193,7 +198,7 @@ textarea.desk{font-size:14px;min-height:64px}
 .profil .row .btn{border-radius:0}
 .profil .row .btn:first-child{border-radius:8px 0 0 8px}
 .profil .row .btn:last-child{border-radius:0 8px 8px 0}
-.btn.garis{background:#fff;color:var(--pri);border:1px solid var(--pri)}
+.btn.garis{background:var(--card);color:var(--pri);border:1px solid var(--pri)}
 .judul-kartu{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600;padding-bottom:14px;margin-bottom:4px;border-bottom:1px solid var(--line)}
 .judul-kartu svg{color:#2e86de;flex:none}
 dl.info{display:grid;grid-template-columns:minmax(110px,38%) minmax(0,1fr);margin:0}
@@ -204,7 +209,7 @@ table.garis{border:2px solid var(--line)}
 @media (max-width:899px){table.garis{min-width:600px}}
 table.garis td:first-child{white-space:nowrap}
 table.garis th,table.garis td{border:1px solid var(--line);white-space:normal}
-table.garis th{background:#fff;color:var(--ink);font-size:14px;font-weight:700}
+table.garis th{background:var(--card);color:var(--ink);font-size:14px;font-weight:700}
 table.garis td:first-child,table.garis th:first-child{text-align:left}
 .lnk{background:none;border:0;padding:0;font:inherit;color:var(--pri);cursor:pointer;text-align:left}
 .badge.solid-ok{background:#2eb85c;color:#fff;border-radius:4px}
@@ -235,7 +240,7 @@ table.garis td:first-child,table.garis th:first-child{text-align:left}
 .file span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nilai-row{display:grid;grid-template-columns:90px 1fr auto;gap:8px;margin-top:10px}
 .kchips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:2px;scrollbar-width:none}
-.kc{flex:none;border:1px dashed var(--line);background:#fff;color:var(--muted);font:inherit;font-size:12px;padding:4px 10px;border-radius:99px;cursor:pointer}
+.kc{flex:none;border:1px dashed var(--line);background:var(--card);color:var(--muted);font:inherit;font-size:12px;padding:4px 10px;border-radius:99px;cursor:pointer}
 .nil{width:78px;flex:none;text-align:center;font-size:18px;font-weight:700;padding:8px 6px}
 .kom{margin-top:6px;padding:6px 10px;font-size:14px}
 .ubah{border-color:var(--warn)!important;background:var(--warn-soft)!important}
@@ -252,13 +257,13 @@ details.buat>summary::after{content:'+';font-size:22px;color:var(--pri);font-wei
 details.buat[open]>summary::after{content:'–'}
 details.buat[open]>summary{margin-bottom:14px}
 .pilih-kelas{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.pilih-kelas label{margin:0;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--ink);font-size:14px;cursor:pointer;background:#fff}
+.pilih-kelas label{margin:0;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--ink);font-size:14px;cursor:pointer;background:var(--card)}
 .pilih-kelas label.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .pilih-kelas input{position:absolute;opacity:0;pointer-events:none}
 
 /* presensi */
 .hisa{display:flex;gap:4px;flex:none}
-.hisa button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;font-weight:800;color:var(--muted);cursor:pointer}
+.hisa button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);font:inherit;font-weight:800;color:var(--muted);cursor:pointer}
 .hisa button.on[data-s=H]{background:var(--ok);border-color:var(--ok);color:#fff}
 .hisa button.on[data-s=I]{background:var(--info);border-color:var(--info);color:#fff}
 .hisa button.on[data-s=S]{background:var(--warn);border-color:var(--warn);color:#fff}
@@ -266,11 +271,11 @@ details.buat[open]>summary{margin-bottom:14px}
 .ket{margin-top:6px;padding:6px 10px;font-size:14px}
 
 /* tabel */
-.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
 th{background:var(--bg);font-size:12px;color:var(--muted)}
-td.nama,th.nama{text-align:left;position:sticky;left:0;background:#fff;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+td.nama,th.nama{text-align:left;position:sticky;left:0;background:var(--card);max-width:150px;overflow:hidden;text-overflow:ellipsis}
 th.nama{background:var(--bg)}
 tr:last-child td{border-bottom:0}
 td.q{color:var(--warn);font-weight:700}
@@ -314,7 +319,7 @@ th.sep,td.sep{border-left:2px solid var(--line)}
 .card.mendesak{border:2px solid #fca5a5}
 .s-tab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#e9ebef;border-radius:12px;padding:4px;margin-bottom:14px;position:sticky;top:64px;z-index:5}
 .s-tab button{min-height:42px;border:0;border-radius:9px;background:none;font:inherit;font-weight:600;font-size:14px;color:#4b5563;cursor:pointer}
-.s-tab button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.s-tab button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 .jns{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
 .sisa-chip{flex:none;font-size:12px;font-weight:700;border-radius:8px;padding:5px 8px;white-space:nowrap}
 .drop{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border:2px dashed #a5b4fc;border-radius:12px;background:var(--pri-soft);color:var(--pri);font-weight:600;cursor:pointer;padding:8px 12px;text-align:center;margin-top:12px}
@@ -326,10 +331,10 @@ th.sep,td.sep{border-left:2px solid var(--line)}
 .titik{display:flex;gap:6px;margin-top:14px}
 .titik button{flex:1;height:8px;border:0;border-radius:4px;padding:0;cursor:pointer;background:rgba(255,255,255,.25)}
 .titik button.isi{background:#a5b4fc}
-.titik button.kini{background:#fff}
-.kuis1 .badan{background:#fff;border-radius:0 0 18px 18px;padding:20px 16px 16px;border:1px solid var(--line);border-top:0}
+.titik button.kini{background:var(--card)}
+.kuis1 .badan{background:var(--card);border-radius:0 0 18px 18px;padding:20px 16px 16px;border:1px solid var(--line);border-top:0}
 .kuis1 .tanya1{font-size:19px;font-weight:700;line-height:1.45;margin:6px 0 18px;white-space:pre-wrap}
-.opsi1{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 12px;margin-bottom:10px;border-radius:16px;border:2px solid var(--line);background:#fff;cursor:pointer;text-align:left;font:inherit;font-size:15px;color:var(--ink)}
+.opsi1{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 12px;margin-bottom:10px;border-radius:16px;border:2px solid var(--line);background:var(--card);cursor:pointer;text-align:left;font:inherit;font-size:15px;color:var(--ink)}
 .opsi1:hover{border-color:#c7d2fe}
 .opsi1.on{border-color:var(--pri);background:var(--pri-soft)}
 .opsi1 .h{width:38px;height:38px;flex:none;border-radius:11px;color:#fff;display:grid;place-items:center;font-weight:800;font-size:16px}
@@ -340,7 +345,7 @@ th.sep,td.sep{border-left:2px solid var(--line)}
 .selesai .centang{width:88px;height:88px;border-radius:50%;background:#dcfce7;color:#047857;display:grid;place-items:center;margin:4px auto 12px}
 .selesai .angka-besar{font-size:64px;font-weight:800;color:var(--pri);line-height:1;margin:16px 0 4px}
 @media (max-width:899px){
-  body.siswa #navBawah{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);padding:4px 2px calc(8px + env(safe-area-inset-bottom))}
+  body.siswa #navBawah{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--line);padding:4px 2px calc(8px + env(safe-area-inset-bottom))}
   #navBawah button{border:0;background:none;font:inherit;font-size:11px;font-weight:500;color:#6b7280;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;min-height:52px;cursor:pointer}
   #navBawah button.on{color:var(--pri);font-weight:700}
   body.siswa #btnMenu{display:none}
@@ -351,6 +356,68 @@ th.sep,td.sep{border-left:2px solid var(--line)}
   body.siswa .kaki{padding-bottom:84px}
   body.siswa .savebar{bottom:72px}
 }
+
+
+/* ===== profil, notifikasi, lencana, latihan, kartu ===== */
+.av{display:inline-grid;place-items:center;border-radius:50%;flex:none;object-fit:cover;vertical-align:middle;color:#fff;font-weight:800}
+.av.inisial{background:var(--pri-soft);color:var(--pri)}
+.top .av.inisial{background:#fff;color:var(--hijau)}
+.av-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
+.av-grid button{border:2px solid transparent;background:none;border-radius:50%;padding:2px;cursor:pointer;display:grid;place-items:center;min-height:52px}
+.av-grid button.on{border-color:var(--pri)}
+#lonceng{position:relative;background:none;border:0;color:#fff;width:44px;height:44px;border-radius:10px;display:grid;place-items:center;cursor:pointer}
+#lonceng:hover{background:rgba(255,255,255,.15)}
+#jmlNotif{position:absolute;top:4px;right:2px;min-width:18px;height:18px;border-radius:9px;background:#e11d48;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 4px;border:2px solid var(--hijau)}
+.notif-list{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
+.notif{display:flex;gap:12px;align-items:center;text-align:left;border:0;background:var(--mute-soft);border-radius:12px;padding:10px;font:inherit;color:var(--ink);cursor:pointer}
+.notif.baru{background:var(--pri-soft)}
+.notif .ik,.tng .ik,.pasang .ik{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center}
+.titik-baru{width:10px;height:10px;border-radius:50%;background:#e11d48;flex:none}
+.pasang{border:1px solid #c7d2fe}
+.lencana{display:inline-grid;place-items:center;border-radius:50%;color:#fff;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.lencana.kunci{background:var(--mute-soft);color:#9aa3b2;box-shadow:none;border:2px dashed #c3c9d4}
+.lencana-row{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.lencana-row:first-child{border-top:0}
+.lencana-list{max-height:62vh;overflow:auto}
+.rak-lencana{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px}
+.opsi1.benar{border-color:var(--ok);background:var(--ok-soft)}
+.opsi1.salah{border-color:var(--bad);background:var(--bad-soft)}
+.opsi1.redup{opacity:.55}
+.opsi1:disabled{cursor:default}
+.umpan{border-radius:12px;padding:12px 14px;margin-top:4px;font-weight:600}
+.umpan.ok{background:var(--ok-soft);color:var(--ok)}
+.umpan.no{background:var(--bad-soft);color:var(--bad)}
+.kartu-flip{display:block;width:100%;min-height:280px;border:0;padding:0;background:none;cursor:pointer;perspective:1200px;position:relative;font:inherit;color:var(--ink)}
+.kartu-flip .sisi{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;border-radius:20px;border:2px solid #fcd34d;background:#fffbeb;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .45s}
+.kartu-flip .belakang{transform:rotateY(180deg);background:#fff;border-color:#a16207}
+.kartu-flip.balik .depan{transform:rotateY(180deg)}
+.kartu-flip.balik .belakang{transform:rotateY(360deg)}
+.kartu-flip .teks{font-size:24px;font-weight:800;line-height:1.35;text-align:center;white-space:pre-wrap}
+.kartu-flip .belakang .teks{font-size:19px;font-weight:600}
+
+/* ===== tema gelap ===== */
+body.gelap{color-scheme:dark;--bg:#12161d;--card:#1b212b;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2c3441;--pri:#8b80ff;--pri-soft:#262a4d;
+  --side:#161b23;--side-ink:#b3bccb;--hijau:#3f6303;--ok:#4ade80;--ok-soft:#15301f;--warn:#fbbf24;--warn-soft:#33270d;--bad:#f87171;--bad-soft:#3a1a1c;
+  --mute-soft:#242b36;--info:#7cc0f5;--info-soft:#16283a}
+body.gelap .brand,body.gelap .crumb,body.gelap .kaki,body.gelap #navBawah,body.gelap .chip,body.gelap .seg button.on,body.gelap .s-tab button.on,
+body.gelap input,body.gelap select,body.gelap textarea,body.gelap .opsi1,body.gelap .soal-ed,body.gelap .kuis1 .badan,body.gelap #dlg .card{background:var(--card);color:var(--ink)}
+body.gelap .s-tab{background:#232a35}
+body.gelap .s-tiga div{background:var(--mute-soft)!important}
+body.gelap .s-tiga span,body.gelap .s-progres .small{color:var(--muted)!important}
+body.gelap .s-tiga b{filter:brightness(1.6)}
+body.gelap .umum.pin{background:#2a2412}
+body.gelap .kartu-flip .sisi{background:#2a2412;color:var(--ink)}
+body.gelap .kartu-flip .belakang{background:var(--card)}
+body.gelap .btn{color:#fff}
+body.gelap .btn.sec,body.gelap .btn.ok,body.gelap .btn.danger{color:inherit}
+body.gelap .btn.sec{color:var(--pri)} body.gelap .btn.danger{color:var(--bad)} body.gelap .btn.ok{color:var(--ok)}
+body.gelap .chip.on{background:var(--pri);color:#fff}
+body.gelap .card.mendesak{border-color:#7f1d1d}
+body.gelap .tng .grow b,body.gelap .s-progres b{color:var(--ink)}
+body.gelap .sisa-chip,body.gelap .ik{filter:saturate(.8) brightness(.9)}
+body.gelap .top .av.inisial{background:#e6e9ef}
+body.gelap .titik button.kini{background:#fff}
+body.gelap .lencana.kunci{border-color:#3a4352}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -388,7 +455,8 @@ th.sep,td.sep{border-left:2px solid var(--line)}
       <button id="btnMenu" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <b class="merek-hp">Kelas Bu Eka</b>
       <div class="grow"></div>
-      <span id="hNama"></span><div class="ava" id="hAva"></div>
+      <button id="lonceng" hidden aria-label="Notifikasi" onclick="bukaNotif()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="jmlNotif" hidden>0</span></button>
+      <span id="hNama"></span><span id="hAva"></span>
     </header>
     <div class="crumb" id="crumb"></div>
     <div class="arsip" id="bannerArsip" hidden></div>
@@ -408,9 +476,9 @@ th.sep,td.sep{border-left:2px solid var(--line)}
 /* ===== Logika aplikasi: perhitungan nilai, rekap, dasbor (dipakai mode Supabase & demo) ===== */
 
 const KOLOM = {
-  Guru:      ['id', 'username', 'nama', 'email', 'hash', 'salt', 'komentarCepat'],
+  Guru:      ['id', 'username', 'nama', 'email', 'hash', 'salt', 'komentarCepat', 'avatar', 'foto'],
   Kelas:     ['id', 'nama', 'idGuru', 'mapel', 'kkm', 'bobot'],
-  Siswa:     ['id', 'nis', 'nama', 'idKelas', 'hash', 'salt', 'wajibGanti'],
+  Siswa:     ['id', 'nis', 'nama', 'idKelas', 'hash', 'salt', 'wajibGanti', 'avatar', 'foto', 'adaFoto'],
   Tugas:     ['id', 'idKelas', 'judul', 'deskripsi', 'tenggat', 'dibuat', 'jenis', 'kategori', 'lampiranId', 'lampiranNama', 'lampiranUrl', 'tautan'],
   Kumpul:    ['id', 'idTugas', 'idSiswa', 'fileId', 'namaFile', 'url', 'waktu', 'nilai', 'komentar', 'remedial', 'jawaban'],
   Pertemuan: ['id', 'idKelas', 'tanggal', 'jamKe', 'materi', 'catatan'],
@@ -418,7 +486,7 @@ const KOLOM = {
   Jadwal:    ['id', 'idKelas', 'hari', 'mulai', 'selesai', 'jamKe', 'ruang', 'catatan', 'semester'], // hari 1 = Senin ... 7 = Minggu
   Pengumuman: ['id', 'idKelas', 'judul', 'isi', 'dibuat', 'sematkan'],
   Soal:      ['id', 'idTugas', 'nomor', 'pertanyaan', 'pilihan', 'kunci'], // pilihan = JSON array, kunci = indeks benar
-  Materi:    ['id', 'idGuru', 'judul', 'deskripsi', 'kelas', 'fileId', 'fileNama', 'fileUrl', 'tautan', 'dibuat'],
+  Materi:    ['id', 'idGuru', 'judul', 'deskripsi', 'kelas', 'fileId', 'fileNama', 'fileUrl', 'tautan', 'dibuat', 'kartu'],
   Sikap:     ['id', 'idKelas', 'idSiswa', 'tanggal', 'jenis', 'aspek', 'catatan']
 };
 const ASPEK_SIKAP = ['Disiplin', 'Tanggung jawab', 'Kejujuran', 'Sopan santun', 'Kerja sama', 'Kepedulian', 'Keaktifan', 'Lainnya'];
@@ -520,12 +588,12 @@ function login(role, user, pass) {
   if (role === 'guru') {
     const g = ST.rows('Guru').find(function (x) { return x.username === user; });
     if (!g || ST.hash(pass, g.salt) !== g.hash) err_('Username atau kata sandi salah.');
-    return sesiBaru_({ role: 'guru', id: g.id, nama: g.nama });
+    return sesiBaru_({ role: 'guru', id: g.id, nama: g.nama, avatar: g.avatar || '', foto: g.foto || '' });
   }
   const s = ST.rows('Siswa').find(function (x) { return x.nis === user; });
   if (!s || ST.hash(pass, s.salt) !== s.hash) err_('NIS atau kata sandi salah.');
   const k = ST.rows('Kelas').find(function (x) { return x.id === s.idKelas; });
-  return sesiBaru_({ role: 'siswa', id: s.id, nama: s.nama, nis: s.nis, idKelas: s.idKelas, kelas: k ? k.nama : '', wajibGanti: s.wajibGanti === 'true' });
+  return sesiBaru_({ role: 'siswa', id: s.id, nama: s.nama, nis: s.nis, idKelas: s.idKelas, kelas: k ? k.nama : '', wajibGanti: s.wajibGanti === 'true', avatar: s.avatar || '', foto: s.foto || '' });
 }
 function sesiBaru_(u) { const t = ST.uid() + ST.uid(); ST.sesi.put(t, u); return Object.assign({ token: t }, u); }
 function auth_(token, role) {
@@ -535,6 +603,32 @@ function auth_(token, role) {
   return u;
 }
 function logout(token) { ST.sesi.remove(token); return true; }
+
+/* --- profil: avatar pilihan atau foto kecil (data URL) --- */
+function simpanProfil(token, avatar, foto) {
+  const u = auth_(token);
+  avatar = String(avatar || ''); foto = String(foto || '');
+  if (!/^[a-z0-9:#-]{0,40}$/.test(avatar)) err_('Avatar tidak valid.');
+  if (foto && (foto.length > 60000 || !/^data:image\/(jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(foto))) err_('Foto tidak valid atau terlalu besar.');
+  const n = u.role === 'guru' ? 'Guru' : 'Siswa';
+  return ST.lock(function () {
+    const r = ST.rows(n).find(function (x) { return x.id === u.id; });
+    ST.update(n, r._row, { avatar: avatar, foto: foto, adaFoto: foto ? 'true' : 'false' });
+    return { avatar: avatar, foto: foto };
+  });
+}
+function fotoKelas(token, idKelas) {
+  const u = auth_(token, 'guru');
+  cekKelas_(u, idKelas);
+  const m = {};
+  siswaKelas_(idKelas).forEach(function (s) { if (s.foto) m[s.id] = s.foto; });
+  return m;
+}
+function kartu_(list) {
+  return (Array.isArray(list) ? list : []).map(function (k) {
+    return { d: str_(k && k.d).slice(0, 300), b: str_(k && k.b).slice(0, 600) };
+  }).filter(function (k) { return k.d && k.b; });
+}
 
 function gantiSandi(token, lama, baru) {
   const u = auth_(token);
@@ -667,7 +761,7 @@ function hapusKelas(token, idKelas) {
 function daftarSiswa(token, idKelas) {
   const u = auth_(token, 'guru');
   cekKelas_(u, idKelas);
-  return siswaKelas_(idKelas).map(function (s) { return { id: s.id, nis: s.nis, nama: s.nama }; });
+  return siswaKelas_(idKelas).map(function (s) { return { id: s.id, nis: s.nis, nama: s.nama, avatar: s.avatar || '', adaFoto: s.adaFoto === 'true' || !!s.foto }; });
 }
 
 /** teks: satu siswa per baris, "NIS<tab/;/,>Nama" (bisa salin 2 kolom dari Excel) */
@@ -1236,6 +1330,7 @@ function siswaData(token) {
   ab.forEach(function (a) { if (c[a.status] != null) c[a.status]++; });
   return {
     kkm: st.kkm, mapel: st.mapel, tugas: tugas, jadwal: k.id ? daftarJadwal_([k]) : [],
+    profil: { avatar: (me && me.avatar) || '', foto: (me && me.foto) || '' },
     pengumuman: k.id ? daftarPengumuman_([k]) : [],
     materi: daftarMateri_(ST.rowsMentah('Materi').filter(function (m) { return json_(m.kelas, []).indexOf(u.idKelas) >= 0; }), []),
     kehadiran: {
@@ -1382,7 +1477,8 @@ function daftarMateri_(list, kelasList) {
     const ks = json_(m.kelas, []);
     return { id: m.id, judul: m.judul, deskripsi: m.deskripsi || '', kelas: ks,
       namaKelas: ks.map(function (k) { return nama[k]; }).filter(Boolean),
-      fileId: m.fileId || '', fileNama: m.fileNama || '', fileUrl: m.fileUrl || '', tautan: m.tautan || '', dibuat: m.dibuat };
+      fileId: m.fileId || '', fileNama: m.fileNama || '', fileUrl: m.fileUrl || '', tautan: m.tautan || '', dibuat: m.dibuat,
+      kartu: json_(m.kartu, []) };
   }).sort(function (a, b) { return b.dibuat.localeCompare(a.dibuat); });
 }
 function simpanMateri(token, d) {
@@ -1394,7 +1490,9 @@ function simpanMateri(token, d) {
   const kelas = (d.kelas || []).filter(Boolean);
   kelas.forEach(function (id) { cekKelas_(u, id); });
   return ST.lock(function () {
-    const isi = { judul: judul, deskripsi: str_(d.deskripsi), kelas: JSON.stringify(kelas), tautan: tautan };
+    const kartu = kartu_(d.kartu);
+    if (kartu.length > 300) err_('Kartu belajar maksimal 300 kartu per materi.');
+    const isi = { judul: judul, deskripsi: str_(d.deskripsi), kelas: JSON.stringify(kelas), tautan: tautan, kartu: JSON.stringify(kartu) };
     if (d.hapusFile) { isi.fileId = ''; isi.fileNama = ''; isi.fileUrl = ''; }
     if (d.file && d.file.base64) {
       cekUkuran_(d.file.base64);
@@ -1407,7 +1505,7 @@ function simpanMateri(token, d) {
       ST.update('Materi', m._row, isi);
       return m.id;
     }
-    if (!isi.fileId && !tautan && !isi.deskripsi) err_('Isi materi: lampirkan file, tautan, atau deskripsi.');
+    if (!isi.fileId && !tautan && !isi.deskripsi && !kartu.length) err_('Isi materi: lampirkan file, tautan, deskripsi, atau kartu belajar.');
     const id = ST.uid();
     ST.append('Materi', [Object.assign({ id: id, idGuru: u.id, dibuat: new Date().toISOString() }, isi)]);
     return id;
@@ -1638,13 +1736,27 @@ function isiDataDemo() {
     so('q4', 4, 'Dinding sel tumbuhan tersusun terutama oleh…', ['Kitin', 'Selulosa', 'Peptidoglikan', 'Lipid'], 1)
   ]);
   ST.append('Kumpul', [Object.assign(ku('kq1', 't7', 's1', 'Kuis online · 3/4 benar', -5 * H, '75'), { fileId: '', jawaban: JSON.stringify({ q1: 1, q2: 0, q3: 2, q4: 0 }) })]);
+  // kuis lama (tenggat lewat): kunci terlihat, bisa dipakai latihan mandiri
+  ST.append('Tugas', [{ id: 't8', idKelas: 'k1', judul: 'Kuis Online — Ciri Makhluk Hidup', deskripsi: 'Kuis Bab 1.', tenggat: iso(now - 9 * D), dibuat: iso(now - 12 * D), jenis: 'kuis', kategori: 'Tugas' }]);
+  const so8 = (id, n, p, pil, k) => ({ id, idTugas: 't8', nomor: n, pertanyaan: p, pilihan: JSON.stringify(pil), kunci: k });
+  ST.append('Soal', [
+    so8('r1', 1, 'Kemampuan makhluk hidup menanggapi rangsang disebut…', ['Iritabilitas', 'Adaptasi', 'Ekskresi', 'Reproduksi'], 0),
+    so8('r2', 2, 'Proses pengeluaran zat sisa metabolisme disebut…', ['Respirasi', 'Ekskresi', 'Nutrisi', 'Regenerasi'], 1),
+    so8('r3', 3, 'Daun putri malu menutup saat disentuh merupakan contoh…', ['Bergerak dan peka rangsang', 'Bernapas', 'Tumbuh', 'Berkembang biak'], 0)
+  ]);
+  ST.append('Kumpul', [
+    Object.assign(ku('kq2', 't8', 's1', 'Kuis online · 3/3 benar', -10 * D, '100'), { fileId: '', jawaban: JSON.stringify({ r1: 0, r2: 1, r3: 0 }) }),
+    Object.assign(ku('kq3', 't8', 's2', 'Kuis online · 2/3 benar', -10 * D, '66.67'), { fileId: '', jawaban: JSON.stringify({ r1: 0, r2: 0, r3: 0 }) })
+  ]);
   // pengumuman, materi, catatan sikap
   ST.append('Pengumuman', [
     { id: 'pg1', idKelas: 'k1', judul: 'Praktikum mikroskop hari Kamis', isi: 'Bawa jas lab dan buku catatan. Praktikum dimulai tepat jam pertama.', dibuat: iso(now - 20 * H), sematkan: 'true' },
     { id: 'pg2', idKelas: 'k1', judul: 'Remedial UH Bab 1', isi: 'Siswa yang nilainya di bawah KKM mengikuti remedial Senin depan di kelas.', dibuat: iso(now - 3 * D), sematkan: 'false' }
   ]);
   ST.append('Materi', [
-    { id: 'm1', idGuru: 'g1', judul: 'Modul Bab 2 — Struktur Sel', deskripsi: 'Ringkasan materi sel hewan dan tumbuhan beserta gambar organel.', kelas: JSON.stringify(['k1', 'k2']), fileId: 'demo-m1', fileNama: 'Modul Struktur Sel.pdf', fileUrl: '', tautan: '', dibuat: iso(now - 6 * D) },
+    { id: 'm1', idGuru: 'g1', judul: 'Modul Bab 2 — Struktur Sel', deskripsi: 'Ringkasan materi sel hewan dan tumbuhan beserta gambar organel.', kelas: JSON.stringify(['k1', 'k2']), fileId: 'demo-m1', fileNama: 'Modul Struktur Sel.pdf', fileUrl: '', tautan: '', dibuat: iso(now - 6 * D),
+      kartu: JSON.stringify([{ d: 'Mitokondria', b: 'Tempat respirasi sel, menghasilkan energi (ATP)' }, { d: 'Ribosom', b: 'Tempat sintesis protein' },
+        { d: 'Kloroplas', b: 'Tempat fotosintesis, hanya pada sel tumbuhan' }, { d: 'Lisosom', b: 'Mencerna zat dan organel yang rusak' }, { d: 'Dinding sel', b: 'Lapisan kaku dari selulosa pada sel tumbuhan' }]) },
     { id: 'm2', idGuru: 'g1', judul: 'Video: Fotosintesis', deskripsi: '', kelas: JSON.stringify(['k1']), fileId: '', fileNama: '', fileUrl: '', tautan: 'https://id.wikipedia.org/wiki/Fotosintesis', dibuat: iso(now - 2 * D) }
   ]);
   const ab = [[1, 's4', 'A', ''], [3, 's4', 'A', ''], [2, 's5', 'S', 'Demam'], [4, 's3', 'I', 'Acara keluarga'], [hari.length - 1, 's4', 'S', '']];
@@ -1827,6 +1939,8 @@ const API = {
     if (d.file && d.file.file) { x.filePath = await unggahLampiran(t, d.file.file, 'unggah_materi'); x.fileNama = d.file.file.name; }
     const id = await rpc('simpan_materi', { p_token: t, p_data: x }); basi(); return id;
   },
+  async simpanProfil(t, av, foto) { const r = await rpc('simpan_profil', { p_token: t, p_avatar: av, p_foto: foto }); basi(); return r; },
+  async fotoKelas(t, k) { return await rpc('foto_kelas', { p_token: t, p_kelas: k }); },
   async hapusMateri(t, id) { await rpc('hapus_materi', { p_token: t, p_id: id }); basi(); return true; },
   // catatan sikap
   async dataSikap(t, k) { await snap(SEGAR); return dataSikap(t, k); },
@@ -2032,7 +2146,9 @@ function masuk(u){
   S.user = u; S.g = null; store('tugas_sesi', u);
   $('#vLogin').hidden = true; $('#vApp').hidden = false;
   $('#hNama').textContent = u.nama;
-  $('#hAva').textContent = inisial(u.nama);
+  tampilAvatarAtas();
+  $('#lonceng').hidden = u.role !== 'siswa';
+  if (u.role === 'siswa') simpanCfgSW_();
   SEMESTER_AKTIF = load('semester_' + u.id) || semesterKini_();
   tampilSemester();
   $('#pita').onclick = () => act.pilihSemester();
@@ -2084,7 +2200,8 @@ function setCrumb(hal){
 }
 function keluar(diam){
   if (S.user && !diam) call('logout', S.user.token).catch(() => {});
-  S.user = null; S.g = null; store('tugas_sesi');
+  S.user = null; S.g = null; S.notif = null; S.lencana = null; store('tugas_sesi');
+  cacheCfg_('akun', null);
   $('#vApp').hidden = true; $('#vLogin').hidden = false; main.innerHTML = '';
   document.body.classList.remove('siswa');
 }
@@ -2558,11 +2675,16 @@ async function gKelas(sel){
           <button class="btn danger sm" onclick="act.hapusKelas('${idK}')">Hapus kelas</button></div></div>
       ${siswa.length ? `<ul class="slist">${siswa.map((s, i) => `<li>
         <span class="no">${i + 1}</span>
+        <span data-av="${s.id}">${avatarHTML(s, 36)}</span>
         <div class="grow"><b>${esc(s.nama)}</b><div class="muted small">NIS ${esc(s.nis)}</div></div>
         <button class="btn sec sm" onclick="act.reset('${s.id}', this)" data-nama="${esc(s.nama)}">Reset sandi</button>
         <button class="btn danger sm" onclick="act.hapusSiswa('${s.id}', this)" data-nama="${esc(s.nama)}">Hapus</button>
       </li>`).join('')}</ul>` : '<p class="muted">Belum ada siswa di kelas ini.</p>'}
     </div>` : ''}`;
+  if (siswa.some(x => x.adaFoto)) {
+    const f = await call('fotoKelas', S.user.token, idK).catch(() => ({}));
+    Object.keys(f || {}).forEach(id => { const el = document.querySelector(`[data-av="${id}"]`); if (el) el.innerHTML = avatarHTML({ foto: f[id] }, 36); });
+  }
 }
 
 /* ================= SISWA ================= */
@@ -2615,6 +2737,10 @@ function kartuProgres_(r){
 async function sBeranda(){
   const d = S.sdata = await call('siswaData', S.user.token);
   const r = ringkasSiswa_(d);
+  perbaruiProfil_(d);
+  prosesNotif_(d);
+  const ls = S.lencana = lencana_(d), dapat = ls.filter(l => l.ok);
+  cekLencanaBaru_(ls);
   const jam = new Date().getHours();
   const salam = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
   const dekat = r.belum.slice().sort((a, b) => a.tenggat.localeCompare(b.tenggat)).slice(0, 3);
@@ -2624,10 +2750,15 @@ async function sBeranda(){
     : `<div class="ik" style="background:${new Date(t.tenggat) - Date.now() <= 864e5 ? '#fee2e2;color:#b91c1c' : '#e0e7ff;color:#3730a3'}">${ikon('materi', 22)}</div>`;
   const aksiT = t => t.jenis === 'kuis' ? `act.kerjakanKuis('${t.id}')` : `act.bukaTugas('${t.id}')`;
   main.innerHTML = `
-    <div class="s-hero"><div class="kecil">${salam} · ${tglHari(hariIni())}</div>
+    <div class="s-hero"><div class="tng" style="align-items:flex-start"><div class="grow"><div class="kecil">${salam} · ${tglHari(hariIni())}</div>
       <h2>Halo, ${esc(S.user.nama.split(' ')[0])}!</h2>
       <div class="kecil">${esc(S.user.kelas || '')}${d.mapel ? ' · ' + esc(d.mapel) : ''}</div></div>
+      <button style="border:0;background:none;padding:0;cursor:pointer;border-radius:50%" aria-label="Ganti foto profil" onclick="go('akun')">${avatarHTML(S.user, 52)}</button></div></div>
     ${kartuProgres_(r)}
+    ${kartuPasang_(true)}${kartuNotif_()}
+    <button class="card" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:block" onclick="bukaLencana()">
+      <div class="item-head"><b>Lencana kamu</b><span class="small muted">${dapat.length}/${ls.length} · lihat semua ›</span></div>
+      <div class="rak-lencana">${dapat.length ? dapat.map(l => ikonLencana_(l, 40)).join('') : '<span class="small muted">Belum ada. Kirim tugas pertamamu untuk lencana pertama!</span>'}</div></button>
     <h3 class="sec-s">Tenggat terdekat</h3>
     ${dekat.length ? dekat.map((t, i) => `<div class="card ${i === 0 && new Date(t.tenggat) - Date.now() <= 2 * 864e5 ? 'mendesak' : ''}">
       <div class="tng ${i === 0 ? 'utama' : ''}">${ikT(t)}
@@ -2643,6 +2774,7 @@ async function sBeranda(){
 async function sTugas(){
   const d = await call('siswaData', S.user.token);
   S.sdata = d;
+  prosesNotif_(d);
   const grup = { belum: [], dikirim: [], dinilai: [] };
   d.tugas.forEach(t => grup[statusSiswa_(t)].push(t));
   grup.belum.sort((a, b) => a.tenggat.localeCompare(b.tenggat));
@@ -2684,7 +2816,7 @@ function kartuDinilai_(t, d){
       <div class="grow"><b>${esc(t.judul)}</b><div class="small muted">${ket}</div>
         ${kurang ? `<div class="small" style="color:var(--bad);font-weight:600">Di bawah KKM ${d.kkm}${t.remedial === '' ? ' · ikuti remedial' : ''}</div>` : ''}
         ${t.remedial !== '' ? `<div class="small muted">Nilai awal ${t.nilai !== '' ? esc(t.nilai) : '-'}, remedial ${esc(t.remedial)}</div>` : ''}</div></div>
-    ${kz && t.jawaban && t.soal.some(q => q.kunci != null) ? `<button class="btn sec sm" style="margin-top:10px" onclick="act.pembahasan('${t.id}')">Lihat pembahasan</button>` : ''}
+    ${kz && t.jawaban && t.soal.some(q => q.kunci != null) ? `<div class="row" style="margin-top:10px"><button class="btn sec sm" onclick="act.pembahasan('${t.id}')">Lihat pembahasan</button>${bisaLatihan_(t) ? `<button class="btn sec sm" onclick="act.mulaiLatihan('${t.id}')">Latihan lagi</button>` : ''}</div>` : ''}
     ${kz && t.jawaban && !t.soal.some(q => q.kunci != null) ? '<div class="small muted" style="margin-top:8px">Pembahasan bisa dilihat setelah tenggat.</div>' : ''}
   </div>`;
 }
@@ -2757,13 +2889,15 @@ async function gMateri(){
           <div class="small muted" style="margin-top:4px">Materi yang tidak dibagikan ke kelas mana pun hanya tersimpan di bank Anda.</div></div>
         <div class="dua-kol"><label>File (PDF, PPT, Word, gambar)<input id="mFile" type="file"></label>
           <label>Tautan video/situs (opsional)<input id="mTautan" type="url" placeholder="https://…"></label></div>
+        <label>Kartu belajar (opsional) — satu kartu per baris: <b>istilah = arti</b>
+          <textarea id="mKartu" rows="4" placeholder="Xilem = Jaringan pengangkut air dan mineral dari akar ke daun&#10;Floem = Jaringan pengangkut hasil fotosintesis"></textarea></label>
         <button class="btn" onclick="act.simpanMateri(this)">Simpan materi</button>
       </div></details></div>
     <h2 class="sec-title">Bank materi (${d.materi.length})</h2>
     ${d.materi.map(m => `<div class="card item">
       <div class="item-head"><div class="grow"><b>${esc(m.judul)}</b><div class="muted small">Ditambahkan ${tgl(m.dibuat)}</div></div>
         <div class="row" style="margin:0"><button class="btn sec sm" onclick="act.editMateri('${m.id}')">Edit</button><button class="btn danger sm" onclick="act.hapusMateri('${m.id}')">Hapus</button></div></div>
-      <div class="badges">${m.namaKelas.length ? m.namaKelas.map(n => `<span class="badge ok">${esc(n)}</span>`).join('') : '<span class="badge mute">Belum dibagikan</span>'}</div>
+      <div class="badges">${m.namaKelas.length ? m.namaKelas.map(n => `<span class="badge ok">${esc(n)}</span>`).join('') : '<span class="badge mute">Belum dibagikan</span>'}${m.kartu && m.kartu.length ? `<span class="badge warn">${m.kartu.length} kartu belajar</span>` : ''}</div>
       ${m.deskripsi ? `<p class="pre">${esc(m.deskripsi)}</p>` : ''}
       ${linkMateri(m)}
     </div>`).join('') || '<p class="muted">Belum ada materi.</p>'}`;
@@ -2772,7 +2906,9 @@ async function sMateri(){
   const d = S.sdata = await call('siswaData', S.user.token);
   main.innerHTML = `<div class="card"><h2>Materi pelajaran</h2><div class="muted small">Materi yang dibagikan guru untuk kelas ${esc(S.user.kelas || '')}.</div></div>
     ${(d.materi || []).map(m => `<div class="card item"><b>${esc(m.judul)}</b><div class="muted small">${tgl(m.dibuat)}</div>
-      ${m.deskripsi ? `<p class="pre">${esc(m.deskripsi)}</p>` : ''}${linkMateri(m)}</div>`).join('') || '<div class="card"><p class="muted">Belum ada materi.</p></div>'}`;
+      ${m.deskripsi ? `<p class="pre">${esc(m.deskripsi)}</p>` : ''}${linkMateri(m)}
+      ${m.kartu && m.kartu.length ? `<button class="btn" style="margin-top:12px;background:#a16207" onclick="act.mulaiKartu('${m.id}')">${ikon('materi', 18)} Belajar dengan kartu (${m.kartu.length})</button>` : ''}</div>`).join('') || '<div class="card"><p class="muted">Belum ada materi.</p></div>'}
+    ${kartuLatihan_(d)}`;
 }
 
 /* ================= Catatan sikap ================= */
@@ -2946,11 +3082,323 @@ function htmlBukti(id){
     + `<label class="btn sec sm" style="margin:0;cursor:pointer">${b ? 'Ganti' : '📎 Lampirkan'} surat/bukti<input type="file" accept="image/*,.pdf" hidden onchange="act.unggahBukti('${id}', this)"></label>`;
 }
 
+/* ================= Tampilan: tema & ukuran huruf ================= */
+const UKURAN_HURUF = [['kecil', 'Kecil', 0.92], ['normal', 'Normal', 1], ['besar', 'Besar', 1.12], ['sbesar', 'Sangat besar', 1.25]];
+function terapkanTampilan(){
+  const t = load('tampilan') || {};
+  const gelap = t.tema === 'gelap' || (t.tema === 'sistem' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.body.classList.toggle('gelap', !!gelap);
+  const u = UKURAN_HURUF.find(x => x[0] === t.huruf) || UKURAN_HURUF[1];
+  document.body.style.zoom = u[2] === 1 ? '' : String(u[2]);
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = gelap ? '#2f4a06' : '#5b8a03';
+}
+function kartuTampilan_(){
+  const t = load('tampilan') || {};
+  const tema = t.tema || 'terang', huruf = t.huruf || 'normal';
+  return `<div class="card"><h2>Tampilan</h2>
+    <label style="margin-top:0">Tema</label>
+    <div class="seg" style="margin-bottom:6px">${[['terang','Terang'],['gelap','Gelap'],['sistem','Ikuti HP']].map(x =>
+      `<button class="${x[0] === tema ? 'on' : ''}" aria-pressed="${x[0] === tema}" onclick="act.setTampilan('tema','${x[0]}')">${x[1]}</button>`).join('')}</div>
+    <label>Ukuran huruf</label>
+    <div class="seg" style="margin-bottom:0">${UKURAN_HURUF.map(x =>
+      `<button class="${x[0] === huruf ? 'on' : ''}" aria-pressed="${x[0] === huruf}" onclick="act.setTampilan('huruf','${x[0]}')">${x[1]}</button>`).join('')}</div>
+    <div class="small muted" style="margin-top:8px">Pengaturan ini hanya berlaku di perangkat ini.</div></div>`;
+}
+
+/* ================= Avatar & foto profil ================= */
+const AV_WARNA = ['#4338ca', '#0f766e', '#be185d', '#b45309', '#1d4ed8', '#7c3aed', '#047857', '#b91c1c'];
+const AV_IKON = {
+  daun: '<path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19 13 11"/>',
+  bintang: '<path d="M12 3 14.6 8.6 20.5 9.3 16.1 13.3 17.3 19.2 12 16.2 6.7 19.2 7.9 13.3 3.5 9.3 9.4 8.6z"/>',
+  buku: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21h15"/>',
+  mikroskop: '<path d="M9 3h4l-1 7h-2z"/><path d="M10 10v2a4 4 0 0 0 4 4M6 21h12M14 16a5 5 0 0 0 4-8"/>',
+  roket: '<path d="M12 3c4 2 6 6 5 11l-3 3h-4l-3-3c-1-5 1-9 5-11z"/><circle cx="12" cy="10" r="1.6"/><path d="M8 17l-2 4M16 17l2 4"/>',
+  hati: '<path d="M12 20s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 5C19 15.6 12 20 12 20z"/>',
+  dna: '<path d="M7 3c0 6 10 6 10 12M17 3c0 6-10 6-10 12M7 21c0-2 1-3 2-4M17 21c0-2-1-3-2-4M8.5 7h7M8.5 11h7"/>',
+  bola: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c3 3 3 13 0 16M12 4c-3 3-3 13 0 16"/>'
+};
+function avatarHTML(p, ukuran){
+  ukuran = ukuran || 40; p = p || {};
+  if (p.foto) return `<img class="av" src="${esc(p.foto)}" alt="" width="${ukuran}" height="${ukuran}" style="width:${ukuran}px;height:${ukuran}px">`;
+  const m = String(p.avatar || '').match(/^w(\d)-i([a-z]+)$/);
+  if (m && AV_IKON[m[2]]) return `<span class="av" style="width:${ukuran}px;height:${ukuran}px;background:${AV_WARNA[+m[1]] || AV_WARNA[0]}" aria-hidden="true">
+    <svg width="${Math.round(ukuran * .56)}" height="${Math.round(ukuran * .56)}" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${AV_IKON[m[2]]}</svg></span>`;
+  return `<span class="av inisial" style="width:${ukuran}px;height:${ukuran}px;font-size:${Math.round(ukuran * .38)}px" aria-hidden="true">${esc(inisial(p.nama || ''))}</span>`;
+}
+function tampilAvatarAtas(){
+  if (!S.user) return;
+  $('#hAva').outerHTML = `<span id="hAva">${avatarHTML(S.user, 40)}</span>`;
+}
+function kartuProfil_(){
+  const u = S.user, pilih = String(u.avatar || '');
+  const opsi = [];
+  Object.keys(AV_IKON).forEach((k, i) => opsi.push('w' + (i % AV_WARNA.length) + '-i' + k));
+  Object.keys(AV_IKON).forEach((k, i) => opsi.push('w' + ((i + 4) % AV_WARNA.length) + '-i' + k));
+  return `<div class="card"><h2>Foto profil</h2>
+    <div class="tng" style="margin-bottom:12px">${avatarHTML(u, 72)}
+      <div class="grow"><b>${esc(u.nama)}</b><div class="small muted">${u.foto ? 'Memakai foto' : pilih ? 'Memakai avatar' : 'Memakai inisial nama'}</div></div></div>
+    <div class="row" style="margin:0 0 12px"><label class="btn sec sm" style="margin:0;cursor:pointer">Pilih foto<input type="file" accept="image/*" hidden onchange="act.unggahFoto(this)"></label>
+      ${u.foto || pilih ? '<button class="btn danger sm" onclick="act.simpanAvatar(\'\', true)">Pakai inisial</button>' : ''}</div>
+    <label style="margin-top:0">Atau pilih avatar</label>
+    <div class="av-grid">${opsi.map(o => `<button class="${!u.foto && o === pilih ? 'on' : ''}" aria-label="Avatar ${o}" onclick="act.simpanAvatar('${o}')">${avatarHTML({ avatar: o }, 44)}</button>`).join('')}</div>
+    <div class="small muted" style="margin-top:8px">Foto diperkecil otomatis. Pilih foto yang sopan, karena terlihat oleh guru.</div></div>`;
+}
+function kecilkanFoto_(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const n = 192, c = document.createElement('canvas'); c.width = c.height = n;
+      const s = Math.min(img.naturalWidth, img.naturalHeight);
+      c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, n, n);
+      URL.revokeObjectURL(url);
+      let q = 0.82, d = c.toDataURL('image/jpeg', q);
+      while (d.length > 55000 && q > 0.4) { q -= 0.12; d = c.toDataURL('image/jpeg', q); }
+      res(d);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Gambar tidak bisa dibaca.')); };
+    img.src = url;
+  });
+}
+
+/* ================= PWA: pasang aplikasi ================= */
+let promptPasang = null;
+const sudahTerpasang = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const iOS_ = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptPasang = e; const k = $('#kartuPasang'); if (k) k.hidden = false; });
+window.addEventListener('appinstalled', () => { promptPasang = null; const k = $('#kartuPasang'); if (k) k.hidden = true; toast('Aplikasi terpasang di layar utama'); });
+function kartuPasang_(tutupBisa){
+  if (sudahTerpasang() || (tutupBisa && load('pasang_tutup'))) return '';
+  const bisa = !!promptPasang;
+  if (!bisa && !iOS_() && tutupBisa) return '<div id="kartuPasang" hidden>' + isiPasang_(tutupBisa) + '</div>';
+  return `<div id="kartuPasang">${isiPasang_(tutupBisa)}</div>`;
+}
+function isiPasang_(tutupBisa){
+  return `<div class="card pasang"><div class="tng"><img src="ikon-192.png" width="48" height="48" alt="" style="border-radius:12px;flex:none">
+    <div class="grow"><b>Pasang Kelas Bu Eka di HP</b><div class="small muted">${iOS_() ? 'Ketuk tombol Bagikan di Safari, lalu pilih <b>Tambahkan ke Layar Utama</b>.' : 'Buka langsung dari layar utama, lebih cepat dan tetap bisa dibuka saat sinyal lemah.'}</div></div></div>
+    <div class="row">${iOS_() ? '' : '<button class="btn" onclick="act.pasang()">Pasang aplikasi</button>'}${tutupBisa ? '<button class="btn sec" onclick="act.tutupPasang()">Nanti saja</button>' : ''}</div></div>`;
+}
+function daftarSW_(){
+  if (DEMO || !('serviceWorker' in navigator) || location.protocol !== 'https:') return;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.buka && S.user) go(e.data.buka); });
+}
+
+/* ================= Notifikasi (siswa) ================= */
+function itemNotif_(d){
+  const out = [], kini = Date.now();
+  d.tugas.forEach(t => {
+    out.push({ key: 'tb:' + t.id, jenis: 'baru', judul: 'Tugas baru', isi: t.judul, tab: 'tugas', waktu: t.dibuat || t.tenggat });
+    const sisa = new Date(t.tenggat) - kini;
+    if (t.jenis !== 'kelas' && statusSiswa_(t) === 'belum' && sisa > 0 && sisa < 864e5)
+      out.push({ key: 'tg:' + t.id, jenis: 'tenggat', judul: 'Tenggat kurang dari 24 jam', isi: t.judul, tab: 'tugas', waktu: t.tenggat });
+    if (t.nilai !== '') out.push({ key: 'nl:' + t.id + ':' + t.nilai, jenis: 'nilai', judul: 'Nilai keluar: ' + angka(+t.nilai), isi: t.judul, tab: 'nilai', waktu: t.waktu || t.tenggat });
+  });
+  (d.pengumuman || []).forEach(p => out.push({ key: 'pg:' + p.id, jenis: 'umum', judul: 'Pengumuman', isi: p.judul, tab: 'beranda', waktu: p.dibuat }));
+  return out;
+}
+async function cacheCfg_(k, v){
+  try {
+    if (!('caches' in window)) return null;
+    const c = await caches.open('kbe-cfg');
+    if (v === undefined) { const r = await c.match('./__' + k); return r ? r.json() : null; }
+    if (v === null) return c.delete('./__' + k);
+    return c.put('./__' + k, new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json' } }));
+  } catch (e) { return null; }
+}
+/** dipanggil setiap data siswa dimuat: hitung lonceng, kirim notifikasi HP untuk yang belum pernah dikabarkan */
+async function prosesNotif_(d){
+  const items = itemNotif_(d), kSeen = 'notif_baca_' + S.user.id;
+  let baca = load(kSeen);
+  if (!baca) { baca = items.filter(i => i.jenis !== 'tenggat').map(i => i.key); store(kSeen, baca); } // pertama kali: tidak membanjiri
+  const setBaca = new Set(baca);
+  S.notif = items.map(i => Object.assign(i, { baru: !setBaca.has(i.key) }))
+    .sort((a, b) => (b.baru - a.baru) || String(b.waktu || '').localeCompare(String(a.waktu || '')));
+  const n = S.notif.filter(i => i.baru).length;
+  const el = $('#lonceng'); if (el) { el.hidden = false; $('#jmlNotif').textContent = n > 9 ? '9+' : n; $('#jmlNotif').hidden = !n; }
+  // notifikasi sistem (HP)
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const kirim = await cacheCfg_('terkirim');
+  const sudah = new Set(kirim || []);
+  const baru = kirim ? S.notif.filter(i => i.baru && !sudah.has(i.key)) : [];
+  items.forEach(i => sudah.add(i.key));
+  await cacheCfg_('terkirim', Array.from(sudah).slice(-600));
+  if (!baru.length) return;
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    for (const i of baru.slice(0, 3)) {
+      if (reg) await reg.showNotification(i.judul, { body: i.isi, tag: i.key, icon: 'ikon-192.png', badge: 'ikon-192.png', data: { tab: i.tab } });
+      else new Notification(i.judul, { body: i.isi, tag: i.key, icon: 'ikon-192.png' });
+    }
+  } catch (e) {}
+}
+function bukaNotif(){
+  const list = S.notif || [];
+  const ik = { baru: ['tugas', '#e0e7ff', '#3730a3'], tenggat: ['jadwal', '#fee2e2', '#b91c1c'], nilai: ['nilai', '#dcfce7', '#166534'], umum: ['umum', '#fef3c7', '#92400e'] };
+  modal('Notifikasi', list.length ? `<div class="notif-list">${list.slice(0, 30).map((i, k) => `<button class="notif ${i.baru ? 'baru' : ''}" onclick="act.klikNotif(${k})">
+      <span class="ik" style="background:${ik[i.jenis][1]};color:${ik[i.jenis][2]}">${ikon(ik[i.jenis][0], 20)}</span>
+      <span class="grow"><b>${esc(i.judul)}</b><span class="small muted" style="display:block">${esc(i.isi)}</span></span>${i.baru ? '<span class="titik-baru" aria-label="baru"></span>' : ''}</button>`).join('')}</div>`
+    : '<p class="muted">Belum ada notifikasi.</p>', 'Tutup', '');
+  store('notif_baca_' + S.user.id, list.map(i => i.key));
+  list.forEach(i => i.baru = false);
+  const j = $('#jmlNotif'); if (j) j.hidden = true;
+}
+function kartuNotif_(){
+  if (DEMO || !('Notification' in window)) return '';
+  if (Notification.permission === 'granted') return '';
+  if (Notification.permission === 'denied') return '';
+  if (load('notif_tutup_' + S.user.id)) return '';
+  return `<div class="card pasang"><div class="tng"><span class="ik" style="background:#fef3c7;color:#92400e">${ikon('umum', 22)}</span>
+    <div class="grow"><b>Aktifkan notifikasi</b><div class="small muted">Dapat kabar saat ada tugas baru, tenggat tinggal sehari, dan nilai keluar.</div></div></div>
+    <div class="row"><button class="btn" onclick="act.izinNotif()">Aktifkan</button><button class="btn sec" onclick="act.tutupNotifKartu()">Nanti saja</button></div></div>`;
+}
+async function simpanCfgSW_(){
+  if (DEMO || !S.user || S.user.role !== 'siswa') return;
+  await cacheCfg_('akun', { url: KONFIG.SUPABASE_URL, key: KONFIG.SUPABASE_KEY, token: S.user.token });
+}
+async function daftarCekBerkala_(){
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    if (reg.periodicSync) {
+      const st = await navigator.permissions.query({ name: 'periodic-background-sync' });
+      if (st.state === 'granted') await reg.periodicSync.register('cek-tugas', { minInterval: 6 * 3600e3 });
+    }
+  } catch (e) {}
+}
+
+/* ================= Lencana ================= */
+function lencana_(d){
+  const list = d.tugas, kkm = d.kkm;
+  const kirim = list.filter(t => t.namaFile || t.jawaban);
+  const urut = kirim.slice().sort((a, b) => a.tenggat.localeCompare(b.tenggat));
+  let beruntun = 0, terbaik = 0;
+  urut.forEach(t => { if (t.status === 'Tepat waktu') { beruntun++; terbaik = Math.max(terbaik, beruntun); } else beruntun = 0; });
+  const nil = list.map(t => nilaiEfektif(t, kkm)).filter(e => e != null);
+  const kuis = list.filter(t => t.jenis === 'kuis' && t.nilai !== '').map(t => +t.nilai);
+  const rataKuis = kuis.length ? kuis.reduce((a, b) => a + b, 0) / kuis.length : 0;
+  const h = d.kehadiran, r = ringkasSiswa_(d);
+  const lat = load('latihan_' + S.user.id) || {}, nLat = Object.values(lat).reduce((a, x) => a + (x.kali || 0), 0);
+  const nKartu = (load('kartu_' + S.user.id) || {}).selesai || 0;
+  const L = (id, nama, cara, ikonK, warna, ok, prog) => ({ id, nama, cara, ikon: ikonK, warna, ok: !!ok, prog: prog || '' });
+  return [
+    L('pertama', 'Langkah Pertama', 'Kirim tugas pertamamu.', 'rumah', '#0f766e', kirim.length >= 1, `${Math.min(kirim.length, 1)}/1`),
+    L('tepat', 'Si Tepat Waktu', 'Kirim 5 tugas tepat waktu berturut-turut.', 'jadwal', '#1d4ed8', terbaik >= 5, `${Math.min(terbaik, 5)}/5`),
+    L('sempurna', 'Nilai Sempurna', 'Dapatkan nilai 100.', 'nilai', '#b45309', nil.some(n => n >= 100)),
+    L('kuis', 'Juara Kuis', 'Rata-rata kuis online 90 ke atas (minimal 2 kuis).', 'tugas', '#7c3aed', kuis.length >= 2 && rataKuis >= 90, kuis.length ? 'rata-rata ' + angka(rataKuis) : ''),
+    L('hadir', 'Rajin Hadir', 'Hadir di semua pertemuan (minimal 5).', 'presensi', '#047857', h.pertemuan >= 5 && h.H === h.pertemuan, h.pertemuan ? `${h.H}/${h.pertemuan}` : ''),
+    L('tuntas', 'Tuntas Semua', 'Selesaikan semua tugas semester ini (minimal 3).', 'kelas', '#be185d', r.total >= 3 && r.selesai === r.total, `${r.selesai}/${r.total}`),
+    L('kkm', 'Di Atas KKM', `Semua nilai di atas KKM ${kkm} (minimal 3 nilai).`, 'sikap', '#b91c1c', nil.length >= 3 && nil.every(n => n >= kkm), `${nil.filter(n => n >= kkm).length}/${nil.length}`),
+    L('bangkit', 'Pantang Menyerah', 'Lulus remedial.', 'cadang', '#4338ca', list.some(t => t.remedial !== '' && +t.remedial >= kkm)),
+    L('latihan', 'Pejuang Latihan', 'Kerjakan latihan mandiri 5 kali.', 'beranda', '#0e7490', nLat >= 5, `${Math.min(nLat, 5)}/5`),
+    L('kartu', 'Pembaca Kartu', 'Selesaikan 3 sesi kartu belajar.', 'materi', '#a16207', nKartu >= 3, `${Math.min(nKartu, 3)}/3`)
+  ];
+}
+function cekLencanaBaru_(ls){
+  const k = 'lencana_' + S.user.id, lama = load(k);
+  const kini = ls.filter(l => l.ok).map(l => l.id);
+  store(k, kini);
+  if (!lama) return;
+  const baru = ls.filter(l => l.ok && lama.indexOf(l.id) < 0);
+  if (baru.length) setTimeout(() => modal('Lencana baru!', `<div style="text-align:center">${baru.map(l => `<div style="margin:6px 0 14px">${ikonLencana_(l, 72)}<h3 style="margin:10px 0 2px">${esc(l.nama)}</h3><div class="small muted">${esc(l.cara)}</div></div>`).join('')}</div>`, 'Mantap!', ''), 400);
+}
+function ikonLencana_(l, n){
+  n = n || 48;
+  return `<span class="lencana ${l.ok ? '' : 'kunci'}" style="width:${n}px;height:${n}px;${l.ok ? 'background:' + l.warna : ''}">${ikon(l.ikon, Math.round(n * .5))}</span>`;
+}
+function bukaLencana(){
+  const ls = S.lencana || [];
+  modal(`Lencana (${ls.filter(l => l.ok).length}/${ls.length})`, `<div class="lencana-list">${ls.map(l => `<div class="lencana-row">${ikonLencana_(l, 48)}
+    <div class="grow"><b>${esc(l.nama)}</b>${l.ok ? ' <span class="badge ok">Didapat</span>' : ''}<div class="small muted">${esc(l.cara)}${!l.ok && l.prog ? ' · ' + esc(l.prog) : ''}</div></div></div>`).join('')}</div>`, 'Tutup', '');
+}
+
+/* ================= Latihan mandiri ================= */
+const bisaLatihan_ = t => t.jenis === 'kuis' && t.soal.length && t.soal.every(q => q.kunci != null);
+function kartuLatihan_(d){
+  const ls = d.tugas.filter(bisaLatihan_);
+  const lat = load('latihan_' + S.user.id) || {};
+  return `<div class="card"><h2>Latihan mandiri</h2>
+    <p class="small muted">Kerjakan ulang kuis yang sudah lewat tenggat sebanyak yang kamu mau. Langsung tahu benar atau salah, dan <b>tidak mengubah nilai</b>.</p>
+    ${ls.length ? ls.map(t => { const x = lat[t.id]; return `<div class="tng" style="padding:10px 0;border-top:1px solid var(--line)">
+      <span class="ik" style="background:#ede9fe;color:#6d28d9">${ikon('tugas', 22)}</span>
+      <div class="grow"><b>${esc(t.judul)}</b><div class="small muted">${t.soal.length} soal${x ? ` · terbaik ${angka(x.terbaik)} · ${x.kali}× latihan` : ''}</div></div>
+      <button class="btn sec sm" onclick="act.mulaiLatihan('${t.id}')">Latihan</button></div>`; }).join('')
+      : '<p class="small muted" style="margin:0">Belum ada. Latihan muncul setelah tenggat kuis lewat dan kamu sudah mengerjakannya.</p>'}</div>`;
+}
+function renderLatihan(){
+  const L = S.lat, q = L.soal[L.i], j = L.jawab[q.id], sudah = j != null, akhir = L.i === L.soal.length - 1;
+  const benar = Object.keys(L.jawab).filter(id => L.soal.find(x => x.id === id).kunci === L.jawab[id]).length;
+  main.innerHTML = `<div class="kuis1">
+    <div class="kepala" style="background:#0e7490"><div class="tng">
+      <button class="btn" style="background:rgba(255,255,255,.14);width:44px;height:44px;padding:0;flex:none" aria-label="Keluar latihan" onclick="go('materi')">✕</button>
+      <div class="grow"><b>Latihan: ${esc(L.t.judul)}</b><div class="small" style="color:#cffafe">Tidak mengubah nilai · ${benar} benar sejauh ini</div></div>
+      <span style="font-weight:700;background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;flex:none">${L.i + 1}/${L.soal.length}</span></div>
+      <div class="titik">${L.soal.map((x, k) => `<button tabindex="-1" aria-hidden="true" class="${k === L.i ? 'kini' : L.jawab[x.id] != null ? 'isi' : ''}" style="${L.jawab[x.id] != null && k !== L.i ? 'background:' + (L.jawab[x.id] === x.kunci ? '#86efac' : '#fca5a5') : ''}"></button>`).join('')}</div></div>
+    <div class="badan">
+      <div class="small" style="font-weight:800;color:#0e7490">SOAL ${L.i + 1}</div>
+      <div class="tanya1">${esc(q.pertanyaan)}</div>
+      ${q.pilihan.map((p, k) => { const kls = !sudah ? '' : k === q.kunci ? 'benar' : k === j ? 'salah' : 'redup';
+        return `<button class="opsi1 ${kls}" ${sudah ? 'disabled' : ''} onclick="act.jawabLatihan(${k})"><span class="h" style="background:${WARNA_OPSI[k]}">${HURUF[k]}</span><span>${esc(p)}</span>${sudah && k === q.kunci ? '<b style="color:var(--ok)">✓</b>' : sudah && k === j ? '<b style="color:var(--bad)">✗</b>' : ''}</button>`; }).join('')}
+      ${sudah ? `<div class="umpan ${j === q.kunci ? 'ok' : 'no'}">${j === q.kunci ? 'Benar! 🎉' : `Belum tepat. Jawaban benar: <b>${HURUF[q.kunci]}. ${esc(q.pilihan[q.kunci])}</b>`}</div>` : ''}
+      <div class="nav2">${sudah ? (akhir ? '<button class="btn" onclick="act.selesaiLatihan()">Lihat hasil</button>' : `<button class="btn" onclick="act.lanjutLatihan()">Soal berikutnya</button>`) : '<div class="small muted" style="text-align:center;flex:1">Pilih satu jawaban</div>'}</div>
+    </div></div>`;
+}
+
+/* ================= Kartu belajar (flashcard) ================= */
+function uraiKartu(teks){
+  return String(teks || '').split(/\r?\n/).map(b => {
+    const m = b.match(/^\s*(.+?)\s*(?:=|\t|:)\s*(.+)$/);
+    return m ? { d: m[1].trim(), b: m[2].trim() } : null;
+  }).filter(Boolean);
+}
+const teksKartu = list => (list || []).map(k => k.d + ' = ' + k.b).join('\n');
+function renderKartu(){
+  const K = S.kartu, k = K.urut[K.i];
+  if (!k) return selesaiKartu_();
+  main.innerHTML = `<div class="kuis1">
+    <div class="kepala" style="background:#a16207"><div class="tng">
+      <button class="btn" style="background:rgba(255,255,255,.16);width:44px;height:44px;padding:0;flex:none" aria-label="Keluar kartu belajar" onclick="go('materi')">✕</button>
+      <div class="grow"><b>${esc(K.m.judul)}</b><div class="small" style="color:#fef3c7">${K.hafal.length} hafal · ${K.belum.length} belum</div></div>
+      <span style="font-weight:700;background:rgba(255,255,255,.16);border-radius:10px;padding:8px 10px;flex:none">${K.i + 1}/${K.urut.length}</span></div>
+      <div class="bar" style="background:rgba(255,255,255,.25);margin:14px 0 0"><span style="width:${Math.round(K.i / K.urut.length * 100)}%;background:#fff"></span></div></div>
+    <div class="badan">
+      <button class="kartu-flip ${K.balik ? 'balik' : ''}" onclick="act.balikKartu()" aria-label="${K.balik ? 'Tampilkan istilah' : 'Tampilkan jawaban'}">
+        <span class="sisi depan"><span class="small muted">ISTILAH</span><span class="teks">${esc(k.d)}</span><span class="small muted">Ketuk untuk melihat jawaban</span></span>
+        <span class="sisi belakang"><span class="small muted">JAWABAN</span><span class="teks">${esc(k.b)}</span></span>
+      </button>
+      <div class="nav2">${K.balik ? `<button class="btn danger" onclick="act.nilaiKartu(false)">Belum hafal</button><button class="btn" style="background:var(--ok)" onclick="act.nilaiKartu(true)">Sudah hafal</button>`
+        : '<button class="btn sec" onclick="act.balikKartu()">Lihat jawaban</button>'}</div>
+    </div></div>`;
+}
+function selesaiKartu_(){
+  const K = S.kartu, st = load('kartu_' + S.user.id) || {};
+  st.selesai = (st.selesai || 0) + 1; store('kartu_' + S.user.id, st);
+  main.innerHTML = `<div class="selesai"><div class="card">
+    <div class="centang" style="background:#fef3c7;color:#a16207">${ikon('materi', 44)}</div>
+    <h2 style="font-size:22px">Sesi selesai!</h2><div class="muted">${esc(K.m.judul)}</div>
+    <div class="angka-besar" style="color:#a16207">${K.hafal.length}/${K.urut.length}</div><div>kartu sudah hafal</div></div>
+    ${K.belum.length ? `<button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.ulangKartu()">Ulangi ${K.belum.length} kartu yang belum hafal</button>` : '<div class="card"><b>Hebat, semua kartu sudah hafal!</b></div>'}
+    <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="go('materi')">Kembali ke materi</button></div>`;
+  S.lencana = null;
+}
+function perbaruiProfil_(d){
+  if (!d.profil || !S.user) return;
+  if (S.user.avatar !== d.profil.avatar || S.user.foto !== d.profil.foto) {
+    S.user.avatar = d.profil.avatar; S.user.foto = d.profil.foto; store('tugas_sesi', S.user); tampilAvatarAtas();
+  }
+}
+
 /* ================= Akun ================= */
 async function vAkun(){
   if (S.user.role === 'guru') await pastikanGuru();
   const kom = S.user.role === 'guru' ? S.g.komentarCepat : [];
   main.innerHTML = `
+    ${kartuProfil_()}
+    ${kartuTampilan_()}
+    ${kartuPasang_(false)}
+    ${S.user.role === 'siswa' ? `<div class="card"><h2>Notifikasi</h2>${DEMO ? '<p class="small muted" style="margin:0">Notifikasi HP aktif di aplikasi asli (bukan demo).</p>'
+      : !('Notification' in window) ? '<p class="small muted" style="margin:0">Browser ini tidak mendukung notifikasi. Coba pasang aplikasi lewat Chrome.</p>'
+      : Notification.permission === 'granted' ? '<p class="small" style="margin:0;color:var(--ok);font-weight:600">Notifikasi aktif di perangkat ini.</p>'
+      : Notification.permission === 'denied' ? '<p class="small muted" style="margin:0">Notifikasi diblokir. Izinkan lewat ikon gembok di bilah alamat browser → Notifikasi.</p>'
+      : '<p class="small muted">Dapat kabar saat ada tugas baru, tenggat tinggal sehari, dan nilai keluar.</p><button class="btn" onclick="act.izinNotif()">Aktifkan notifikasi</button>'}</div>` : ''}
     <div class="card"><h2>Ganti kata sandi</h2><div class="form">
       <label>Sandi lama<input type="password" id="pLama" autocomplete="current-password"></label>
       <label>Sandi baru (min. 6 karakter)<input type="password" id="pBaru" autocomplete="new-password"></label>
@@ -3171,7 +3619,7 @@ const act = {
     if (f && f.size > MAKS_MB * 1048576) throw new Error('File maksimal ' + MAKS_MB + ' MB.');
     btn.disabled = true; btn.textContent = 'Menyimpan…';
     try {
-      await call('simpanMateri', S.user.token, { judul: $('#mJudulBaru').value, deskripsi: $('#mDesk').value, tautan: $('#mTautan').value.trim(),
+      await call('simpanMateri', S.user.token, { judul: $('#mJudulBaru').value, deskripsi: $('#mDesk').value, tautan: $('#mTautan').value.trim(), kartu: uraiKartu($('#mKartu').value),
         kelas: $$('#mKelasBaru input:checked').map(i => i.value),
         file: f ? (DEMO ? { nama: f.name, mime: f.type, base64: await bacaFile(f) } : { nama: f.name, mime: f.type, file: f }) : null });
       toast('Materi disimpan'); gMateri();
@@ -3184,12 +3632,13 @@ const act = {
       <label>Keterangan<textarea id="emDesk" rows="3">${esc(m.deskripsi)}</textarea></label>
       <div><label>Bagikan ke kelas</label><div class="pilih-kelas" id="emKelas">${S.g.kelas.map(k => `<label class="${m.kelas.indexOf(k.id) >= 0 ? 'on' : ''}"><input type="checkbox" value="${k.id}" ${m.kelas.indexOf(k.id) >= 0 ? 'checked' : ''} onchange="this.parentNode.classList.toggle('on', this.checked)">${esc(k.nama)}</label>`).join('')}</div></div>
       <label>Tautan<input id="emTautan" type="url" value="${esc(m.tautan)}" placeholder="https://…"></label>
+      <label>Kartu belajar — satu per baris: istilah = arti<textarea id="emKartu" rows="5">${esc(teksKartu(m.kartu))}</textarea></label>
       <div><label style="margin:0 0 4px">File</label>${m.fileNama ? `<div class="small" style="margin-bottom:6px">Sekarang: 📄 ${esc(m.fileNama)} <label style="display:inline-flex;gap:6px;margin:0 0 0 8px;color:var(--bad)"><input type="checkbox" id="emHapusFile">hapus</label></div>` : ''}
         <input id="emFile" type="file"></div></div>`, 'Simpan perubahan');
     if (!ok) return;
     const f = $('#emFile').files[0];
     if (f && f.size > MAKS_MB * 1048576) throw new Error('File maksimal ' + MAKS_MB + ' MB.');
-    await call('simpanMateri', S.user.token, { id: id, judul: $('#emJudul').value, deskripsi: $('#emDesk').value, tautan: $('#emTautan').value.trim(),
+    await call('simpanMateri', S.user.token, { id: id, judul: $('#emJudul').value, deskripsi: $('#emDesk').value, tautan: $('#emTautan').value.trim(), kartu: uraiKartu($('#emKartu').value),
       kelas: $$('#emKelas input:checked').map(i => i.value), hapusFile: !!($('#emHapusFile') && $('#emHapusFile').checked),
       file: f ? (DEMO ? { nama: f.name, mime: f.type, base64: await bacaFile(f) } : { nama: f.name, mime: f.type, file: f }) : null });
     toast('Materi diperbarui'); gMateri();
@@ -3357,6 +3806,71 @@ const act = {
   }),
   pembahasan: id => { const t = S.sdata.tugas.find(x => x.id === id); window.scrollTo(0, 0); renderPembahasan(t); },
 
+  /* --- tampilan & profil --- */
+  setTampilan(k, v){ const t = load('tampilan') || {}; t[k] = v; store('tampilan', t); terapkanTampilan(); vAkun(); },
+  simpanAvatar: (av, hapusFoto) => jalan(async () => {
+    const r = await call('simpanProfil', S.user.token, av, '');
+    Object.assign(S.user, r); store('tugas_sesi', S.user); tampilAvatarAtas(); toast('Profil diperbarui'); vAkun();
+  }),
+  unggahFoto: inp => jalan(async () => {
+    const f = inp.files[0]; if (!f) return;
+    if (!/^image\//.test(f.type)) throw new Error('Pilih file gambar.');
+    const foto = await kecilkanFoto_(f);
+    const r = await call('simpanProfil', S.user.token, S.user.avatar || '', foto);
+    Object.assign(S.user, r); store('tugas_sesi', S.user); tampilAvatarAtas(); toast('Foto profil tersimpan'); vAkun();
+  }),
+  /* --- PWA & notifikasi --- */
+  pasang: async () => {
+    if (!promptPasang) { modal('Pasang aplikasi', '<p>Buka menu browser (⋮) lalu pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</p>', 'Tutup', ''); return; }
+    promptPasang.prompt();
+    const r = await promptPasang.userChoice; promptPasang = null;
+    if (r.outcome === 'accepted') { const k = $('#kartuPasang'); if (k) k.hidden = true; }
+  },
+  tutupPasang(){ store('pasang_tutup', 1); const k = $('#kartuPasang'); if (k) k.hidden = true; },
+  izinNotif: () => jalan(async () => {
+    const p = await Notification.requestPermission();
+    if (p !== 'granted') throw new Error('Izin notifikasi ditolak. Bisa diaktifkan lagi lewat pengaturan situs di browser.');
+    await simpanCfgSW_(); daftarCekBerkala_();
+    await cacheCfg_('terkirim', (S.notif || []).map(i => i.key)); // yang lama tidak dikirim ulang
+    toast('Notifikasi aktif'); go(S.tab || 'beranda');
+  }),
+  tutupNotifKartu(){ store('notif_tutup_' + S.user.id, 1); go(S.tab || 'beranda'); },
+  klikNotif(k){ const i = (S.notif || [])[k]; $('#dlg').hidden = true; if (i) { if (i.tab === 'tugas' && i.key.slice(0, 2) === 'tb') S.tabTugas = 'belum'; if (i.tab === 'tugas' || i.tab === 'beranda') S.fokusTugas = i.key.split(':')[1]; go(i.tab); } },
+  /* --- latihan mandiri --- */
+  mulaiLatihan(id){
+    const t = S.sdata.tugas.find(x => x.id === id);
+    const soal = t.soal.slice().sort(() => Math.random() - .5);
+    S.lat = { t: t, soal: soal, i: 0, jawab: {} };
+    setCrumb('Materi / Latihan'); window.scrollTo(0, 0); renderLatihan();
+  },
+  jawabLatihan(k){ const L = S.lat; L.jawab[L.soal[L.i].id] = k; renderLatihan(); },
+  lanjutLatihan(){ S.lat.i++; window.scrollTo(0, 0); renderLatihan(); },
+  selesaiLatihan(){
+    const L = S.lat, salah = L.soal.filter(q => L.jawab[q.id] !== q.kunci);
+    const nilai = Math.round((L.soal.length - salah.length) / L.soal.length * 100);
+    const lat = load('latihan_' + S.user.id) || {}, x = lat[L.t.id] || { kali: 0, terbaik: 0 };
+    x.kali++; x.terbaik = Math.max(x.terbaik, nilai); lat[L.t.id] = x; store('latihan_' + S.user.id, lat);
+    S.latSalah = salah; S.lencana = null;
+    main.innerHTML = `<div class="selesai"><div class="card">
+      <div class="centang" style="background:#cffafe;color:#0e7490">${ikon('tugas', 44)}</div>
+      <h2 style="font-size:22px">Latihan selesai</h2><div class="muted">${esc(L.t.judul)} · tidak mengubah nilai</div>
+      <div class="angka-besar" style="color:#0e7490">${nilai}</div><div>${L.soal.length - salah.length} dari ${L.soal.length} benar · terbaikmu ${x.terbaik}</div></div>
+      ${salah.length ? `<button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.ulangSalah()">Ulangi ${salah.length} soal yang salah</button>` : ''}
+      <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="act.mulaiLatihan('${L.t.id}')">Latihan lagi dari awal</button>
+      <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="go('materi')">Kembali</button></div>`;
+  },
+  ulangSalah(){ S.lat = { t: S.lat.t, soal: S.latSalah.slice(), i: 0, jawab: {} }; window.scrollTo(0, 0); renderLatihan(); },
+  /* --- kartu belajar --- */
+  mulaiKartu(id, hanya){
+    const m = S.sdata.materi.find(x => x.id === id);
+    const list = (hanya || m.kartu).slice().sort(() => Math.random() - .5);
+    S.kartu = { m: m, urut: list, i: 0, balik: false, hafal: [], belum: [] };
+    setCrumb('Materi / Kartu belajar'); window.scrollTo(0, 0); renderKartu();
+  },
+  balikKartu(){ S.kartu.balik = !S.kartu.balik; renderKartu(); },
+  nilaiKartu(ok){ const K = S.kartu; (ok ? K.hafal : K.belum).push(K.urut[K.i]); K.i++; K.balik = false; renderKartu(); },
+  ulangKartu(){ act.mulaiKartu(S.kartu.m.id, S.kartu.belum); },
+
   keNilai(id){ S.nilaiKelas = id; S.nilaiMode = 'akhir'; go('nilai'); },
   kePresensi(id){ S.presKelas = id; S.presMode = 'hari'; S.presTgl = hariIni(); go('presensi'); },
   setHadir(id, st){
@@ -3488,8 +4002,15 @@ const act = {
 };
 
 /* Lanjutkan sesi sebelumnya (bukan mode demo) */
+terapkanTampilan();
+if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', terapkanTampilan);
+daftarSW_();
 const sesiLama = !DEMO && load('tugas_sesi');
-if (sesiLama && sesiLama.token) masuk(sesiLama);
+if (sesiLama && sesiLama.token) {
+  masuk(sesiLama);
+  const h = location.hash.slice(1);
+  if (h && S.label && S.label[h]) { history.replaceState(null, '', location.pathname); go(h); }
+}
 </script>
 </body>
 </html>
