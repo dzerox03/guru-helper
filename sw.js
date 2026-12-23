@@ -1,7 +1,7 @@
 /* Service worker Kelas Bu Eka: aplikasi bisa dipasang, dibuka saat sinyal lemah,
    dan memeriksa tugas/nilai baru secara berkala (jika browser mengizinkan). */
-const VERSI = 'kbe-v2';
-const INTI = ['./', './index.html', './logo-bu-eka.jpg', './ikon-bu-eka.png', './ikon-192.png', './manifest.webmanifest'];
+const VERSI = 'kbe-v3';
+const INTI = ['./', './index.html', './logo-bu-eka.jpg', './ikon-bu-eka.png', './bu-eka.webp', './bu-eka-stiker.webp', './ikon-192.png', './manifest.webmanifest'];
 const CDN = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const CFG = 'kbe-cfg';
 
