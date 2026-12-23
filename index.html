@@ -587,6 +587,7 @@ body.gelap .lencana.kunci{border-color:#3a4352}
 :root{--bg:#d5e7fb;--card:#fff;--ink:#1d2748;--muted:#566080;--line:#dbe4f3;
   --pri:#3246b8;--pri-tua:#22318a;--pri-soft:#e6eaff;--side:#232f66;--side-ink:#cfd8f5;--hijau:#232f66;
   --aksen:#c2317f;--aksen-soft:#fde4f0;--daun:#4f9a2f;--bintang:#ffc83d;--mute-soft:#edf2fa;
+  --side-tua:#1a2450;--bayang:#c6cff8;--seg:#bfd6f3;--seg-ink:#2f3b66;--trek:#e3eaf6;--redup:#5b6687;--garis-drop:#9fb0f0;
   --judul:"Baloo 2","Nunito",system-ui,sans-serif;--pegas:cubic-bezier(.3,1.6,.5,1)}
 body{font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 h1,h2,h3,.judul-kartu,.sec-title,.sec-s,.brand b,.merek-hp{font-family:var(--judul);font-weight:700;line-height:1.2}
@@ -606,18 +607,18 @@ main.diam>*,main.diam .minggu>*,main.diam .grid-game>*{animation:none!important}
 /* tombol yang terasa ditekan */
 .btn{border-radius:14px;font-weight:800;box-shadow:0 3px 0 var(--pri-tua);transition:transform .12s,box-shadow .12s}
 .btn:active{transform:translateY(3px);box-shadow:0 0 0 var(--pri-tua)}
-.btn.sec{box-shadow:0 3px 0 #c6cff8}.btn.ok{box-shadow:0 3px 0 #bfe3cc}.btn.danger{box-shadow:0 3px 0 #f1c5c5}.btn.garis{box-shadow:0 3px 0 #c6cff8}
+.btn.sec{box-shadow:0 3px 0 var(--bayang)}.btn.ok{box-shadow:0 3px 0 #bfe3cc}.btn.danger{box-shadow:0 3px 0 #f1c5c5}.btn.garis{box-shadow:0 3px 0 var(--bayang)}
 .btn[style*="background"]{box-shadow:0 3px 0 rgba(0,0,0,.28)}
 .btn:focus-visible,.chip:focus-visible,.seg button:focus-visible,#navBawah button:focus-visible,.pintas button:focus-visible,.angka3 button:focus-visible{outline:3px solid var(--aksen);outline-offset:2px}
 input,select,textarea{border-radius:14px;border:2px solid var(--line)}
 .chip{border-width:2px;font-weight:700;transition:transform .2s var(--pegas)}.chip:active{transform:scale(.94)}
 .chip.on,.pilih-kelas label.on{background:var(--aksen);border-color:var(--aksen);color:#fff}
-.seg,.s-tab{border-radius:16px;background:#bfd6f3;padding:4px}
-.seg button,.s-tab button{border-radius:12px;font-weight:700;color:#2f3b66}
+.seg,.s-tab{border-radius:16px;background:var(--seg);padding:4px}
+.seg button,.s-tab button{border-radius:12px;font-weight:700;color:var(--seg-ink)}
 .seg button.on,.s-tab button.on{color:var(--pri);box-shadow:0 2px 0 rgba(35,47,102,.18)}
 .card .seg{background:var(--mute-soft)}
 .badge{border-radius:99px!important;padding:4px 11px}
-.bar{height:12px;background:#e3eaf6}
+.bar{height:12px;background:var(--trek)}
 .bar span{background:var(--daun);animation:isi .9s .15s both cubic-bezier(.2,.8,.3,1);transform-origin:left}
 @keyframes isi{from{transform:scaleX(0)}}
 .item b:first-child{font-size:16px}
@@ -627,7 +628,7 @@ input,select,textarea{border-radius:14px;border:2px solid var(--line)}
 .top{background:var(--hijau)}
 .top .av.inisial{background:var(--bintang);color:#232f66}
 .merek-hp{font-size:20px;display:none}
-.brand{background:#1a2450;color:#fff}.brand b{color:#fff;font-size:18px}.brand span{color:#a9c8ef}
+.brand{background:var(--side-tua);color:#fff}.brand b{color:#fff;font-size:18px}.brand span{color:var(--side-ink)}
 .brand .logo{overflow:hidden;background:#a9c8ef;border-radius:14px}.brand .logo img{width:100%;height:100%;object-fit:cover}
 #nav{padding:4px 10px 24px}#nav button{border-radius:14px;padding:11px 14px;font-weight:600;transition:background .15s,transform .2s var(--pegas)}
 #nav button.on{background:var(--aksen)}#nav button:active{transform:scale(.97)}
@@ -729,7 +730,7 @@ input,select,textarea{border-radius:14px;border:2px solid var(--line)}
 .lencana{border:3px solid #fff;box-shadow:0 2px 0 rgba(35,47,102,.25);animation:letup .45s both var(--pegas)}
 .lencana:nth-child(2){animation-delay:.08s}.lencana:nth-child(3){animation-delay:.16s}.lencana:nth-child(4){animation-delay:.24s}
 .file,.lampiran a,.lampiran span{background:var(--mute-soft);border-radius:14px}
-.drop{border-radius:18px;border:3px dashed #9fb0f0;min-height:64px}
+.drop{border-radius:18px;border:3px dashed var(--garis-drop);min-height:64px}
 .opsi1{border-radius:20px;transition:transform .2s var(--pegas)}.opsi1:active{transform:scale(.97)}.opsi1.on{transform:scale(1.015)}
 .opsi1 .h{border-radius:14px}
 .kuis1 .kepala{background:var(--hijau)}.kuis1 .kepala,.kuis1 .badan{border-color:transparent}
@@ -738,7 +739,7 @@ input,select,textarea{border-radius:14px;border:2px solid var(--line)}
 .rayakan{display:block;width:130px;height:auto;margin:-6px auto 10px;animation:sapa .6s both var(--pegas)}
 .savebar{background:var(--bg);border:0}
 #dlg .card{border-radius:26px;animation:letup .3s both var(--pegas)}
-#toast{border-radius:18px;padding:12px 18px;font-weight:700;background:#232f66;transform:translate(-50%,30px);transition:opacity .2s,transform .35s var(--pegas)}
+#toast{border-radius:18px;padding:12px 18px;font-weight:700;background:var(--side);transform:translate(-50%,30px);transition:opacity .2s,transform .35s var(--pegas)}
 #toast.show{transform:translate(-50%,0)}
 #busy{background:var(--aksen);height:4px}
 
@@ -763,7 +764,7 @@ input,select,textarea{border-radius:14px;border:2px solid var(--line)}
 /* menu bawah */
 @media(max-width:899px){
   body.siswa #navBawah,body.guru #navBawah{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;position:fixed;left:0;right:0;bottom:0;z-index:24;background:var(--card);border:0;border-radius:24px 24px 0 0;box-shadow:0 -4px 18px rgba(35,47,102,.14);padding:7px 6px calc(8px + env(safe-area-inset-bottom))}
-  #navBawah button{font-size:12px;font-weight:700;color:#5b6687;gap:2px;padding:2px 0}
+  #navBawah button{font-size:12px;font-weight:700;color:var(--redup);gap:2px;padding:2px 0}
   #navBawah svg{box-sizing:content-box;padding:4px 13px;border-radius:99px;transition:background .2s,transform .35s var(--pegas)}
   #navBawah button.on{color:var(--aksen);font-weight:800}
   #navBawah button.on svg{background:var(--aksen);color:#fff;transform:translateY(-3px)}
@@ -776,21 +777,66 @@ input,select,textarea{border-radius:14px;border:2px solid var(--line)}
 @media(max-width:420px){.item-head:has(>.btn:not(.sm)){flex-wrap:wrap}}
 
 /* ===== gelap ===== */
-body.gelap{--bg:#111735;--card:#1c2550;--ink:#eef1ff;--muted:#a9b4dc;--line:#33407a;--pri:#9fb0ff;--pri-tua:#0c1230;--pri-soft:#2c3a7c;--side:#0c1230;--hijau:#0c1230;--mute-soft:#27326a;--aksen:#e0559f;--daun:#6fbf4b;--side-ink:#b9c4ee}
-body.gelap .btn{background:#4a5fd6;color:#fff;box-shadow:0 3px 0 #2b3a94}
-body.gelap .btn.sec,body.gelap .btn.garis{background:var(--pri-soft);color:#cfd8ff;box-shadow:0 3px 0 #17204d}
+body.gelap{--bg:#111735;--card:#1c2550;--ink:#eef1ff;--muted:#a9b4dc;--line:#33407a;--pri:#9fb0ff;--pri-tua:#0c1230;--pri-soft:#2c3a7c;--side:#0c1230;--hijau:#0c1230;--mute-soft:#27326a;--aksen:#e0559f;--daun:#6fbf4b;--side-ink:#b9c4ee;
+  --side-tua:#080d25;--tbl:#4a5fd6;--tbl-tua:#2b3a94;--tbl2-ink:#cfd8ff;--tbl2-tua:#17204d;--isi:#b8327a;--garis:#33407a;--redup:#a9b4dc;--nav-on:#ff8fc6}
+body.gelap .btn{background:var(--tbl);color:#fff;box-shadow:0 3px 0 var(--tbl-tua)}
+body.gelap .btn.sec,body.gelap .btn.garis{background:var(--pri-soft);color:var(--tbl2-ink);box-shadow:0 3px 0 var(--tbl2-tua)}
 body.gelap .btn.danger{background:var(--bad-soft);color:var(--bad);box-shadow:0 3px 0 #220d0f}body.gelap .btn.ok{background:var(--ok-soft);color:var(--ok);box-shadow:0 3px 0 #0a1a10}
-body.gelap .chip.on,body.gelap .pilih-kelas label.on{background:#b8327a;border-color:#b8327a}
+body.gelap .chip.on,body.gelap .pilih-kelas label.on{background:var(--isi);border-color:var(--isi)}
 body.gelap .crumb,body.gelap .kaki{background:none}
-body.gelap .seg,body.gelap .s-tab{background:#27326a}body.gelap .seg button,body.gelap .s-tab button{color:#c3ccf0}
-body.gelap .seg button.on,body.gelap .s-tab button.on{color:#fff;background:#4a5fd6}
-body.gelap .brand{background:#080d25;color:#fff}
-body.gelap .bar{background:#33407a}
-body.gelap .petak,body.gelap .pintas span,body.gelap .cr-ik,body.gelap .lencana{border-color:#33407a}
-body.gelap #navBawah button{color:#a9b4dc}body.gelap #navBawah button.on{color:#ff8fc6}body.gelap #navBawah button.on svg{background:#b8327a}
-body.gelap .umum.pin{background:#3a3216}body.gelap .cincin .r1{stroke:#3a478a}
+body.gelap .seg,body.gelap .s-tab{background:var(--mute-soft)}body.gelap .seg button,body.gelap .s-tab button{color:var(--tbl2-ink)}
+body.gelap .seg button.on,body.gelap .s-tab button.on{color:#fff;background:var(--tbl)}
+body.gelap .brand{background:var(--side-tua);color:#fff}
+body.gelap .bar{background:var(--garis)}
+body.gelap .petak,body.gelap .pintas span,body.gelap .cr-ik,body.gelap .lencana{border-color:var(--garis)}
+body.gelap #navBawah button{color:var(--redup)}body.gelap #navBawah button.on{color:var(--nav-on)}body.gelap #navBawah button.on svg{background:var(--isi)}
+body.gelap .umum.pin{background:#3a3216}body.gelap .cincin .r1{stroke:var(--garis)}
 body.gelap .angka3 button{background:var(--mute-soft)!important;color:var(--ink)!important}
 @media (prefers-reduced-motion:reduce){.pg-awan.a{left:8%}.pg-awan.b{left:55%}.pesta{display:none}}
+
+/* ===== pilihan tema (body[data-tema], diatur terapkanTampilan) =====
+   Tanpa data-tema = Taman Bu Eka. Warna panggung ada di TEMA_ (JavaScript). */
+body[data-tema=hutan]{--bg:#d3e6bd;--ink:#1c2f1e;--muted:#4b604c;--line:#d3e0c5;--pri:#1f6b3a;--pri-tua:#124524;--pri-soft:#dff0d8;--side:#17402a;--side-tua:#0f2e1d;--side-ink:#cfe5cf;--hijau:#17402a;
+  --aksen:#b8441c;--aksen-soft:#fde6da;--bintang:#ffb938;--mute-soft:#eff5e6;--bayang:#b5d6ab;--seg:#b3d199;--seg-ink:#2c4a30;--trek:#dfead3;--redup:#4b604c;--garis-drop:#8dbb86}
+body[data-tema=laut]{--bg:#bfe8ea;--ink:#0c2f3d;--muted:#41606b;--line:#cde4e8;--pri:#0b6a8a;--pri-tua:#06475e;--pri-soft:#d9f1f6;--side:#083d55;--side-tua:#052b3d;--side-ink:#c5e6ee;--hijau:#083d55;
+  --aksen:#c63f36;--aksen-soft:#ffe4df;--daun:#12857f;--bintang:#ffd166;--mute-soft:#e9f5f7;--bayang:#a9d8e4;--seg:#98d3d9;--seg-ink:#12465a;--trek:#d8ebee;--redup:#41606b;--garis-drop:#7fc0d1}
+body[data-tema=sel]{--bg:#ecd3f0;--ink:#35194a;--muted:#67507a;--line:#ecdcf0;--pri:#7a2fa6;--pri-tua:#551c78;--pri-soft:#f4e4fb;--side:#4a1a63;--side-tua:#341046;--side-ink:#ecd5f7;--hijau:#4a1a63;
+  --aksen:#0e7770;--aksen-soft:#d9f3ef;--daun:#0e8a80;--bintang:#ffd166;--mute-soft:#f8eefb;--bayang:#dcbcec;--seg:#d9b3e2;--seg-ink:#4a2163;--trek:#efe1f3;--redup:#67507a;--garis-drop:#c493da}
+body[data-tema=lab]{--bg:#ffe08a;--ink:#26303a;--muted:#5a5f66;--line:#ece3cb;--pri:#34506b;--pri-tua:#1f3347;--pri-soft:#e3ebf2;--side:#26333f;--side-tua:#18222b;--side-ink:#d6e0e8;--hijau:#26333f;
+  --aksen:#c9361d;--aksen-soft:#ffe3dc;--daun:#2f8a5b;--bintang:#ffcf3f;--mute-soft:#f6f1e3;--bayang:#bccbd9;--seg:#f0c14f;--seg-ink:#3d3413;--trek:#ebe4d2;--redup:#5a5f66;--garis-drop:#b9a566}
+body.gelap[data-tema=hutan]{--bg:#0d1f15;--card:#173224;--ink:#ecf6ea;--muted:#a9c6ae;--line:#2f543f;--pri:#9bdc9a;--pri-tua:#08150d;--pri-soft:#22503a;--side:#08150d;--side-tua:#050e08;--side-ink:#b9d6bd;--hijau:#08150d;--mute-soft:#204331;--aksen:#ef7d4d;
+  --tbl:#2c7d47;--tbl-tua:#184a2a;--tbl2-ink:#d3f0d2;--tbl2-tua:#0c2015;--isi:#b0461f;--garis:#2f543f;--redup:#a9c6ae;--nav-on:#ffa27c;--daun:#6fbf4b}
+body.gelap[data-tema=laut]{--bg:#06202e;--card:#0c3346;--ink:#e8f7fb;--muted:#9dc4d1;--line:#1f5168;--pri:#7fd6ea;--pri-tua:#031019;--pri-soft:#124e66;--side:#031722;--side-tua:#020e16;--side-ink:#a9d3e0;--hijau:#031722;--mute-soft:#124256;--aksen:#ff8275;
+  --tbl:#0f7898;--tbl-tua:#07465a;--tbl2-ink:#cbeef7;--tbl2-tua:#052634;--isi:#bd4239;--garis:#1f5168;--redup:#9dc4d1;--nav-on:#ff9d92;--daun:#38b8ad}
+body.gelap[data-tema=sel]{--bg:#1d0c2a;--card:#321848;--ink:#f8eefc;--muted:#cdb0dc;--line:#54306f;--pri:#dba6f5;--pri-tua:#14071e;--pri-soft:#52286f;--side:#14071e;--side-tua:#0c0313;--side-ink:#dcc0ea;--hijau:#14071e;--mute-soft:#432160;--aksen:#3fc4b7;
+  --tbl:#8f43bd;--tbl-tua:#5b2480;--tbl2-ink:#f1dbfb;--tbl2-tua:#210e30;--isi:#0f7c74;--garis:#54306f;--redup:#cdb0dc;--nav-on:#5fd9cd;--daun:#33b3a6}
+body.gelap[data-tema=lab]{--bg:#161c22;--card:#242e38;--ink:#f3f1e8;--muted:#b4bcc4;--line:#3d4b58;--pri:#ffd666;--pri-tua:#0c1115;--pri-soft:#3a4856;--side:#0c1115;--side-tua:#070a0d;--side-ink:#c5ced6;--hijau:#0c1115;--mute-soft:#303c48;--aksen:#ff7d64;
+  --tbl:#4a6d8c;--tbl-tua:#2b435a;--tbl2-ink:#ffe7a3;--tbl2-tua:#10161b;--isi:#c03a22;--garis:#3d4b58;--redup:#b4bcc4;--nav-on:#ff9c88;--daun:#4db37e}
+
+/* hiasan panggung */
+.hs{position:absolute;height:auto;pointer-events:none}.hs svg{display:block;width:100%;height:auto;overflow:visible}
+.pola{position:absolute;left:0;width:100%;pointer-events:none}
+.apung{animation:apung 6s infinite ease-in-out}@keyframes apung{50%{transform:translateY(-9px) rotate(5deg)}}
+.gelembung{border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.18);aspect-ratio:1;animation:naik 9s infinite linear}
+@keyframes naik{0%{transform:translateY(90px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateY(-190px);opacity:0}}
+.renang{animation:renang 26s infinite linear}@keyframes renang{from{transform:translateX(-90px)}to{transform:translateX(min(100vw,1200px))}}
+.kupu .sy{transform-origin:20px 16px;animation:kepak .5s infinite alternate ease-in-out}@keyframes kepak{to{transform:scaleX(.45)}}
+.kunang{width:6px;height:6px;border-radius:50%;background:#ffe77a;animation:kedip 2.6s infinite}
+.geser{animation:geser 14s infinite linear}@keyframes geser{to{transform:translateX(-120px)}}
+.login .pola.bawah{bottom:0}.login .panggung>.pg-bukit.meja{height:22vh}
+
+/* pemilih tema */
+#bTampilan{scroll-margin-top:76px}
+.pilih-tema{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px;margin-bottom:14px}
+.pilih-tema button{border:3px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);padding:5px 5px 9px;font:inherit;font-size:14px;font-weight:700;line-height:1.25;text-align:center;cursor:pointer;transition:transform .2s var(--pegas)}
+.pilih-tema button:active{transform:scale(.96)}.pilih-tema button.on{border-color:var(--aksen)}
+.pilih-tema button:focus-visible{outline:3px solid var(--aksen);outline-offset:2px}
+.pilih-tema small{display:block;font-weight:600;font-size:13px;color:var(--muted)}.pilih-tema button.on small{color:var(--aksen)}
+.tm-gambar{position:relative;display:block;height:92px;border-radius:14px;overflow:hidden;margin-bottom:7px;background:linear-gradient(var(--atas),var(--bawah))}
+.tm-gambar *{animation:none!important}.tm-gambar .pg-bukit{position:absolute;height:52px}
+.tm-gambar .pg-taman{position:absolute;left:12px;right:12px;bottom:8px;justify-content:center}.tm-gambar .tanam{flex:0 0 28px}
+.tm-gambar .hs{scale:.5;transform-origin:100% 0}.tm-gambar .kupu,.tm-gambar .renang+.renang{display:none}.tm-gambar .renang{left:4px!important;top:10px!important;scale:.62;transform-origin:0 0}.tm-gambar .pola{zoom:.5}.tm-gambar .pg-surya{position:absolute;right:12px;top:10px;width:24px;height:24px}.tm-gambar .pg-surya::before{inset:-5px}
+@media (prefers-reduced-motion:reduce){.gelembung{transform:none;opacity:1}.renang{left:30%!important}}
 </style>
 </head>
 <body>
@@ -2540,29 +2586,141 @@ function faseHari_(){
   return j < 5 || j >= 18 ? 'malam' : j < 11 ? 'pagi' : j < 15 ? 'siang' : 'sore';
 }
 /** Satu tanaman. tahap: 0 tunas, 1 kuncup, 2 mekar. tinggi: 0..1 */
-function tanaman_(tahap, tinggi, i, judul){
+function tanaman_(tahap, tinggi, i, judul, tema){
+  const bd = TEMA_[tema || idTema_()].benda;
   const y = 88 - (tahap === 0 ? 20 : 34 + 34 * tinggi), w = WARNA_BUNGA[i % WARNA_BUNGA.length], d = '#2f7a2b';
   const daun = (cy, s) => `<path d="M22 ${cy}c${s * 3}-9 ${s * 10}-11 ${s * 16}-9c-1 8-8 11-${s > 0 ? 16 : -16} 9z" fill="#3f9434"/>`;
   const kepala = tahap === 2 ? [0, 72, 144, 216, 288].map(r => `<ellipse cx="22" cy="${y - 8}" rx="6" ry="8.5" fill="${w}" transform="rotate(${r} 22 ${y})"/>`).join('') + `<circle cx="22" cy="${y}" r="5" fill="${w === '#ffc83d' ? '#a3540a' : '#ffc83d'}"/>`
     : tahap === 1 ? `<path d="M22 ${y - 14}c8 6 8 14 0 17c-8-3-8-11 0-17z" fill="${w}"/><path d="M15 ${y - 2}c2 7 12 7 14 0c-4 3-10 3-14 0z" fill="${d}"/>`
     : `<path d="M22 ${y + 4}c-2-10-9-13-15-12c0 8 7 13 15 12z" fill="#58ad3f"/><path d="M22 ${y + 4}c2-10 9-13 15-12c0 8-7 13-15 12z" fill="#3f9434"/>`;
-  return `<span class="tanam" role="img" aria-label="${esc(judul)}" title="${esc(judul)}"><svg viewBox="0 0 44 90" style="animation-delay:${(.15 + i * .07).toFixed(2)}s,${(1.2 + i * .35).toFixed(2)}s">
+  const buka = `<span class="tanam" role="img" aria-label="${esc(judul)}" title="${esc(judul)}"><svg viewBox="0 0 44 90" style="animation-delay:${(.15 + i * .07).toFixed(2)}s,${(1.2 + i * .35).toFixed(2)}s">`;
+  if (bd) return buka + bd(tahap, tinggi, i) + '</svg></span>';
+  return `${buka}
     <path d="M22 90V${y}" stroke="${d}" stroke-width="3.5" stroke-linecap="round"/>${tahap ? `<path d="M22 80c-3-9-10-11-16-9c1 8 8 11 16 9z" fill="#58ad3f"/><path d="M22 74c3-9 10-11 16-9c-1 8-8 11-16 9z" fill="#3f9434"/>` : ''}${kepala}</svg></span>`;
 }
 const BUKIT_ = `<svg class="pg-bukit" viewBox="0 0 400 128" preserveAspectRatio="none" aria-hidden="true"><path d="M0 52C70 14 150 20 220 50S350 62 400 26V128H0z" fill="var(--bukit1)"/></svg>`;
 const TANAH_ = `<svg class="pg-bukit" viewBox="0 0 400 128" preserveAspectRatio="none" aria-hidden="true"><path d="M0 80C90 62 170 92 250 86S370 70 400 78V128H0z" fill="var(--bukit2)"/></svg>`;
 function langit_(){
-  const m = faseHari_() === 'malam';
+  const m = faseHari_() === 'malam', t = TEMA_[idTema_()];
+  if (t.latar) return t.latar(m);
   return `<div class="pg-surya"></div>${m ? `<div class="pg-bintang">${[[8, 40], [22, 9], [38, 30], [55, 12], [67, 40], [90, 48], [46, 48]].map((p, i) => `<i style="left:${p[0]}%;top:${p[1]}%;animation-delay:${i * .4}s"></i>`).join('')}</div>` : ''}
     <div class="pg-awan a"></div><div class="pg-awan b"></div>${BUKIT_}`;
 }
 /** Kepala beranda: salam, ucapan Bu Eka, dan taman. */
+/** Atribut panggung: kelas waktu, ditambah warna untuk tema selain Taman. */
+function atributPanggung_(){
+  const id = idTema_(), f = faseHari_();
+  return `class="panggung ${f}"` + (TEMA_[id].latar ? ` style="${gayaTema_(id, f === 'malam')}"` : '');
+}
 function panggung_(judul, atas, bawah, ucap, taman){
-  return `<div class="panggung ${faseHari_()}">${langit_()}
+  return `<div ${atributPanggung_()}>${langit_()}
     <div class="pg-teks"><div>${atas}</div><h2${judul.length > 13 ? ' class="panjang"' : ''}>${judul}</h2><div>${bawah}</div>
       <p class="pg-ucap">${ucap}</p></div>
-    <div class="pg-guru"><img src="bu-eka.webp" width="323" height="378" alt=""></div>${TANAH_}
+    <div class="pg-guru"><img src="bu-eka.webp" width="323" height="378" alt=""></div>${tanahTema_(idTema_())}
     <div class="pg-taman">${taman}</div></div>`;
+}
+/* ================= Pilihan tema =================
+   Tiap tema: w/m = warna panggung siang/malam [langit atas, bawah, tulisan, lapis jauh, lapis dekat],
+   latar(malam) = hiasan di belakang, tanah = lapis depan, benda(tahap, tinggi, i) = pengganti tanaman (viewBox 44x90). */
+let noPola_ = 0; // id pola SVG harus unik: panggung, layar masuk, dan pemilih tema bisa ada bersamaan
+const hias_ = (gaya, svg, kls) => `<div class="hs ${kls || ''}" style="${gaya}">${svg || ''}</div>`;
+const svg_ = (l, t, isi) => `<svg viewBox="0 0 ${l} ${t}" aria-hidden="true">${isi}</svg>`;
+const lapis_ = (d, n, kls) => `<svg class="pg-bukit ${kls || ''}" viewBox="0 0 400 128" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="var(--bukit${n})"/></svg>`;
+const titik_ = (list, r, w) => list.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${w}"/>`).join('');
+const DAUN_BESAR = svg_(120, 120, '<path d="M120 0C70 4 26 30 14 86c10-6 18-6 24 0c2-10 10-16 20-14c0-10 8-18 20-16c0-10 10-18 22-16c0-8 8-14 20-14z" fill="#2f7a3a"/><path d="M120 0C84 18 44 46 14 86" stroke="#8cc66a" stroke-width="3" fill="none"/><path d="M120 34C96 44 82 66 84 100c8-6 14-6 20-2c2-8 8-12 16-10z" fill="#1d5c2e"/>');
+const KUPU = svg_(40, 32, '<g class="sy"><path d="M20 16C14 0 0 0 2 10c1 6 8 8 18 6zM20 16C10 18 6 24 10 29c4 3 9-4 10-13z" fill="#ff8a3d"/><path d="M20 16C26 0 40 0 38 10c-1 6-8 8-18 6zM20 16c10 2 14 8 10 13c-4 3-9-4-10-13z" fill="#ffb03a"/></g><path d="M20 9v15" stroke="#3a2413" stroke-width="3" stroke-linecap="round"/>');
+const ikan_ = (a, b) => svg_(60, 36, `<path d="M44 18L59 6v24z" fill="${b}"/><ellipse cx="26" cy="18" rx="24" ry="14" fill="${a}"/><path d="M20 5c5 8 5 18 0 26l8 .8c5-9 5-19 0-27.600z" fill="#fff"/><path d="M26 4c4-6 10-5 13 2z" fill="${b}"/><circle cx="11" cy="15" r="3.5" fill="#fff"/><circle cx="10.5" cy="15" r="1.8" fill="#16222e"/>`);
+const INTI_SEL = svg_(100, 100, '<circle cx="50" cy="50" r="48" fill="#a35bc9"/><circle cx="50" cy="50" r="41" fill="#c78be3"/><circle cx="60" cy="56" r="17" fill="#7a2fa6"/><circle cx="55" cy="50" r="5" fill="#a35bc9"/><path d="M20 40c8-8 12 4 20-4M24 62c8-6 10 6 16 2M44 22c6 6 12-4 18 2" stroke="#7a2fa6" stroke-width="4" fill="none" stroke-linecap="round"/>');
+const MITO = svg_(80, 42, '<rect x="1" y="1" width="78" height="40" rx="20" fill="#d9572f"/><rect x="6" y="6" width="68" height="30" rx="15" fill="#ffb184"/><path d="M16 9v14c0 6 7 6 7 0v-4c0-6 7-6 7 0v10c0 6 7 6 7 0V15c0-6 7-6 7 0v12c0 6 7 6 7 0v-8c0-6 7-6 7 0v13" stroke="#d9572f" stroke-width="3.5" fill="none" stroke-linecap="round"/>');
+const LENSA = svg_(100, 100, '<circle cx="50" cy="50" r="47" fill="#26333f"/><circle cx="50" cy="50" r="40" fill="#d8f1ea"/><g fill="#2f8a5b"><rect x="24" y="34" width="28" height="12" rx="6" transform="rotate(-24 38 40)"/><rect x="54" y="52" width="26" height="12" rx="6" transform="rotate(30 67 58)"/></g><g fill="#c9361d"><circle cx="64" cy="32" r="6"/><circle cx="73" cy="37" r="6"/><circle cx="36" cy="66" r="6"/><circle cx="45" cy="71" r="6"/><circle cx="35" cy="76" r="6"/></g><path d="M20 40c4-10 12-16 20-18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>');
+/* heliks DNA: ubin 120px yang berulang */
+const dna_ = () => {
+  const id = 'pl' + ++noPola_;
+  let g = '';
+  const y = (x, f) => 35 + 26 * Math.sin((x / 120) * 2 * Math.PI + f);
+  for (let x = 7.5; x < 120; x += 15) if (Math.abs(y(x, 0) - 35) > 8) g += `<path d="M${x} ${y(x, 0).toFixed(1)}V35" stroke="#c9361d" stroke-width="5"/><path d="M${x} 35V${y(x, Math.PI).toFixed(1)}" stroke="#2f8a5b" stroke-width="5"/>`;
+  const garis = f => 'M' + Array.from({ length: 25 }, (_, i) => `${i * 5} ${y(i * 5, f).toFixed(1)}`).join('L');
+  return `<svg class="pola geser" style="top:47%;width:calc(100% + 120px)" height="70" aria-hidden="true"><defs><pattern id="${id}" width="120" height="70" patternUnits="userSpaceOnUse">${g}<path d="${garis(0)}" stroke="var(--untai)" stroke-width="7" fill="none"/><path d="${garis(Math.PI)}" stroke="var(--untai2)" stroke-width="7" fill="none"/></pattern></defs><rect width="100%" height="70" fill="url(#${id})"/></svg>`;
+};
+/* membran sel: dua lapis fosfolipid */
+const membran_ = (id = 'pl' + ++noPola_) => `<svg class="pola bawah" style="bottom:0" height="82" aria-hidden="true"><defs><pattern id="${id}" width="20" height="82" patternUnits="userSpaceOnUse"><rect y="8" width="20" height="74" fill="var(--bukit2)"/><path d="M6 14v20M14 14v20M6 40v20M14 40v20" stroke="var(--bukit1)" stroke-width="3" stroke-linecap="round"/><circle cx="10" cy="10" r="9" fill="var(--kepala)"/><circle cx="10" cy="62" r="9" fill="var(--kepala)"/></pattern></defs><rect width="100%" height="82" fill="url(#${id})"/></svg>`;
+
+const TEMA_ = {
+  taman: { nama: 'Taman Bu Eka', ket: 'Tampilan awal', bar: ['#232f66', '#0c1230'],
+    w: ['#8cc4f7', '#cfe9ff', '#1b2550', '#8cc66a', '#5fa83b'],
+    siswa: 'Tiap tugas menumbuhkan satu tanaman. Bunganya mekar setelah dinilai.', kosong: 'Tamanmu akan tumbuh dari sini.', guru: 'tinggi tanaman di taman' },
+  hutan: { nama: 'Hutan Kalimantan', ket: 'Kantong semar', bar: ['#17402a', '#08150d'],
+    w: ['#a9dba0', '#f3f5c4', '#14301b', '#5f9f57', '#2f6b35'], m: ['#0c2a22', '#2b6150', '#f2fbe9', '#1d4a36', '#10301f'],
+    siswa: 'Tiap tugas menumbuhkan satu pakis. Setelah dinilai, tumbuh kantong semar.', kosong: 'Hutanmu akan tumbuh dari sini.', guru: 'tinggi tumbuhan di hutan',
+    latar: malam => lapis_('M0 128V40c10-22 30-22 40-4c8-26 36-26 44 2c10-18 32-16 40 4c10-30 44-28 52 0c10-16 28-14 36 4c12-30 44-28 52 2c10-18 30-18 38 2c10-24 38-22 46 2c10-16 30-18 52-4v80z', 1)
+      + hias_('right:-6px;top:-8px;width:104px', DAUN_BESAR)
+      + (malam ? [[12, 62], [30, 46], [44, 66], [56, 38], [70, 52], [86, 60], [22, 74]].map((p, i) => hias_(`left:${p[0]}%;top:${p[1]}%;animation-delay:${i * .37}s`, '', 'kunang')).join('')
+        : hias_('left:52%;top:40%;width:30px', KUPU, 'kupu apung') + hias_('left:80%;top:30%;width:22px;animation-delay:-3s', KUPU, 'kupu apung')),
+    tanah: lapis_('M0 74C40 58 70 84 120 76S210 60 260 78S360 66 400 74V128H0z', 2),
+    benda(tahap, tinggi, i){
+      const w = ['#b5321f', '#d9772a', '#8f2f5b', '#a8b53a', '#c9502f'][i % 5];
+      if (!tahap) return '<path d="M22 90V70c0-12 14-12 13-3c-1 6-9 5-8 0" stroke="#2f7a2b" stroke-width="4.5" fill="none" stroke-linecap="round"/>';
+      const p = (y, s, l) => `<path d="M22 ${y}c${s * 4}-6 ${s * (l - 6)}-8 ${s * l}-4c-${s > 0 ? 3 : -3} 7-${s > 0 ? 12 : -12} 9-${s > 0 ? l : -l} 4z" fill="${s > 0 ? '#3f9434' : '#58ad3f'}"/>`;
+      if (tahap === 1) return '<path d="M22 90V44" stroke="#2f7a2b" stroke-width="3.5" stroke-linecap="round"/>' + [[84, 19], [74, 17], [64, 14], [55, 10], [48, 7]].map(x => p(x[0], -1, x[1]) + p(x[0], 1, x[1])).join('');
+      const y = 48 - 34 * tinggi;
+      return `<path d="M22 90C20 78 8 76 10 ${y + 30}" stroke="#2f7a2b" stroke-width="3.5" fill="none"/>${p(86, 1, 18)}${p(88, -1, 14)}
+        <path d="M10 ${y + 10}c0 12-3 18 2 26c5 8 18 8 22 0c4-8 1-14 1-26z" fill="${w}"/><path d="M14 ${y + 14}c0 10-2 15 2 21" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <ellipse cx="22.5" cy="${y + 10}" rx="14" ry="5.5" fill="#f4d35e"/><ellipse cx="22.5" cy="${y + 10}" rx="9.5" ry="3" fill="#4a1a12"/><path d="M10 ${y + 7}C8 ${y - 8} 28 ${y - 12} 35 ${y - 2}C28 ${y + 1} 18 ${y + 1} 10 ${y + 7}z" fill="#6cab3d"/>`;
+    } },
+  laut: { nama: 'Terumbu Karang', ket: 'Ikan dan karang', bar: ['#083d55', '#031722'],
+    w: ['#8fe3e6', '#2fa3c4', '#06303f', '#1f7f9e', '#f0d79a'], m: ['#0b4562', '#06263a', '#eafaff', '#0a3a52', '#7d7a63'],
+    siswa: 'Tiap tugas menumbuhkan satu karang. Karangnya mekar penuh setelah dinilai.', kosong: 'Terumbumu akan tumbuh dari sini.', guru: 'tinggi karang di terumbu',
+    latar: () => `<svg class="pg-bukit" style="height:100%" viewBox="0 0 400 338" preserveAspectRatio="none" aria-hidden="true"><path d="M60 0h50L40 338h-90zM190 0h36l-20 338h-80zM300 0h60l60 338H320z" fill="#fff" fill-opacity=".14"/></svg>`
+      + lapis_('M0 128V60c14-20 34-10 44-22c12-14 34-8 42 10c14 8 30 0 44 8c20 10 40 2 60-6c16-22 40-20 52-4c14-8 30-6 38 8c20 0 30-28 56-26c22 0 34 12 64 6V128z', 1)
+      + hias_('left:0;top:43%;width:46px', '<div style="transform:scaleX(-1)">' + ikan_('#ff7a45', '#d9481c') + '</div>', 'renang') + hias_('left:0;top:60%;width:32px;animation-duration:38s;animation-delay:-17s', '<div style="transform:scaleX(-1)">' + ikan_('#ffd23f', '#e59a12') + '</div>', 'renang')
+      + [[50, 60, 12], [57, 52, 8], [72, 34, 14], [88, 24, 9], [93, 46, 12], [30, 66, 7]].map((b, i) => hias_(`left:${b[0]}%;top:${b[1]}%;width:${b[2]}px;animation-delay:-${i * 1.7}s`, '', 'gelembung')).join(''),
+    tanah: lapis_('M0 84C70 70 130 94 210 84S340 74 400 82V128H0z', 2),
+    benda(tahap, tinggi, i){
+      const w = ['#ff6f61', '#ffb01f', '#e0559f', '#8a5be0', '#ff8f3f'][i % 5], g = ['#c9443a', '#cf8200', '#ad3377', '#6237b3', '#cc6212'][i % 5];
+      if (!tahap) return `<path d="M15 90c-1-12 2-16 7-16s8 4 7 16z" fill="${w}"/><path d="M16 75l-4-7M22 73v-8M28 75l4-7" stroke="${g}" stroke-width="3" stroke-linecap="round"/>`;
+      if (tahap === 1) return `<g stroke="${w}" stroke-width="7" fill="none" stroke-linecap="round"><path d="M22 88V62M22 76c-9 0-10-5-10-10M22 72c8 0 10-4 10-8"/></g>` + titik_([[22, 61], [12, 65], [32, 63]], 2, '#fff');
+      const y = 44 - 34 * tinggi, t = y + 24;
+      return `<g stroke="${g}" stroke-width="7.5" fill="none" stroke-linecap="round"><path d="M22 88V${y + 8}M22 ${t + 14}C10 ${t + 14} 7 ${t + 6} 7 ${t - 4}M22 ${t + 6}C34 ${t + 6} 37 ${t} 37 ${t - 10}M7 ${t + 3}L2 ${t - 4}M37 ${t - 2}L42 ${t - 6}M22 ${y + 18}L14 ${y + 6}M22 ${y + 16}L30 ${y + 4}"/></g>
+        <g stroke="${w}" stroke-width="4.5" fill="none" stroke-linecap="round"><path d="M21 87V${y + 8}M21 ${t + 13}C10 ${t + 13} 6.5 ${t + 6} 6.5 ${t - 4}M21 ${t + 5}C33 ${t + 5} 36.5 ${t} 36.5 ${t - 10}"/></g>` + titik_([[22, y + 6], [14, y + 5], [30, y + 3], [7, t - 5], [37, t - 11], [2, t - 5], [42, t - 7]], 2.6, '#fff');
+    } },
+  sel: { nama: 'Dunia Sel', ket: 'Di bawah mikroskop', bar: ['#4a1a63', '#14071e'],
+    w: ['#f7c9e4', '#e3c4f7', '#35194a', '#f3dcff', '#9d5bc4'], m: ['#2b1040', '#5b2a7d', '#fbefff', '#8a55ab', '#43205c'],
+    siswa: 'Tiap tugas adalah satu sel. Selnya membelah saat dikirim dan berkembang setelah dinilai.', kosong: 'Sel pertamamu akan muncul di sini.', guru: 'tinggi kumpulan sel',
+    latar: (malam, id = 'pl' + ++noPola_) => hias_('right:10px;top:14px;width:78px', INTI_SEL, 'apung')
+      + hias_('left:47%;top:51%;width:66px;rotate:-18deg', MITO, 'apung') + hias_('left:4%;top:57%;width:48px;rotate:24deg;animation-delay:-3s', MITO, 'apung')
+      + `<svg class="pola" style="top:40%" height="60%" aria-hidden="true"><defs><pattern id="${id}" width="150" height="130" patternUnits="userSpaceOnUse">${titik_([[14, 100], [22, 104], [96, 18], [104, 23], [130, 84], [60, 122], [67, 118]], 3.5, malam ? '#7fe0d6' : '#0e8a80')}</pattern></defs><rect width="100%" height="100%" fill="url(#${id})" opacity=".55"/></svg>`,
+    tanah: () => membran_(),
+    benda(tahap, tinggi, i){
+      const w = ['#ffd166', '#7fe0d6', '#ff9fb6', '#b9e07a', '#ffb184'][i % 5], g = ['#c98a00', '#0e8a80', '#c7254e', '#5b8f1c', '#d9572f'][i % 5];
+      const s = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${w}" stroke="${g}" stroke-width="2.5"/><circle cx="${x + 1}" cy="${y + 1}" r="${r * .42}" fill="${g}"/>`;
+      if (!tahap) return s(22, 72, 11);
+      if (tahap === 1) return s(14, 64, 11) + s(31, 64, 11);
+      const y = 56 - 34 * tinggi;
+      return `<path d="M22 88V${y + 14}" stroke="${g}" stroke-width="2.5" stroke-dasharray="1 6" stroke-linecap="round"/>` + s(12, y - 2, 10) + s(32, y - 2, 10) + s(12, y + 15, 10) + s(32, y + 15, 10) + s(22, y + 6, 11);
+    } },
+  lab: { nama: 'Lab Genetika', ket: 'DNA dan tabung reaksi', bar: ['#26333f', '#0c1115'],
+    w: ['#fff3c9', '#ffd766', '#26303a', '#f0c14f', '#4b6378'], m: ['#1a232c', '#33434f', '#fff6da', '#2a3742', '#101820'],
+    siswa: 'Tiap tugas mengisi satu tabung reaksi. Tabungnya berbuih setelah dinilai.', kosong: 'Tabung pertamamu akan muncul di sini.', guru: 'tinggi isi tabung reaksi',
+    latar: () => dna_() + hias_('right:12px;top:14px;width:88px', LENSA, 'apung'),
+    tanah: `<svg class="pg-bukit meja" viewBox="0 0 400 128" preserveAspectRatio="none" aria-hidden="true"><path d="M0 74H400V128H0z" fill="var(--bukit2)"/><path d="M0 74H400V80H0z" fill="#fff" fill-opacity=".3"/></svg>`,
+    benda(tahap, tinggi, i){
+      const w = ['#e2452b', '#2f9e68', '#3f8fd6', '#a14fd0', '#f08a1d'][i % 5];
+      const isi = !tahap ? 9 : tahap === 1 ? 26 : 26 + 34 * tinggi, y = 86 - isi, k = 'pl' + ++noPola_;
+      return `<clipPath id="${k}"><path d="M12 12h20v64a10 10 0 0 1-20 0z"/></clipPath><path d="M12 12h20v64a10 10 0 0 1-20 0z" fill="#fff" fill-opacity=".72"/>
+        <g clip-path="url(#${k})"><rect x="10" y="${y}" width="24" height="${isi + 4}" fill="${w}"/>${tahap === 2 ? titik_([[17, y + 9], [26, y + 16], [19, y + 25], [27, y + 32]], 2.4, 'rgba(255,255,255,.75)') : ''}</g>
+        ${tahap === 2 ? titik_([[17, y - 1], [23, y - 3], [28, y]], 4, '#fff') : ''}<path d="M12 12h20v64a10 10 0 0 1-20 0z" fill="none" stroke="#4b6378" stroke-width="2.5"/><path d="M9 12h26" stroke="#4b6378" stroke-width="5" stroke-linecap="round"/><path d="M17 20v44" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round"/>`;
+    } }
+};
+function idTema_(){ const n = (load('tampilan') || {}).nuansa; return Object.prototype.hasOwnProperty.call(TEMA_, n) ? n : 'taman'; }
+function gayaTema_(id, malam){
+  const t = TEMA_[id], w = (malam && t.m) || t.w;
+  return `--atas:${w[0]};--bawah:${w[1]};--tulis:${w[2]};--bukit1:${w[3]};--bukit2:${w[4]};--kepala:${malam ? '#c78be3' : '#d9a5f0'};--untai:${malam ? '#d6e0e8' : '#34506b'};--untai2:${malam ? '#8fa5b8' : '#7f97ab'}`;
+}
+function tanahTema_(id){ const t = TEMA_[id].tanah; return typeof t === 'function' ? t() : t || TANAH_; }
+/** Gambar kecil sebuah tema untuk pemilih. */
+function contohTema_(id){
+  const t = TEMA_[id], benda = [[1, .4], [2, .9], [0, 0]].map((b, i) => tanaman_(b[0], b[1], i, '', id)).join('');
+  return `<span class="tm-gambar" aria-hidden="true" style="${gayaTema_(id)}">${t.latar ? t.latar(false) : '<div class="pg-surya"></div>' + BUKIT_}${tanahTema_(id)}<span class="pg-taman">${benda}</span></span>`;
 }
 /** Taman siswa: satu tanaman untuk tiap tugas (10 terbaru). */
 function tamanSiswa_(d){
@@ -2683,7 +2841,6 @@ pasangMata(document.getElementById('vLogin'));
 
 /* ================= Login ================= */
 $('#lblSekolah').textContent = NAMA_SEKOLAH;
-$('#langitLogin').innerHTML = `<div class="panggung ${faseHari_()}">${langit_()}</div>`;
 if (DEMO){
   const h = $('#demoHint'); h.hidden = false;
   h.innerHTML = '<b>Mode demo</b>: data contoh, tidak tersimpan.<br>Guru: <b>guru</b> / <b>guru123</b><br>Siswa: NISN <b>1001</b>–<b>1006</b>, sandi sama dengan NISN';
@@ -2720,6 +2877,7 @@ const IKON = {
   cadang: '<path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   game: '<path d="M7 7h10a5 5 0 0 1 5 5.4l-.4 3.4a2.7 2.7 0 0 1-4.8 1.3L15 15H9l-1.8 2.1a2.7 2.7 0 0 1-4.8-1.3L2 12.4A5 5 0 0 1 7 7z"/><path d="M8 9.5v3M6.5 11h3M15.5 10h.01M17.5 12h.01"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  palet: '<path d="M12 3a9 9 0 1 0 0 18c1.7 0 2-1.2 1.4-2.3-.7-1.4.2-2.7 1.8-2.7H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01"/>',
   tema: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
   rumah: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   papan: '<path d="M9 3h6v3H9zM7 4.5H6a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5.5a1 1 0 0 0-1-1h-1M8.5 11h7M8.5 15h7"/>'
@@ -2860,7 +3018,7 @@ async function gBeranda(){
       </div>
       <div>
         <div class="card"><div class="judul-kartu">${ikon('kelas', 26)}Kelas Anda</div>
-          ${d.kelas.length ? '<p class="muted small" style="margin:0">Lingkaran dan tinggi tanaman di taman menunjukkan kehadiran bulan ini.</p>' + d.kelas.map(k => `<div class="kelas-k">
+          ${d.kelas.length ? '<p class="muted small" style="margin:0">Lingkaran dan ' + TEMA_[idTema_()].guru + ' menunjukkan kehadiran bulan ini.</p>' + d.kelas.map(k => `<div class="kelas-k">
             ${cincin_(k.persenHadir, warnaKelas(k.id))}
             <div class="grow"><button class="lnk" onclick="act.keNilai('${k.id}')">${esc(k.nama)}</button>
               <div class="small muted">${k.jumlahSiswa} siswa${k.mapel ? ' · ' + esc(k.mapel) : ''}</div>
@@ -3360,7 +3518,7 @@ function kartuProgres_(r){
     <div class="item-head"><span class="small" style="font-weight:600;color:#4b5563">Progres semester ini</span>
       <span class="small muted"><b style="color:var(--ink);font-size:18px">${r.selesai}</b> / ${r.total} tugas selesai</span></div>
     <div class="bar"><span style="width:${pct}%"></span></div>
-    ${r.total ? '<p class="taman-ket">Tiap tugas menumbuhkan satu tanaman. Bunganya mekar setelah dinilai.</p>' : ''}
+    ${r.total ? '<p class="taman-ket">' + TEMA_[idTema_()].siswa + '</p>' : ''}
     <div class="s-tiga">
       <div style="background:#eef2ff"><b data-naik style="color:#3730a3">${r.rata == null ? '-' : angka(r.rata)}</b><span>Rata-rata nilai</span></div>
       <div style="background:#ecfdf5"><b data-naik style="color:#047857">${r.hadir == null ? '-' : r.hadir + '%'}</b><span>Kehadiran</span></div>
@@ -3384,7 +3542,7 @@ async function sBeranda(){
   const aksiT = t => t.jenis === 'kuis' ? `act.kerjakanKuis('${t.id}')` : `act.bukaTugas('${t.id}')`;
   main.innerHTML = `
     ${panggung_(`Halo, ${esc(S.user.nama.split(' ')[0])}!`, salamTanggal_(salam), esc(S.user.kelas || '') + (d.mapel ? ' · ' + esc(d.mapel) : ''),
-      !d.tugas.length ? 'Belum ada tugas. Tamanmu akan tumbuh dari sini.'
+      !d.tugas.length ? 'Belum ada tugas. ' + TEMA_[idTema_()].kosong
         : !dekat.length ? 'Semua tugas sudah dikirim. Hebat!'
         : new Date(dekat[0].tenggat) - Date.now() <= 864e5 ? 'Ada tugas yang tenggatnya kurang dari sehari!'
         : `Tinggal ${r.belum.length} tugas lagi. Semangat!`, tamanSiswa_(d))}
@@ -3727,15 +3885,22 @@ function terapkanTampilan(){
   const t = load('tampilan') || {};
   const gelap = t.tema === 'gelap' || (t.tema === 'sistem' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
   document.body.classList.toggle('gelap', !!gelap);
+  const id = idTema_();
+  if (id === 'taman') document.body.removeAttribute('data-tema'); else document.body.dataset.tema = id;
   const u = UKURAN_HURUF.find(x => x[0] === t.huruf) || UKURAN_HURUF[1];
   document.body.style.zoom = u[2] === 1 ? '' : String(u[2]);
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = gelap ? '#0c1230' : '#232f66';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = TEMA_[id].bar[gelap ? 1 : 0];
+  $('#langitLogin').innerHTML = `<div ${atributPanggung_()}>${langit_()}</div>`;
 }
 function kartuTampilan_(){
   const t = load('tampilan') || {};
   const tema = t.tema || 'terang', huruf = t.huruf || 'normal';
-  return `<div class="card"><h2>Tampilan</h2>
+  const nuansa = idTema_();
+  return `<div class="card" id="bTampilan"><h2>Tampilan</h2>
     <label style="margin-top:0">Tema</label>
+    <div class="pilih-tema">${Object.keys(TEMA_).map(k =>
+      `<button type="button" data-nuansa="${k}" class="${k === nuansa ? 'on' : ''}" aria-pressed="${k === nuansa}" onclick="act.setTampilan('nuansa','${k}')">${contohTema_(k)}${TEMA_[k].nama}<small>${k === nuansa ? 'Dipakai' : TEMA_[k].ket}</small></button>`).join('')}</div>
+    <label>Mode</label>
     <div class="seg" style="margin-bottom:6px">${[['terang','Terang'],['gelap','Gelap'],['sistem','Ikuti HP']].map(x =>
       `<button class="${x[0] === tema ? 'on' : ''}" aria-pressed="${x[0] === tema}" onclick="act.setTampilan('tema','${x[0]}')">${x[1]}</button>`).join('')}</div>
     <label>Ukuran huruf</label>
@@ -3783,6 +3948,7 @@ function isiMenuProfil_(){
     ${terkunci ? '' : (guru ? '' : item('nilai', 'Nilai &amp; kehadiran', "go('nilai')"))
       + item('akun', u.demo ? 'Akun' : 'Foto profil &amp; kata sandi', "go('akun')")
       + item('jadwal', 'Ganti semester', 'act.pilihSemester()', esc(namaSemester_(SEMESTER_AKTIF)))
+      + item('palet', 'Ganti tema', 'act.keTema()', TEMA_[idTema_()].nama)
       + item('tema', gelap ? 'Mode terang' : 'Mode gelap', 'act.gantiTema()')
       + '<div class="mp-garis"></div>'}
     ${item('keluar', 'Logout', 'keluar()', '', 'keluar')}`;
@@ -5785,11 +5951,19 @@ const act = {
   pembahasan: id => { const t = S.sdata.tugas.find(x => x.id === id); window.scrollTo(0, 0); renderPembahasan(t); },
 
   /* --- tampilan & profil --- */
+  keTema: () => jalan(async () => {
+    if (S.tab !== 'akun') go('akun');
+    for (let i = 0; i < 40 && !$('#bTampilan'); i++) await new Promise(r => setTimeout(r, 100));
+    const k = $('#bTampilan'); if (k) k.scrollIntoView({ block: 'start' });
+  }),
   gantiTema(){
     const t = load('tampilan') || {}; t.tema = document.body.classList.contains('gelap') ? 'terang' : 'gelap';
-    store('tampilan', t); terapkanTampilan(); if (S.tab === 'akun') vAkun();
+    store('tampilan', t); terapkanTampilan(); if (S.tab === 'akun') vAkun(); else if (S.tab === 'beranda') go('beranda');
   },
-  setTampilan(k, v){ const t = load('tampilan') || {}; t[k] = v; store('tampilan', t); terapkanTampilan(); vAkun(); },
+  setTampilan: (k, v) => jalan(async () => {
+    const t = load('tampilan') || {}; t[k] = v; store('tampilan', t); terapkanTampilan(); await vAkun();
+    const b = k === 'nuansa' && $(`[data-nuansa="${v}"]`); if (b) b.focus({ preventScroll: true });
+  }),
   simpanAvatar: (av, hapusFoto) => jalan(async () => {
     const r = await call('simpanProfil', S.user.token, av, '');
     Object.assign(S.user, r); store('tugas_sesi', S.user); tampilAvatarAtas(); toast('Profil diperbarui'); vAkun();
