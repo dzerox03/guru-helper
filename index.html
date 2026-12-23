@@ -433,7 +433,7 @@ body.gelap .lencana.kunci{border-color:#3a4352}
       <button data-role="siswa" class="on">Siswa</button>
       <button data-role="guru">Guru</button>
     </div>
-    <label id="lblUser" for="inUser">NIS</label>
+    <label id="lblUser" for="inUser">NISN</label>
     <input id="inUser" autocomplete="username">
     <label for="inPass">Kata sandi</label>
     <input id="inPass" type="password" autocomplete="current-password">
@@ -591,7 +591,7 @@ function login(role, user, pass) {
     return sesiBaru_({ role: 'guru', id: g.id, nama: g.nama, avatar: g.avatar || '', foto: g.foto || '' });
   }
   const s = ST.rows('Siswa').find(function (x) { return x.nis === user; });
-  if (!s || ST.hash(pass, s.salt) !== s.hash) err_('NIS atau kata sandi salah.');
+  if (!s || ST.hash(pass, s.salt) !== s.hash) err_('NISN atau kata sandi salah.');
   const k = ST.rows('Kelas').find(function (x) { return x.id === s.idKelas; });
   return sesiBaru_({ role: 'siswa', id: s.id, nama: s.nama, nis: s.nis, idKelas: s.idKelas, kelas: k ? k.nama : '', wajibGanti: s.wajibGanti === 'true', avatar: s.avatar || '', foto: s.foto || '' });
 }
@@ -637,7 +637,7 @@ function gantiSandi(token, lama, baru) {
   return ST.lock(function () {
     const r = ST.rows(n).find(function (x) { return x.id === u.id; });
     if (!r || ST.hash(lama, r.salt) !== r.hash) err_('Sandi lama salah.');
-    if (n === 'Siswa' && baru === r.nis) err_('Sandi baru tidak boleh sama dengan NIS.');
+    if (n === 'Siswa' && baru === r.nis) err_('Sandi baru tidak boleh sama dengan NISN.');
     const salt = ST.salt();
     const patch = { salt: salt, hash: ST.hash(baru, salt) };
     if (n === 'Siswa') patch.wajibGanti = 'false';
@@ -764,7 +764,7 @@ function daftarSiswa(token, idKelas) {
   return siswaKelas_(idKelas).map(function (s) { return { id: s.id, nis: s.nis, nama: s.nama, avatar: s.avatar || '', adaFoto: s.adaFoto === 'true' || !!s.foto }; });
 }
 
-/** teks: satu siswa per baris, "NIS<tab/;/,>Nama" (bisa salin 2 kolom dari Excel) */
+/** teks: satu siswa per baris, "NISN<tab/;/,>Nama" (bisa salin 2 kolom dari Excel) */
 function tambahSiswa(token, idKelas, teks) {
   const u = auth_(token, 'guru');
   return ST.lock(function () {
@@ -778,7 +778,7 @@ function tambahSiswa(token, idKelas, teks) {
       const m = baris.match(/^([^\t;,]+)[\t;,]+(.+)$/);
       if (!m) { lewat.push(baris + ' (format salah)'); return; }
       const nis = m[1].trim(), nama = m[2].replace(/[\t;]+/g, ' ').trim();
-      if (ada[nis]) { lewat.push(nis + ' (NIS sudah terdaftar)'); return; }
+      if (ada[nis]) { lewat.push(nis + ' (NISN sudah terdaftar)'); return; }
       ada[nis] = true;
       const salt = ST.salt();
       baru.push({ id: ST.uid(), nis: nis, nama: nama, idKelas: idKelas, salt: salt, hash: ST.hash(nis, salt), wajibGanti: 'true' });
@@ -1014,7 +1014,7 @@ function rekapNilai(token, idKelas) {
 
 function tabelNilai_(r) {
   const kat = KATEGORI.filter(function (c) { return r.tugas.some(function (t) { return t.kategori === c; }); });
-  const head = ['No', 'NIS', 'Nama']
+  const head = ['No', 'NISN', 'Nama']
     .concat(r.tugas.map(function (t, i) { return 'T' + (i + 1) + ' ' + t.judul + ' (' + t.kategori + ')'; }))
     .concat(kat.map(function (c) { return 'Rata-rata ' + NAMA_KATEGORI[c]; }))
     .concat(['Nilai Akhir', 'Predikat', 'Keterangan', 'Deskripsi Capaian']);
@@ -1180,7 +1180,7 @@ function rekapPresensi(token, idKelas, bulan) {
 
 function tabelPresensi_(r) {
   const tgl = r.pertemuan.map(function (p) { return p.tanggal; });
-  const head = ['No', 'NIS', 'Nama'].concat(tgl.map(function (t) { return t.slice(8, 10) + '/' + t.slice(5, 7); }), ['H', 'I', 'S', 'A', '% Hadir']);
+  const head = ['No', 'NISN', 'Nama'].concat(tgl.map(function (t) { return t.slice(8, 10) + '/' + t.slice(5, 7); }), ['H', 'I', 'S', 'A', '% Hadir']);
   const rows = r.siswa.map(function (s, i) {
     return [i + 1, s.nis, s.nama].concat(tgl.map(function (t) { return s.detail[t] || 'H'; }), [s.H, s.I, s.S, s.A, s.persen == null ? '' : s.persen]);
   });
@@ -1575,7 +1575,7 @@ function hapusSikap(token, id) {
 }
 function tabelSikap(token, idKelas) {
   const r = dataSikap(token, idKelas);
-  return [['No', 'NIS', 'Nama', 'Catatan positif', 'Perlu perhatian', 'Aspek paling sering', 'Catatan terbaru']].concat(
+  return [['No', 'NISN', 'Nama', 'Catatan positif', 'Perlu perhatian', 'Aspek paling sering', 'Catatan terbaru']].concat(
     r.siswa.map(function (s, i) {
       const c = s.catatan[0];
       return [i + 1, s.nis, s.nama, s.positif, s.perlu, s.aspekUtama, c ? c.tanggal + ' · ' + (c.aspek ? c.aspek + ': ' : '') + c.catatan : ''];
@@ -2105,12 +2105,12 @@ pasangMata(document.getElementById('vLogin'));
 $('#lblSekolah').textContent = NAMA_SEKOLAH;
 if (DEMO){
   const h = $('#demoHint'); h.hidden = false;
-  h.innerHTML = '<b>Mode demo</b>: data contoh, tidak tersimpan.<br>Guru: <b>guru</b> / <b>guru123</b><br>Siswa: NIS <b>1001</b>–<b>1006</b>, sandi sama dengan NIS';
+  h.innerHTML = '<b>Mode demo</b>: data contoh, tidak tersimpan.<br>Guru: <b>guru</b> / <b>guru123</b><br>Siswa: NISN <b>1001</b>–<b>1006</b>, sandi sama dengan NISN';
 }
 $$('#segRole button').forEach(b => b.onclick = () => {
   S.role = b.dataset.role;
   $$('#segRole button').forEach(x => x.classList.toggle('on', x === b));
-  $('#lblUser').textContent = S.role === 'guru' ? 'Username' : 'NIS';
+  $('#lblUser').textContent = S.role === 'guru' ? 'Username' : 'NISN';
 });
 $('#inPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btnLogin').click(); });
 $('#btnLogin').onclick = () => jalan(async () => {
@@ -2154,7 +2154,7 @@ function masuk(u){
   $('#pita').onclick = () => act.pilihSemester();
   $('#brandSub').textContent = u.role === 'guru' ? 'Panel Guru' : 'Panel Siswa';
   $('#kakiSekolah').textContent = NAMA_SEKOLAH;
-  $('#kakiPeran').textContent = u.role === 'guru' ? 'Masuk sebagai guru' : 'Siswa ' + (u.kelas || '') + ' · NIS ' + (u.nis || '');
+  $('#kakiPeran').textContent = u.role === 'guru' ? 'Masuk sebagai guru' : 'Siswa ' + (u.kelas || '') + ' · NISN ' + (u.nis || '');
   const menu = u.role === 'guru'
     ? [['beranda','Dashboard'],['h','PEMBELAJARAN'],['jadwal','Jadwal Mengajar'],['umum','Pengumuman'],['tugas','Tugas & Kuis'],['materi','Bank Materi'],
        ['presensi','Presensi & Jurnal'],['h','PENILAIAN'],['nilai','Nilai'],['sikap','Catatan Sikap'],['kelas','Kelas & Siswa'],['h','AKUN'],['akun','Akun & Cadangan']]
@@ -2186,9 +2186,9 @@ function tampilWajibGanti(){
   setCrumb('Buat kata sandi baru');
   main.innerHTML = `<div class="card" style="max-width:480px;margin:0 auto">
     <h2>Buat kata sandi baru</h2>
-    <p class="muted small">Demi keamanan, ganti dulu kata sandi awal (NIS) dengan kata sandi milikmu sendiri. Minimal 6 karakter dan tidak boleh sama dengan NIS.</p>
+    <p class="muted small">Demi keamanan, ganti dulu kata sandi awal (NISN) dengan kata sandi milikmu sendiri. Minimal 6 karakter dan tidak boleh sama dengan NISN.</p>
     <div class="form">
-      <label>Kata sandi sekarang (NIS)<input type="password" id="wLama" autocomplete="current-password"></label>
+      <label>Kata sandi sekarang (NISN)<input type="password" id="wLama" autocomplete="current-password"></label>
       <label>Kata sandi baru<input type="password" id="wBaru" autocomplete="new-password"></label>
       <label>Ulangi kata sandi baru<input type="password" id="wBaru2" autocomplete="new-password"></label>
       <button class="btn" onclick="act.wajibGanti()">Simpan dan lanjutkan</button>
@@ -2447,7 +2447,7 @@ function renderPantau(filter, scroll){
       `<button class="${f === filter ? 'on' : ''}" onclick="renderPantau('${f}')">${f}</button>`).join('')}</div>
     ${list.map(s => `<div class="card item">
       <div class="item-head"><div class="grow"><b>${esc(s.nama)}</b>
-        <div class="muted small">NIS ${esc(s.nis)}${s.namaFile ? ' · dikirim ' + tgl(s.waktu) : ''}</div></div>
+        <div class="muted small">NISN ${esc(s.nis)}${s.namaFile ? ' · dikirim ' + tgl(s.waktu) : ''}</div></div>
         ${badge(s.status, d.tugas.tenggat)}</div>
       ${s.namaFile ? `<div class="file"><span>📎 ${esc(s.namaFile)}</span>
           ${DEMO ? '<span class="muted small">(demo)</span>' : `<button class="btn sec sm" onclick="act.bukaFile('${s.idKumpul}')">Buka</button>`}</div>`
@@ -2609,7 +2609,7 @@ async function gNilai(idK){
         <div class="row"><button class="btn sec sm" onclick="act.salinDeskripsi()">Salin semua untuk e-Rapor</button>
           <button class="btn sec sm" onclick="act.resetDeskripsi()">Kembalikan ke teks otomatis</button></div></div>
       ${r.siswa.map((s, i) => `<div class="card item">
-        <div class="item-head"><div><b>${i + 1}. ${esc(s.nama)}</b> <span class="muted small">· NIS ${esc(s.nis)}</span></div>
+        <div class="item-head"><div><b>${i + 1}. ${esc(s.nama)}</b> <span class="muted small">· NISN ${esc(s.nis)}</span></div>
           <div class="badges" style="margin:0">${s.akhir == null ? '<span class="badge mute">Belum ada nilai</span>' : `<span class="badge ${s.akhir < r.kkm ? 'bad' : 'ok'}">NA ${angka(s.akhir)} · ${esc(s.predikat)}</span>`}</div></div>
         <textarea class="desk" id="ds_${s.id}" rows="2" oninput="act.ubahDeskripsi('${s.id}', this.value)" placeholder="Belum ada nilai Tugas/UH untuk dibuat deskripsi.">${esc(load('desk_' + id + '_' + s.id) || s.deskripsi)}</textarea>
       </div>`).join('') || '<div class="card"><p class="muted">Belum ada siswa.</p></div>'}`;
@@ -2666,8 +2666,8 @@ async function gKelas(sel){
     </div>
     ${kelas ? `
     <div class="card"><h2>Tambah siswa ke ${esc(kelas.nama)}</h2>
-      <p class="muted small">Satu siswa per baris: <b>NIS</b> lalu <b>nama</b>, dipisah tab, titik koma, atau koma. Bisa salin langsung dua kolom dari Excel. Kata sandi awal siswa = NIS.</p>
-      <textarea id="sTeks" rows="5" placeholder="1001;Andi Pratama&#10;1002;Bunga Lestari"></textarea>
+      <p class="muted small">Satu siswa per baris: <b>NISN</b> lalu <b>nama</b>, dipisah tab, titik koma, atau koma. Bisa salin langsung dua kolom dari Excel. Kata sandi awal siswa = NISN.</p>
+      <textarea id="sTeks" rows="5" placeholder="0081234567;Andi Pratama&#10;0089876543;Bunga Lestari"></textarea>
       <div class="row" style="margin-top:10px"><button class="btn" onclick="act.tambahSiswa()">Tambah siswa</button></div>
     </div>
     <div class="card">
@@ -2677,7 +2677,7 @@ async function gKelas(sel){
       ${siswa.length ? `<ul class="slist">${siswa.map((s, i) => `<li>
         <span class="no">${i + 1}</span>
         <span data-av="${s.id}">${avatarHTML(s, 36)}</span>
-        <div class="grow"><b>${esc(s.nama)}</b><div class="muted small">NIS ${esc(s.nis)}</div></div>
+        <div class="grow"><b>${esc(s.nama)}</b><div class="muted small">NISN ${esc(s.nis)}</div></div>
         <button class="btn sec sm" onclick="act.reset('${s.id}', this)" data-nama="${esc(s.nama)}">Reset sandi</button>
         <button class="btn danger sm" onclick="act.hapusSiswa('${s.id}', this)" data-nama="${esc(s.nama)}">Hapus</button>
       </li>`).join('')}</ul>` : '<p class="muted">Belum ada siswa di kelas ini.</p>'}
@@ -2968,7 +2968,7 @@ function renderPantauKuis(scroll){
       }).join('')}</div>` : ''}
     ${d.siswa.map(s => `<div class="card item">
       <div class="item-head"><div class="grow"><b>${esc(s.nama)}</b>
-        <div class="muted small">NIS ${esc(s.nis)}${s.jawaban ? ' · dikirim ' + tgl(s.waktu) + ' · ' + esc(s.namaFile.replace('Kuis online · ', '')) : ''}</div></div>
+        <div class="muted small">NISN ${esc(s.nis)}${s.jawaban ? ' · dikirim ' + tgl(s.waktu) + ' · ' + esc(s.namaFile.replace('Kuis online · ', '')) : ''}</div></div>
         ${s.jawaban ? badge(s.status) : s.nilai !== '' ? '<span class="badge pri">Dinilai manual</span>' : badge('Belum', d.tugas.tenggat)}</div>
       ${s.jawaban ? `<div class="row"><button class="btn sec sm" onclick="act.lihatJawaban('${s.id}')">Lihat jawaban</button>
         <button class="btn danger sm" onclick="act.ulangKuis('${s.id}')">Izinkan kerjakan ulang</button></div>` : ''}
@@ -3405,7 +3405,7 @@ async function vAkun(){
       <label>Sandi baru (min. 6 karakter)<input type="password" id="pBaru" autocomplete="new-password"></label>
       <label>Ulangi sandi baru<input type="password" id="pBaru2" autocomplete="new-password"></label>
       <button class="btn" onclick="act.gantiSandi()">Simpan sandi</button></div></div>
-    ${S.user.role === 'siswa' ? `<div class="card"><div class="item-head"><div><b>${esc(S.user.nama)}</b><div class="muted small">Kelas ${esc(S.user.kelas || '')} · NIS ${esc(S.user.nis || '')}</div></div>
+    ${S.user.role === 'siswa' ? `<div class="card"><div class="item-head"><div><b>${esc(S.user.nama)}</b><div class="muted small">Kelas ${esc(S.user.kelas || '')} · NISN ${esc(S.user.nis || '')}</div></div>
       <button class="btn danger" onclick="keluar()">Keluar</button></div></div>` : ''}
     ${S.user.role === 'guru' ? `
     <div class="card"><h2>Komentar cepat</h2>
@@ -3679,7 +3679,7 @@ const act = {
   /* --- deskripsi rapor --- */
   ubahDeskripsi(id, v){ store('desk_' + S.nilaiKelas + '_' + id, v); },
   salinDeskripsi(){
-    const rows = [['No', 'NIS', 'Nama', 'Nilai Akhir', 'Predikat', 'Deskripsi Capaian']].concat(S.desk.siswa.map((s, i) =>
+    const rows = [['No', 'NISN', 'Nama', 'Nilai Akhir', 'Predikat', 'Deskripsi Capaian']].concat(S.desk.siswa.map((s, i) =>
       [i + 1, s.nis, s.nama, s.akhir == null ? '' : s.akhir, s.predikat, ($('#ds_' + s.id) || {}).value || '']));
     salin(keTSV(rows), 'Deskripsi tersalin, tempel di Excel atau e-Rapor');
   },
@@ -3967,8 +3967,8 @@ const act = {
     await call('hapusSiswa', S.user.token, id); toast('Siswa dihapus'); gKelas();
   }),
   reset: (id, el) => jalan(async () => {
-    if (!await tanya('Kembalikan sandi ' + el.dataset.nama + ' menjadi NIS-nya?')) return;
-    await call('resetSandi', S.user.token, id); toast('Sandi direset ke NIS');
+    if (!await tanya('Kembalikan sandi ' + el.dataset.nama + ' menjadi NISN-nya?')) return;
+    await call('resetSandi', S.user.token, id); toast('Sandi direset ke NISN');
   }),
 
   kirim: (idT, btn) => jalan(async () => {
