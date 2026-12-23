@@ -299,6 +299,25 @@ th.sep,td.sep{border-left:2px solid var(--line)}
 
 /* ===== tampilan siswa ===== */
 #navBawah{display:none}
+.profil-atas{position:relative;flex:0 1 auto}
+#btnProfil{display:flex;align-items:center;gap:12px;max-width:100%;min-height:48px;padding:4px;border:0;border-radius:26px;background:none;color:inherit;font:inherit;cursor:pointer}
+#btnProfil:hover,#btnProfil[aria-expanded=true]{background:rgba(255,255,255,.15)}
+#btnProfil:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#hNama:not(:empty){padding-left:10px}
+#hAva{display:grid;flex:none}
+#menuProfil{position:absolute;right:0;top:calc(100% + 10px);width:min(300px,calc(100vw - 32px));max-height:calc(100vh - 90px);overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px rgba(17,24,39,.22);padding:8px}
+.mp-kepala{display:flex;gap:12px;align-items:center;padding:10px 10px 12px}
+.top .mp-kepala .av.inisial,body.gelap .top .mp-kepala .av.inisial{background:var(--pri-soft);color:var(--pri)}
+.mp-kepala b{display:block;line-height:1.3;overflow-wrap:anywhere}
+.mp-angka{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 4px 8px}
+.mp-angka div{background:var(--mute-soft);border-radius:10px;padding:8px 4px;text-align:center;font-size:12px;color:var(--muted)}
+.mp-angka b{display:block;font-size:18px;line-height:1.2;color:var(--ink)}
+.mp-item{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:8px 10px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.mp-item:hover,.mp-item:focus-visible{background:var(--mute-soft);outline:0}
+.mp-item svg{flex:none;color:var(--muted)}
+.mp-item small{margin-left:auto;color:var(--muted);font-size:13px}
+.mp-item.keluar,.mp-item.keluar svg{color:var(--bad)}
+.mp-garis{height:1px;background:var(--line);margin:6px 4px}
 .coba{margin-top:20px;padding-top:16px;border-top:1px solid var(--line);text-align:center}
 .coba span{font-size:13px;color:var(--muted)}
 .coba div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
@@ -470,7 +489,8 @@ body.gelap .lencana.kunci{border-color:#3a4352}
       <b class="merek-hp">Kelas Bu Eka</b>
       <div class="grow"></div>
       <button id="lonceng" hidden aria-label="Notifikasi" onclick="bukaNotif()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="jmlNotif" hidden>0</span></button>
-      <span id="hNama"></span><span id="hAva"></span>
+      <div class="profil-atas"><button id="btnProfil" aria-haspopup="true" aria-expanded="false" aria-controls="menuProfil" aria-label="Menu profil" onclick="bukaMenuProfil()"><span id="hNama"></span><span id="hAva"></span></button>
+        <div id="menuProfil" hidden></div></div>
     </header>
     <div class="crumb" id="crumb"></div>
     <div class="bannerdemo" id="bannerDemo" hidden></div>
@@ -2229,6 +2249,7 @@ const IKON = {
   materi: '<path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v18h5a2 2 0 0 1 2 2z"/>',
   sikap: '<path d="M12 21s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 6C19 16.6 12 21 12 21z"/>',
   cadang: '<path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  tema: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
   rumah: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   papan: '<path d="M9 3h6v3H9zM7 4.5H6a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5.5a1 1 0 0 0-1-1h-1M8.5 11h7M8.5 15h7"/>'
 };
@@ -2298,7 +2319,7 @@ function keluar(diam){
   S.user = null; S.g = null; S.notif = null; S.lencana = null; store('tugas_sesi');
   cacheCfg_('akun', null);
   $('#vApp').hidden = true; $('#vLogin').hidden = false; main.innerHTML = '';
-  document.body.classList.remove('siswa');
+  document.body.classList.remove('siswa'); tutupMenuProfil();
 }
 function go(tab){
   $$('#nav button, #navBawah button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
@@ -3271,8 +3292,37 @@ function avatarHTML(p, ukuran){
 }
 function tampilAvatarAtas(){
   if (!S.user) return;
-  $('#hAva').outerHTML = `<span id="hAva">${avatarHTML(S.user, 40)}</span>`;
+  $('#hAva').innerHTML = avatarHTML(S.user, 40);
 }
+/* --- menu kecil di foto profil --- */
+function isiMenuProfil_(){
+  const u = S.user, guru = u.role === 'guru', g = S.g;
+  const gelap = document.body.classList.contains('gelap');
+  const item = (ik, teks, aksi, ket, kls) => `<button class="mp-item ${kls || ''}" onclick="tutupMenuProfil();${aksi}">${ikon(ik, 20)}<span>${teks}</span>${ket ? `<small>${ket}</small>` : ''}</button>`;
+  const mapel = guru && g ? [...new Set(g.kelas.map(k => k.mapel).filter(Boolean))].join(', ') : '';
+  const perlu = guru && g ? g.tugas.reduce((a, t) => a + (t.perluDinilai || 0), 0) : 0;
+  const ket = guru ? 'Guru' + (mapel ? ' ' + esc(mapel) : '') : `Kelas ${esc(u.kelas || '-')}<br>NISN ${esc(u.nis || '-')}`;
+  const terkunci = !guru && u.wajibGanti; // siswa harus ganti sandi dulu: hanya bisa keluar
+  return `<div class="mp-kepala">${avatarHTML(u, 52)}<div class="grow"><b>${esc(u.nama)}</b><div class="small muted">${ket}</div></div></div>
+    ${guru ? `<div class="mp-angka"><div><b>${g ? g.kelas.length : '…'}</b>Kelas</div><div><b>${g ? g.kelas.reduce((a, k) => a + k.jumlahSiswa, 0) : '…'}</b>Siswa</div><div><b>${g ? perlu : '…'}</b>Perlu dinilai</div></div>` : ''}
+    <div class="mp-garis"></div>
+    ${terkunci ? '' : (guru ? '' : item('nilai', 'Nilai &amp; kehadiran', "go('nilai')"))
+      + item('akun', u.demo ? 'Akun' : 'Foto profil &amp; kata sandi', "go('akun')")
+      + item('jadwal', 'Ganti semester', 'act.pilihSemester()', esc(namaSemester_(SEMESTER_AKTIF)))
+      + item('tema', gelap ? 'Mode terang' : 'Mode gelap', 'act.gantiTema()')
+      + '<div class="mp-garis"></div>'}
+    ${item('keluar', 'Logout', 'keluar()', '', 'keluar')}`;
+}
+function bukaMenuProfil(){
+  const m = $('#menuProfil');
+  if (!m.hidden) return tutupMenuProfil();
+  m.innerHTML = isiMenuProfil_(); m.hidden = false;
+  $('#btnProfil').setAttribute('aria-expanded', 'true');
+  if (S.user.role === 'guru' && !S.g) pastikanGuru().then(() => { if (!m.hidden && S.user) m.innerHTML = isiMenuProfil_(); }).catch(() => {});
+}
+function tutupMenuProfil(){ $('#menuProfil').hidden = true; $('#btnProfil').setAttribute('aria-expanded', 'false'); }
+document.addEventListener('click', e => { if (!$('#menuProfil').hidden && !e.target.closest('.profil-atas')) tutupMenuProfil(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#menuProfil').hidden) { tutupMenuProfil(); $('#btnProfil').focus(); } });
 function kartuProfil_(){
   const u = S.user, pilih = String(u.avatar || '');
   const opsi = [];
@@ -3972,6 +4022,10 @@ const act = {
   pembahasan: id => { const t = S.sdata.tugas.find(x => x.id === id); window.scrollTo(0, 0); renderPembahasan(t); },
 
   /* --- tampilan & profil --- */
+  gantiTema(){
+    const t = load('tampilan') || {}; t.tema = document.body.classList.contains('gelap') ? 'terang' : 'gelap';
+    store('tampilan', t); terapkanTampilan(); if (S.tab === 'akun') vAkun();
+  },
   setTampilan(k, v){ const t = load('tampilan') || {}; t[k] = v; store('tampilan', t); terapkanTampilan(); vAkun(); },
   simpanAvatar: (av, hapusFoto) => jalan(async () => {
     const r = await call('simpanProfil', S.user.token, av, '');
