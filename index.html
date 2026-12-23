@@ -316,9 +316,9 @@ body.gelap .bintang{color:#fbbf24} body.gelap .bintang span{color:#475569}
 .papan .saya{background:var(--pri-soft);border-radius:10px}
 .organ-wadah{position:relative;background:#fff;border-radius:16px;border:1px solid var(--line);max-width:min(100%,calc((100vh - 400px)*.914));min-width:260px;margin:0 auto}
 .organ-wadah svg{display:block;width:100%}
-.pin{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid #fff;background:#0f172a;color:#fff;font:inherit;font-size:14px;font-weight:800;padding:0;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)}
-.pin::after{content:"";position:absolute;inset:-8px}
-.pin.ok{background:#15803d}
+.pin-organ{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid #fff;background:#0f172a;color:#fff;font:inherit;font-size:14px;font-weight:800;padding:0;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.pin-organ::after{content:"";position:absolute;inset:-8px}
+.pin-organ.ok{background:#15803d}
 .organ-daftar{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px 8px;margin-top:10px;font-size:13px}
 .organ-daftar .ok{color:var(--ok);font-weight:600}
 .organ-nama{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
@@ -522,6 +522,7 @@ body.main-game #toast,body.siswa.main-game #toast{bottom:auto;top:76px}
 .notif .ik,.tng .ik,.pasang .ik{width:44px;height:44px;flex:none;border-radius:12px;display:grid;place-items:center}
 .titik-baru{width:10px;height:10px;border-radius:50%;background:#e11d48;flex:none}
 .pasang{border:1px solid #c7d2fe}
+.pasang .row{margin-top:12px}
 .lencana{display:inline-grid;place-items:center;border-radius:50%;color:#fff;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
 .lencana.kunci{background:var(--mute-soft);color:#9aa3b2;box-shadow:none;border:2px dashed #c3c9d4}
 .lencana-row{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
@@ -4401,7 +4402,7 @@ function renderOrgan(){
   const G = S.game, P = G.papan[G.i], sisa = G.nama.filter(n => !Object.values(G.isi).includes(n)), tuntas = !sisa.length;
   main.innerHTML = `<div class="g-tebak">${kepalaGame_('Pasang Organ', `Gambar ${G.i + 1} dari ${G.papan.length}: ${P.judul}`, '#0369a1', `<span class="g-skor">${G.skor}</span>`)}
     <div class="organ-wadah"><svg viewBox="0 0 320 350" aria-label="${P.judul}">${P.gbr}${P.titik.map(t => t[3] ? `<path d="M${t[1]} ${t[2]}L${t[3]} ${t[4]}" stroke="#0f172a" stroke-width="2"/><circle cx="${t[3]}" cy="${t[4]}" r="4" fill="#0f172a"/>` : '').join('')}</svg>
-      ${P.titik.map((t, i) => `<button class="pin ${G.isi[i] ? 'ok' : ''}" data-pin="${i}" ${G.isi[i] ? 'disabled' : ''} style="left:${t[1] / 3.2}%;top:${t[2] / 3.5}%" aria-label="Titik ${i + 1}${G.isi[i] ? ', ' + G.isi[i] : ''}" onclick="act.organPin(${i})">${i + 1}</button>`).join('')}</div>
+      ${P.titik.map((t, i) => `<button class="pin-organ ${G.isi[i] ? 'ok' : ''}" data-pin="${i}" ${G.isi[i] ? 'disabled' : ''} style="left:${t[1] / 3.2}%;top:${t[2] / 3.5}%" aria-label="Titik ${i + 1}${G.isi[i] ? ', ' + G.isi[i] : ''}" onclick="act.organPin(${i})">${i + 1}</button>`).join('')}</div>
     <div class="organ-daftar">${P.titik.map((t, i) => `<span class="${G.isi[i] ? 'ok' : ''}"><b>${i + 1}</b> ${G.isi[i] || '…'}</span>`).join('')}</div>
     ${tuntas ? `<button class="btn" style="width:100%;min-height:50px;margin-top:12px" onclick="act.organLanjut()">${G.i === G.papan.length - 1 ? 'Lihat hasil' : 'Gambar berikutnya'}</button>`
       : `<p class="small muted" style="text-align:center;margin:10px 0 8px">${G.pilih ? `Sekarang ketuk nomor letak <b>${G.pilih}</b>` : 'Seret nama ke nomor yang tepat, atau ketuk nama lalu ketuk nomornya'}</p>
@@ -4676,7 +4677,7 @@ Object.assign(aksiGame, {
       g.remove(); if (v.type !== 'pointerup' || !S.game || S.game.jenis !== 'organ') return;
       // pin terdekat dari titik lepas (toleransi agar mudah di layar kecil)
       let dekat = null, jarak = 34;
-      $$('.pin:not(.ok)').forEach(p => { const k = p.getBoundingClientRect(), d = Math.hypot(k.left + k.width / 2 - v.clientX, k.top + k.height / 2 - v.clientY); if (d < jarak) { jarak = d; dekat = p; } });
+      $$('.pin-organ:not(.ok)').forEach(p => { const k = p.getBoundingClientRect(), d = Math.hypot(k.left + k.width / 2 - v.clientX, k.top + k.height / 2 - v.clientY); if (d < jarak) { jarak = d; dekat = p; } });
       if (dekat) { S.game.pilih = n; act.organPin(+dekat.dataset.pin); }
     };
     window.addEventListener('pointermove', gerak); window.addEventListener('pointerup', lepas); window.addEventListener('pointercancel', lepas);
