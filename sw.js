@@ -1,6 +1,6 @@
 /* Service worker Kelas Bu Eka: aplikasi bisa dipasang, dibuka saat sinyal lemah,
    dan memeriksa tugas/nilai baru secara berkala (jika browser mengizinkan). */
-const VERSI = 'kbe-v1';
+const VERSI = 'kbe-v2';
 const INTI = ['./', './index.html', './logo-bu-eka.jpg', './ikon-bu-eka.png', './ikon-192.png', './manifest.webmanifest'];
 const CDN = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const CFG = 'kbe-cfg';
@@ -63,6 +63,7 @@ function hitung(d) {
   const kumpul = {}; (d.Kumpul || []).forEach(k => { kumpul[k.idTugas] = k; });
   const out = [], kini = Date.now();
   (d.Tugas || []).forEach(t => {
+    if (t.jenis === 'latihan') { out.push({ key: 'lb:' + t.id, judul: 'Latihan baru', isi: t.judul, tab: 'materi' }); return; }
     out.push({ key: 'tb:' + t.id, judul: 'Tugas baru', isi: t.judul, tab: 'tugas' });
     const k = kumpul[t.id], sisa = new Date(t.tenggat) - kini;
     if (t.jenis !== 'kelas' && !k && sisa > 0 && sisa < 864e5)

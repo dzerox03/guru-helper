@@ -887,7 +887,8 @@ function ubahTugas(token, idTugas, d) {
   });
 }
 
-function jenisTugas_(j) { return j === 'kelas' || j === 'kuis' ? j : 'unggah'; }
+function jenisTugas_(j) { return j === 'kelas' || j === 'kuis' || j === 'latihan' ? j : 'unggah'; }
+function dinilai_(t) { return t.jenis !== 'latihan'; }
 
 function salinTugas(token, idTugas, idKelasList) {
   const u = auth_(token, 'guru');
@@ -1000,7 +1001,7 @@ function hitungNilai_(kelas, tugas, kumpul, siswa) {
 }
 
 function dataNilai_(k) {
-  const tugas = ST.rows('Tugas').filter(function (t) { return t.idKelas === k.id; })
+  const tugas = ST.rows('Tugas').filter(function (t) { return t.idKelas === k.id && dinilai_(t); })
     .sort(function (a, b) { return a.tenggat.localeCompare(b.tenggat); });
   const ids = {};
   tugas.forEach(function (t) { ids[t.id] = true; });
@@ -1256,7 +1257,7 @@ function dasbor(token, hariIni) {
   const semuaTugas = ST.rows('Tugas'), kumpul = ST.rows('Kumpul'), pert = ST.rows('Pertemuan'), absen = ST.rows('Absen'), sikap = ST.rows('Sikap');
   const perluDinilai = [], tugasAktif = [], kelasRingkas = [], perhatian = [];
   kelasSaya_(u).forEach(function (k) {
-    const tugas = semuaTugas.filter(function (t) { return t.idKelas === k.id; }).sort(function (a, b) { return a.tenggat.localeCompare(b.tenggat); });
+    const tugas = semuaTugas.filter(function (t) { return t.idKelas === k.id && dinilai_(t); }).sort(function (a, b) { return a.tenggat.localeCompare(b.tenggat); });
     const idT = {};
     tugas.forEach(function (t) { idT[t.id] = true; });
     const kk = kumpul.filter(function (x) { return idT[x.idTugas]; });
@@ -1366,7 +1367,11 @@ function siswaData(token) {
   const k = ST.rows('Kelas').find(function (x) { return x.id === u.idKelas; }) || {};
   const st = setelan_(k);
   const kumpul = ST.rows('Kumpul').filter(function (x) { return x.idSiswa === u.id; });
-  const tugas = ST.rows('Tugas').filter(function (t) { return t.idKelas === u.idKelas; })
+  const latihan = ST.rowsMentah('Tugas').filter(function (t) { return t.idKelas === u.idKelas && t.jenis === 'latihan'; })
+    .sort(function (a, b) { return String(b.dibuat || b.tenggat).localeCompare(String(a.dibuat || a.tenggat)); })
+    .map(function (t) { return Object.assign(infoTugas_(t), { soal: soalTugas_(t.id, true) }); })
+    .filter(function (t) { return t.soal.length; });
+  const tugas = ST.rows('Tugas').filter(function (t) { return t.idKelas === u.idKelas && dinilai_(t); })
     .sort(function (a, b) { return b.tenggat.localeCompare(a.tenggat); })
     .map(function (t) {
       const x = kumpul.find(function (y) { return y.idTugas === t.id; });
@@ -1383,7 +1388,7 @@ function siswaData(token) {
   const c = { I: 0, S: 0, A: 0 };
   ab.forEach(function (a) { if (c[a.status] != null) c[a.status]++; });
   return {
-    kkm: st.kkm, mapel: st.mapel, tugas: tugas, jadwal: k.id ? daftarJadwal_([k]) : [],
+    kkm: st.kkm, mapel: st.mapel, tugas: tugas, latihan: latihan, jadwal: k.id ? daftarJadwal_([k]) : [],
     profil: { avatar: (me && me.avatar) || '', foto: (me && me.foto) || '' },
     pengumuman: k.id ? daftarPengumuman_([k]) : [],
     materi: daftarMateri_(ST.rowsMentah('Materi').filter(function (m) { return json_(m.kelas, []).indexOf(u.idKelas) >= 0; }), []),
@@ -1422,7 +1427,7 @@ function kumpulkan(token, idTugas, namaFile, mime, base64) {
 
 /* --- kuis pilihan ganda --- */
 function soalTugas_(idTugas, denganKunci) {
-  return ST.rows('Soal').filter(function (q) { return q.idTugas === idTugas; })
+  return ST.rowsMentah('Soal').filter(function (q) { return q.idTugas === idTugas; })
     .sort(function (a, b) { return +a.nomor - +b.nomor; })
     .map(function (q) {
       return { id: q.id, nomor: +q.nomor, pertanyaan: q.pertanyaan, pilihan: json_(q.pilihan, []),
@@ -1438,7 +1443,7 @@ function simpanSoal(token, idTugas, daftar) {
   const u = auth_(token, 'guru');
   return ST.lock(function () {
     const t = cekTugas_(u, idTugas);
-    if (t.jenis !== 'kuis') err_('Tugas ini bukan kuis.');
+    if (t.jenis !== 'kuis' && t.jenis !== 'latihan') err_('Tugas ini bukan kuis.');
     const lama = ST.rows('Soal').filter(function (q) { return q.idTugas === idTugas; });
     const baris = (daftar || []).map(function (q, i) {
       const pil = (q.pilihan || []).map(str_);
@@ -1801,6 +1806,15 @@ function isiDataDemo() {
   ST.append('Kumpul', [
     Object.assign(ku('kq2', 't8', 's1', 'Kuis online · 3/3 benar', -10 * D, '100'), { fileId: '', jawaban: JSON.stringify({ r1: 0, r2: 1, r3: 0 }) }),
     Object.assign(ku('kq3', 't8', 's2', 'Kuis online · 2/3 benar', -10 * D, '66.67'), { fileId: '', jawaban: JSON.stringify({ r1: 0, r2: 0, r3: 0 }) })
+  ]);
+  // latihan mandiri dari guru (tidak dinilai)
+  ST.append('Tugas', [{ id: 't9', idKelas: 'k1', judul: 'Latihan Persiapan PAS — Sel', deskripsi: 'Latihan sebelum PAS. Kerjakan sampai nilaimu 100!', tenggat: iso(now - 2 * H), dibuat: iso(now - 2 * H), jenis: 'latihan', kategori: 'Tugas' }]);
+  const so9 = (id, n, p, pil, k) => ({ id, idTugas: 't9', nomor: n, pertanyaan: p, pilihan: JSON.stringify(pil), kunci: k });
+  ST.append('Soal', [
+    so9('l1', 1, 'Organel yang berfungsi sebagai tempat sintesis protein adalah…', ['Ribosom', 'Lisosom', 'Vakuola', 'Sentriol'], 0),
+    so9('l2', 2, 'Sel tumbuhan memiliki dinding sel yang tersusun dari…', ['Kitin', 'Selulosa', 'Protein', 'Lemak'], 1),
+    so9('l3', 3, 'Organel yang mengandung klorofil adalah…', ['Mitokondria', 'Badan Golgi', 'Kloroplas', 'Nukleus'], 2),
+    so9('l4', 4, 'Pusat pengendali kegiatan sel adalah…', ['Nukleus', 'Ribosom', 'Membran sel', 'Sitoplasma'], 0)
   ]);
   // pengumuman, materi, catatan sikap
   ST.append('Pengumuman', [
@@ -2419,8 +2433,9 @@ async function gTugas(){
           <label>Cara pengerjaan<select id="tJenis" onchange="act.ubahJenis()">
             <option value="unggah">Siswa mengunggah file</option>
             <option value="kelas">Dikerjakan di kelas, nilai dicatat guru</option>
-            <option value="kuis">Kuis pilihan ganda online (dinilai otomatis)</option></select></label>
-          <label>Kategori nilai<select id="tKat">${UI_KAT.map(k => `<option value="${k[0]}">${k[1]}</option>`).join('')}</select></label>
+            <option value="kuis">Kuis pilihan ganda online (dinilai otomatis)</option>
+            <option value="latihan">Latihan mandiri (tidak dinilai, kunci langsung terlihat)</option></select></label>
+          <label id="lblKat">Kategori nilai<select id="tKat">${UI_KAT.map(k => `<option value="${k[0]}">${k[1]}</option>`).join('')}</select></label>
         </div>
         <label>Judul<input id="tJudul" placeholder="mis. Laporan Praktikum 1"></label>
         <label>Petunjuk (opsional)<textarea id="tDesk" rows="3" placeholder="Jelaskan apa yang harus dikerjakan"></textarea></label>
@@ -2428,7 +2443,8 @@ async function gTugas(){
           <label>Lampiran soal (opsional)<input id="tLamp" type="file"></label>
           <label>Tautan materi/video (opsional)<input id="tTautan" type="url" placeholder="https://…"></label>
         </div>
-        <label><span id="lblTenggat">Tenggat</span><input id="tTenggat" type="datetime-local"></label>
+        <label id="boxTenggat"><span id="lblTenggat">Tenggat</span><input id="tTenggat" type="datetime-local"></label>
+        <div class="catatan" id="infoLatihan" hidden>Latihan langsung muncul di menu <b>Materi → Latihan mandiri</b> semua siswa di kelas yang dipilih, bisa dikerjakan berulang kali, dan <b>tidak masuk nilai</b>. Setelah dibuat, tekan <b>Kelola soal</b> untuk mengisi soal.</div>
         <button class="btn" onclick="act.buatTugas(this)">Buat tugas</button>
       </div></details>` : `<p class="muted">Belum ada kelas. Tambahkan kelas dan siswa dulu di menu <b>Kelas &amp; Siswa</b>.</p>`}
     </div>
@@ -2437,6 +2453,17 @@ async function gTugas(){
     ${list.length ? list.map(t => {
       const k = d.kelas.find(x => x.id === t.idKelas);
       const dk = t.jenis === 'kelas', kz = t.jenis === 'kuis';
+      if (t.jenis === 'latihan') return `<div class="card item">
+        <b>${esc(t.judul)}</b>
+          <div class="muted small">${esc(k ? k.nama : '-')} · dibuat ${tgl(t.dibuat || t.tenggat)}</div>
+          <div class="badges"><span class="badge" style="background:#cffafe;color:#0e7490">Latihan mandiri · ${t.jumlahSoal} soal</span><span class="badge mute">Tidak dinilai</span>${!t.jumlahSoal ? '<span class="badge bad">Soal belum dibuat</span>' : ''}</div>
+        ${lampiranHTML(t)}
+        <div class="small muted" style="margin-top:8px">${t.jumlahSoal ? 'Sudah muncul di menu Materi siswa.' : 'Belum terlihat siswa sampai soal diisi.'}</div>
+        <div class="row"><button class="btn sm ${t.jumlahSoal ? 'sec' : ''}" onclick="act.kelolaSoal('${t.id}')">Kelola soal (${t.jumlahSoal})</button>
+          <button class="btn sec sm" onclick="act.editTugas('${t.id}')">Edit</button>
+          ${d.kelas.length > 1 ? `<button class="btn sec sm" onclick="act.salinTugas('${t.id}')">Salin ke kelas lain</button>` : ''}
+          <button class="btn danger sm" onclick="act.hapusTugas('${t.id}')">Hapus</button></div>
+      </div>`;
       const jml = dk ? t.jumlahNilai : t.jumlahKumpul;
       const pct = t.jumlahSiswa ? Math.min(100, Math.round(jml / t.jumlahSiswa * 100)) : 0;
       return `<div class="card item">
@@ -2858,6 +2885,10 @@ async function sBeranda(){
     <button class="card" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:block" onclick="bukaLencana()">
       <div class="item-head"><b>Lencana kamu</b><span class="small muted">${dapat.length}/${ls.length} · lihat semua ›</span></div>
       <div class="rak-lencana">${dapat.length ? dapat.map(l => ikonLencana_(l, 40)).join('') : '<span class="small muted">Belum ada. Kirim tugas pertamamu untuk lencana pertama!</span>'}</div></button>
+    ${(() => { const lat = load('latihan_' + S.user.id) || {}, baru = (d.latihan || []).filter(t => !lat[t.id]);
+      return baru.length ? `<div class="card"><div class="tng"><span class="ik" style="background:#cffafe;color:#0e7490">${ikon('tugas', 22)}</span>
+        <div class="grow"><b>${baru.length} latihan baru dari guru</b><div class="small muted">${esc(baru[0].judul)}${baru.length > 1 ? ' dan lainnya' : ''} · tidak dinilai</div></div>
+        <button class="btn sec sm" onclick="act.mulaiLatihan('${baru[0].id}')">Coba</button></div></div>` : ''; })()}
     <h3 class="sec-s">Tenggat terdekat</h3>
     ${dekat.length ? dekat.map((t, i) => `<div class="card ${i === 0 && new Date(t.tenggat) - Date.now() <= 2 * 864e5 ? 'mendesak' : ''}">
       <div class="tng ${i === 0 ? 'utama' : ''}">${ikT(t)}
@@ -3090,7 +3121,7 @@ function bacaSoalEditor(){
 function renderSoalEditor(scroll){
   const t = S.soalTugas, list = S.soalEdit;
   main.innerHTML = `
-    <button class="link" onclick="act.pantau('${t.id}')">← Kembali ke kuis</button>
+    <button class="link" onclick="${t.jenis === 'latihan' ? "go('tugas')" : `act.pantau('${t.id}')`}">← Kembali ${t.jenis === 'latihan' ? 'ke daftar tugas' : 'ke kuis'}</button>
     <div class="card"><h2>Soal: ${esc(t.judul)}</h2>
       <p class="muted small">${list.length} soal. Ketuk lingkaran di depan pilihan untuk menandai <b>jawaban benar</b>. Urutan soal diacak untuk setiap siswa.${S.mon && S.mon.siswa.some(s => s.jawaban) ? ' <b style="color:var(--warn)">Sudah ada siswa yang mengerjakan: nilai mereka akan dihitung ulang setelah soal disimpan.</b>' : ''}</p>
       <div class="row"><button class="btn sec sm" onclick="act.soalTambah()">+ Tambah soal</button><button class="btn sec sm" onclick="act.soalTempel()">Tempel dari teks / Word</button></div></div>
@@ -3293,6 +3324,7 @@ function itemNotif_(d){
     if (t.nilai !== '') out.push({ key: 'nl:' + t.id + ':' + t.nilai, jenis: 'nilai', judul: 'Nilai keluar: ' + angka(+t.nilai), isi: t.judul, tab: 'nilai', waktu: t.waktu || t.tenggat });
   });
   (d.pengumuman || []).forEach(p => out.push({ key: 'pg:' + p.id, jenis: 'umum', judul: 'Pengumuman', isi: p.judul, tab: 'beranda', waktu: p.dibuat }));
+  (d.latihan || []).forEach(t => out.push({ key: 'lb:' + t.id, jenis: 'baru', judul: 'Latihan baru', isi: t.judul, tab: 'materi', waktu: t.dibuat || t.tenggat }));
   return out;
 }
 async function cacheCfg_(k, v){
@@ -3410,17 +3442,19 @@ function bukaLencana(){
 }
 
 /* ================= Latihan mandiri ================= */
-const bisaLatihan_ = t => t.jenis === 'kuis' && t.soal.length && t.soal.every(q => q.kunci != null);
+const bisaLatihan_ = t => (t.jenis === 'kuis' || t.jenis === 'latihan') && t.soal.length && t.soal.every(q => q.kunci != null);
+const semuaLatihan_ = d => (d.latihan || []).concat(d.tugas.filter(bisaLatihan_));
 function kartuLatihan_(d){
-  const ls = d.tugas.filter(bisaLatihan_);
+  const ls = semuaLatihan_(d);
   const lat = load('latihan_' + S.user.id) || {};
   return `<div class="card"><h2>Latihan mandiri</h2>
-    <p class="small muted">Kerjakan ulang kuis yang sudah lewat tenggat sebanyak yang kamu mau. Langsung tahu benar atau salah, dan <b>tidak mengubah nilai</b>.</p>
+    <p class="small muted">Latihan dari guru dan kuis yang sudah lewat tenggat. Kerjakan sebanyak yang kamu mau, langsung tahu benar atau salah, dan <b>tidak mengubah nilai</b>.</p>
     ${ls.length ? ls.map(t => { const x = lat[t.id]; return `<div class="tng" style="padding:10px 0;border-top:1px solid var(--line)">
       <span class="ik" style="background:#ede9fe;color:#6d28d9">${ikon('tugas', 22)}</span>
-      <div class="grow"><b>${esc(t.judul)}</b><div class="small muted">${t.soal.length} soal${x ? ` · terbaik ${angka(x.terbaik)} · ${x.kali}× latihan` : ''}</div></div>
+      <div class="grow"><b>${esc(t.judul)}</b><div class="small muted">${t.jenis === 'latihan' ? (x ? '' : '<b style="color:#0e7490">Baru</b> · ') + 'Latihan dari guru' : 'Kuis lama'} · ${t.soal.length} soal${x ? ` · terbaik ${angka(x.terbaik)} · ${x.kali}× latihan` : ''}</div>
+        ${t.deskripsi && t.jenis === 'latihan' ? `<div class="small" style="margin-top:2px">${esc(t.deskripsi)}</div>` : ''}${t.jenis === 'latihan' ? lampiranHTML(t) : ''}</div>
       <button class="btn sec sm" onclick="act.mulaiLatihan('${t.id}')">Latihan</button></div>`; }).join('')
-      : '<p class="small muted" style="margin:0">Belum ada. Latihan muncul setelah tenggat kuis lewat dan kamu sudah mengerjakannya.</p>'}</div>`;
+      : '<p class="small muted" style="margin:0">Belum ada. Latihan muncul saat guru membagikan latihan, atau setelah tenggat kuis lewat dan kamu sudah mengerjakannya.</p>'}</div>`;
 }
 function renderLatihan(){
   const L = S.lat, q = L.soal[L.i], j = L.jawab[q.id], sudah = j != null, akhir = L.i === L.soal.length - 1;
@@ -3528,6 +3562,8 @@ const act = {
   ubahJenis(){
     const dk = $('#tJenis') && $('#tJenis').value === 'kelas';
     if (!$('#tTenggat')) return;
+    const lt = $('#tJenis').value === 'latihan';
+    $('#boxTenggat').hidden = lt; $('#lblKat').hidden = lt; $('#infoLatihan').hidden = !lt;
     $('#lblTenggat').textContent = dk ? 'Tanggal pelaksanaan' : 'Tenggat';
     const x = dk ? new Date() : new Date(Date.now() + 7 * 864e5);
     if (!dk) x.setHours(23, 59, 0, 0);
@@ -3537,7 +3573,7 @@ const act = {
     const ids = $$('#tKelas input:checked').map(i => i.value);
     const f = $('#tLamp').files[0];
     if (f && f.size > MAKS_MB * 1048576) throw new Error('Lampiran maksimal ' + MAKS_MB + ' MB.');
-    const v = $('#tTenggat').value;
+    const v = $('#tJenis').value === 'latihan' ? localDT(new Date()) : $('#tTenggat').value;
     btn.disabled = true;
     try {
       const n = await call('buatTugas', S.user.token, {
@@ -3545,7 +3581,7 @@ const act = {
         deskripsi: $('#tDesk').value, tautan: $('#tTautan').value.trim(), tenggat: v ? new Date(v).toISOString() : '',
         lampiran: f ? (DEMO ? { nama: f.name, mime: f.type, base64: await bacaFile(f) } : { nama: f.name, mime: f.type, file: f }) : null
       });
-      toast(n > 1 ? `Tugas dibuat di ${n} kelas` : 'Tugas dibuat');
+      toast(($('#tJenis').value === 'latihan' ? 'Latihan' : 'Tugas') + (n > 1 ? ` dibuat di ${n} kelas` : ' dibuat'));
       gTugas();
     } finally { btn.disabled = false; }
   }),
@@ -3559,9 +3595,10 @@ const act = {
       <label>Judul<input id="eJudul" value="${esc(t.judul)}"></label>
       <div class="dua-kol">
         <label>Cara pengerjaan<select id="eJenis">
-          <option value="unggah" ${t.jenis !== 'kelas' ? 'selected' : ''}>Siswa mengunggah file</option>
+          <option value="unggah" ${t.jenis === 'unggah' ? 'selected' : ''}>Siswa mengunggah file</option>
           <option value="kelas" ${t.jenis === 'kelas' ? 'selected' : ''}>Dikerjakan di kelas</option>
-          <option value="kuis" ${t.jenis === 'kuis' ? 'selected' : ''}>Kuis pilihan ganda online</option></select></label>
+          <option value="kuis" ${t.jenis === 'kuis' ? 'selected' : ''}>Kuis pilihan ganda online</option>
+          <option value="latihan" ${t.jenis === 'latihan' ? 'selected' : ''}>Latihan mandiri (tidak dinilai)</option></select></label>
         <label>Kategori nilai<select id="eKat">${UI_KAT.map(c => `<option value="${c[0]}" ${t.kategori === c[0] ? 'selected' : ''}>${c[1]}</option>`).join('')}</select></label>
       </div>
       <label>Petunjuk<textarea id="eDesk" rows="3">${esc(t.deskripsi)}</textarea></label>
@@ -3847,7 +3884,8 @@ const act = {
     const list = S.soalEdit.filter(q => q.pertanyaan.trim() || q.pilihan.some(p => p.trim()));
     const n = await call('simpanSoal', S.user.token, S.soalTugas.id, list.map(q => ({ id: q.id, pertanyaan: q.pertanyaan, pilihan: q.pilihan, kunci: q.kunci })));
     toast(n + ' soal tersimpan');
-    S.g = null; act.pantau(S.soalTugas.id);
+    S.g = null;
+    if (S.soalTugas.jenis === 'latihan') go('tugas'); else act.pantau(S.soalTugas.id);
   }),
   lihatJawaban: id => {
     const s = S.mon.siswa.find(x => x.id === id);
@@ -3937,7 +3975,7 @@ const act = {
   klikNotif(k){ const i = (S.notif || [])[k]; $('#dlg').hidden = true; if (i) { if (i.tab === 'tugas' && i.key.slice(0, 2) === 'tb') S.tabTugas = 'belum'; if (i.tab === 'tugas' || i.tab === 'beranda') S.fokusTugas = i.key.split(':')[1]; go(i.tab); } },
   /* --- latihan mandiri --- */
   mulaiLatihan(id){
-    const t = S.sdata.tugas.find(x => x.id === id);
+    const t = semuaLatihan_(S.sdata).find(x => x.id === id);
     const soal = t.soal.slice().sort(() => Math.random() - .5);
     S.lat = { t: t, soal: soal, i: 0, jawab: {} };
     setCrumb('Materi / Latihan'); window.scrollTo(0, 0); renderLatihan();
