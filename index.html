@@ -299,6 +299,62 @@ th.sep,td.sep{border-left:2px solid var(--line)}
 
 /* ===== tampilan siswa ===== */
 #navBawah{display:none}
+/* game */
+.grid-game{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.kartu-game{padding:0;overflow:hidden;display:flex;flex-direction:column;margin:0}
+.kartu-game .g-gambar{height:120px;display:grid;place-items:center}
+.kartu-game .g-isi{padding:16px;display:flex;flex-direction:column;flex:1}
+.kartu-game .g-isi p{flex:1}
+.kartu-game h2{margin:0 0 4px}
+body.main-game .crumb,body.main-game .kaki,body.main-game #bannerDemo{display:none}
+body.main-game main{padding-top:10px}
+body.main-game #toast,body.siswa.main-game #toast{bottom:auto;top:76px}
+.g-tts,.g-tebak,.g-lari{max-width:560px;margin:0 auto}
+.g-kepala{display:flex;align-items:center;gap:12px;color:#fff;border-radius:16px;padding:8px 10px;margin-bottom:10px}
+.g-kepala button{width:44px;height:44px;flex:none;border:0;border-radius:12px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.g-kepala button.lebar{width:auto;padding:0 14px;font-size:14px}
+.g-skor{font-size:22px;font-weight:800;padding:0 10px}
+.ketik{display:flex;flex-direction:column;gap:6px;touch-action:manipulation}
+.ketik>div{display:flex;justify-content:center;gap:4px}
+.ketik button{flex:1 1 0;max-width:50px;height:46px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:17px;font-weight:700;padding:0;cursor:pointer}
+.ketik button.hps{flex:1.5 1 0;max-width:74px}
+.ketik button.ok{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.ketik button.no{opacity:.3}
+.tts-papan{display:grid;grid-template-columns:repeat(var(--k),minmax(0,1fr));gap:2px;max-width:calc(var(--k)*var(--s));margin:0 auto}
+.tts-papan>*{aspect-ratio:1}
+.tts-papan button{position:relative;border:1px solid #94a3b8;border-radius:4px;background:var(--card);color:var(--ink);font:inherit;font-size:calc(var(--s)*.55);font-weight:800;padding:0;cursor:pointer;touch-action:manipulation}
+.tts-papan sup{position:absolute;top:1px;left:3px;font-size:9px;line-height:1.1;font-weight:700;color:var(--muted)}
+.tts-papan .kata{background:#ccfbf1;color:#134e4a}
+.tts-papan .kata sup{color:#0f766e}
+.tts-papan .kini{background:#facc15;color:#422006;border-color:#a16207}
+.tts-papan .ok{color:#15803d}
+.tts-papan .no{background:#fee2e2;color:#b91c1c}
+.tts-bingkai{overflow:auto;overscroll-behavior:contain}
+.tts-alat{padding:10px 0 8px}
+.tts-pet{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;font-size:14px;min-height:62px}
+.tts-pet div{flex:1}
+.tts-pet button{width:40px;height:44px;flex:none;border:0;border-radius:8px;background:var(--mute-soft);color:var(--ink);font-size:22px;cursor:pointer}
+.tts-baris{display:flex;gap:10px;width:100%;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:14px;text-align:left;padding:10px 6px;cursor:pointer}
+.tts-baris>b:first-child{min-width:20px}
+.tts-baris>span{flex:1}
+.tts-baris.on{background:var(--pri-soft);border-radius:8px}
+.bunga{width:130px;height:138px}
+.tebak-kata{display:flex;justify-content:center;gap:4px}
+.tebak-kata span{flex:1 1 0;max-width:36px;height:42px;display:grid;place-items:center;border-bottom:3px solid var(--ink);font-size:clamp(16px,5.4vw,24px);font-weight:800}
+.tebak-kata .buka{color:var(--bad)}
+.lr-soal{min-height:92px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;display:grid;align-content:center;margin-bottom:8px}
+.lr-soal p{margin:0;font-size:14px}
+.lr-soal div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.lr-soal span{color:#fff;border-radius:8px;padding:8px 2px;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.lr-soal span.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.lr-wadah{position:relative;border-radius:16px;overflow:hidden}
+.lr-wadah canvas{display:block;width:100%;touch-action:none}
+.lr-tutup{position:absolute;inset:0;background:rgba(30,5,15,.72);color:#fff;display:grid;place-items:center;text-align:center;padding:18px}
+.lr-tutup b{color:#fff} .lr-tutup>div>b{font-size:22px}
+.lr-tutup p{font-size:14px;max-width:340px;margin:8px auto 14px}
+.lr-tutup .btn{min-width:160px;min-height:48px;background:#fff;color:#9f1239}
+.lr-tombol{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin-top:8px}
+.lr-tombol button{height:56px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;touch-action:manipulation}
 .profil-atas{position:relative;flex:0 1 auto}
 #btnProfil{display:flex;align-items:center;gap:12px;max-width:100%;min-height:48px;padding:4px;border:0;border-radius:26px;background:none;color:inherit;font:inherit;cursor:pointer}
 #btnProfil:hover,#btnProfil[aria-expanded=true]{background:rgba(255,255,255,.15)}
@@ -370,7 +426,7 @@ th.sep,td.sep{border-left:2px solid var(--line)}
 .selesai .centang{width:88px;height:88px;border-radius:50%;background:#dcfce7;color:#047857;display:grid;place-items:center;margin:4px auto 12px}
 .selesai .angka-besar{font-size:64px;font-weight:800;color:var(--pri);line-height:1;margin:16px 0 4px}
 @media (max-width:899px){
-  body.siswa #navBawah{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--line);padding:4px 2px calc(8px + env(safe-area-inset-bottom))}
+  body.siswa #navBawah{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-top:1px solid var(--line);padding:4px 2px calc(8px + env(safe-area-inset-bottom))}
   #navBawah button{border:0;background:none;font:inherit;font-size:11px;font-weight:500;color:#6b7280;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;min-height:52px;cursor:pointer}
   #navBawah button.on{color:var(--pri);font-weight:700}
   body.siswa #btnMenu{display:none}
@@ -380,6 +436,8 @@ th.sep,td.sep{border-left:2px solid var(--line)}
   body.siswa main{padding-bottom:96px}
   body.siswa .kaki{padding-bottom:84px}
   body.siswa .savebar{bottom:72px}
+  body.siswa.main-game #navBawah{display:none}
+  body.siswa.main-game main{padding-bottom:16px}
 }
 
 
@@ -2249,6 +2307,7 @@ const IKON = {
   materi: '<path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v18h5a2 2 0 0 1 2 2z"/>',
   sikap: '<path d="M12 21s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 6C19 16.6 12 21 12 21z"/>',
   cadang: '<path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  game: '<path d="M7 7h10a5 5 0 0 1 5 5.4l-.4 3.4a2.7 2.7 0 0 1-4.8 1.3L15 15H9l-1.8 2.1a2.7 2.7 0 0 1-4.8-1.3L2 12.4A5 5 0 0 1 7 7z"/><path d="M8 9.5v3M6.5 11h3M15.5 10h.01M17.5 12h.01"/>',
   tema: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
   rumah: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   papan: '<path d="M9 3h6v3H9zM7 4.5H6a1 1 0 0 0-1 1V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5.5a1 1 0 0 0-1-1h-1M8.5 11h7M8.5 15h7"/>'
@@ -2274,7 +2333,7 @@ function masuk(u){
   const menu = u.role === 'guru'
     ? [['beranda','Dashboard'],['h','PEMBELAJARAN'],['jadwal','Jadwal Mengajar'],['umum','Pengumuman'],['tugas','Tugas & Kuis'],['materi','Bank Materi'],
        ['presensi','Presensi & Jurnal'],['h','PENILAIAN'],['nilai','Nilai'],['sikap','Catatan Sikap'],['kelas','Kelas & Siswa'],['h','AKUN'],['akun','Akun & Cadangan']]
-    : [['beranda','Beranda'],['tugas','Tugas Saya'],['materi','Materi'],['nilai','Nilai & Kehadiran'],['h','AKUN'],['akun','Akun']];
+    : [['beranda','Beranda'],['tugas','Tugas Saya'],['materi','Materi'],['game','Game Biologi'],['nilai','Nilai & Kehadiran'],['h','AKUN'],['akun','Akun']];
   S.label = {};
   menu.forEach(m => { if (m[0] !== 'h') S.label[m[0]] = m[1]; });
   $('#nav').innerHTML = menu.map(m => m[0] === 'h' ? `<div class="nav-h">${m[1]}</div>`
@@ -2283,7 +2342,7 @@ function masuk(u){
   $$('#nav button[data-tab]').forEach(b => b.onclick = () => { tutupMenu(); go(b.dataset.tab); });
   $('#btnKeluar').onclick = () => { tutupMenu(); keluar(); };
   document.body.classList.toggle('siswa', u.role === 'siswa');
-  $('#navBawah').innerHTML = u.role === 'siswa' ? [['beranda','Beranda','rumah'],['tugas','Tugas','tugas'],['materi','Materi','materi'],['nilai','Nilai','nilai'],['akun','Akun','akun']]
+  $('#navBawah').innerHTML = u.role === 'siswa' ? [['beranda','Beranda','rumah'],['tugas','Tugas','tugas'],['materi','Materi','materi'],['game','Game','game'],['nilai','Nilai','nilai'],['akun','Akun','akun']]
     .map(m => `<button data-tab="${m[0]}">${ikon(m[2], 24)}<span>${m[1]}</span></button>`).join('') : '';
   $$('#navBawah button').forEach(b => b.onclick = () => go(b.dataset.tab));
   if (u.role === 'siswa' && u.wajibGanti) return tampilWajibGanti();
@@ -2327,9 +2386,9 @@ function go(tab){
   window.scrollTo(0, 0);
   const r = S.user.role === 'guru'
     ? {beranda: gBeranda, jadwal: gJadwal, umum: gUmum, tugas: gTugas, materi: gMateri, presensi: gPresensi, nilai: gNilai, sikap: gSikap, kelas: gKelas, akun: vAkun}
-    : {beranda: sBeranda, tugas: sTugas, materi: sMateri, nilai: sNilai, akun: vAkun};
+    : {beranda: sBeranda, tugas: sTugas, materi: sMateri, game: sGame, nilai: sNilai, akun: vAkun};
   if (S.user.role === 'siswa' && S.user.wajibGanti) return tampilWajibGanti();
-  S.tab = tab;
+  S.tab = tab; S.game = null; document.body.classList.remove('main-game');
   main.innerHTML = '<p class="muted">Memuat…</p>';
   jalan(() => r[tab]());
 }
@@ -3473,6 +3532,7 @@ function lencana_(d){
   const h = d.kehadiran, r = ringkasSiswa_(d);
   const lat = load('latihan_' + S.user.id) || {}, nLat = Object.values(lat).reduce((a, x) => a + (x.kali || 0), 0);
   const nKartu = (load('kartu_' + S.user.id) || {}).selesai || 0;
+  const gm = load('game_' + S.user.id) || {};
   const L = (id, nama, cara, ikonK, warna, ok, prog) => ({ id, nama, cara, ikon: ikonK, warna, ok: !!ok, prog: prog || '' });
   return [
     L('pertama', 'Langkah Pertama', 'Kirim tugas pertamamu.', 'rumah', '#0f766e', kirim.length >= 1, `${Math.min(kirim.length, 1)}/1`),
@@ -3484,6 +3544,7 @@ function lencana_(d){
     L('kkm', 'Di Atas KKM', `Semua nilai di atas KKM ${kkm} (minimal 3 nilai).`, 'sikap', '#b91c1c', nil.length >= 3 && nil.every(n => n >= kkm), `${nil.filter(n => n >= kkm).length}/${nil.length}`),
     L('bangkit', 'Pantang Menyerah', 'Lulus remedial.', 'cadang', '#4338ca', list.some(t => t.remedial !== '' && +t.remedial >= kkm)),
     L('latihan', 'Pejuang Latihan', 'Kerjakan latihan mandiri 5 kali.', 'beranda', '#0e7490', nLat >= 5, `${Math.min(nLat, 5)}/5`),
+    L('game', 'Penjelajah Game', 'Mainkan ketiga game biologi sampai selesai.', 'game', '#0f766e', ['tts', 'lari', 'tebak'].every(g => gm[g]), `${['tts', 'lari', 'tebak'].filter(g => gm[g]).length}/3`),
     L('kartu', 'Pembaca Kartu', 'Selesaikan 3 sesi kartu belajar.', 'materi', '#a16207', nKartu >= 3, `${Math.min(nKartu, 3)}/3`)
   ];
 }
@@ -3621,8 +3682,539 @@ async function vAkun(){
   pasangMata(main);
 }
 
+/* =====================================================================
+   GAME BIOLOGI (siswa) — Teka-teki silang, Lari Sel, Tebak Kata.
+   Materi tingkat SMP. Tidak dinilai; skor terbaik tersimpan di perangkat.
+   ===================================================================== */
+const TOPIK_GAME = [['semua', 'Semua topik'], ['sel', 'Sel & jaringan'], ['ragam', 'Keanekaragaman hayati'], ['tubuh', 'Tubuh manusia'],
+  ['tumbuhan', 'Tumbuhan'], ['eko', 'Ekosistem'], ['waris', 'Reproduksi & pewarisan sifat']];
+const BANK_KATA = {
+  sel: [
+    ['NUKLEUS', 'Inti sel, pusat pengendali kegiatan sel'], ['RIBOSOM', 'Organel tempat pembuatan protein'],
+    ['MITOKONDRIA', 'Organel penghasil energi melalui respirasi sel'], ['KLOROPLAS', 'Organel tempat fotosintesis pada sel tumbuhan'],
+    ['VAKUOLA', 'Rongga sel yang berukuran besar pada sel tumbuhan, menyimpan air dan cadangan makanan'], ['SITOPLASMA', 'Cairan sel tempat organel berada'],
+    ['MEMBRAN', 'Lapisan tipis pembungkus sel yang mengatur keluar masuknya zat'], ['SELULOSA', 'Zat penyusun utama dinding sel tumbuhan'],
+    ['JARINGAN', 'Kumpulan sel yang bentuk dan fungsinya sama'], ['ORGAN', 'Kumpulan beberapa jaringan yang bekerja sama, contohnya jantung'],
+    ['MIKROSKOP', 'Alat untuk melihat benda yang sangat kecil seperti sel'], ['LISOSOM', 'Organel pencerna zat dan organel yang rusak'],
+    ['EPITEL', 'Jaringan yang melapisi permukaan tubuh dan organ']],
+  ragam: [
+    ['AMFIBI', 'Kelompok hewan bertulang belakang yang hidup di air dan darat, contohnya katak'], ['MAMALIA', 'Kelompok hewan yang menyusui anaknya'],
+    ['REPTIL', 'Kelompok hewan melata bersisik, contohnya ular dan kadal'], ['AVES', 'Nama ilmiah untuk kelompok burung'],
+    ['PISCES', 'Nama ilmiah untuk kelompok ikan'], ['INSEKTA', 'Kelompok hewan berkaki enam, contohnya belalang'],
+    ['FUNGI', 'Nama ilmiah untuk kelompok jamur'], ['BAKTERI', 'Makhluk hidup bersel satu yang tidak memiliki membran inti'],
+    ['VIRUS', 'Penyebab influenza, hanya bisa berkembang biak di dalam sel hidup'], ['ALGA', 'Nama lain ganggang'],
+    ['SPESIES', 'Tingkat klasifikasi paling rendah, di bawah genus'], ['GENUS', 'Kata pertama pada nama ilmiah menunjukkan tingkat ini'],
+    ['LUMUT', 'Tumbuhan kecil di tempat lembap yang tidak memiliki akar sejati'], ['VERTEBRATA', 'Hewan yang memiliki tulang belakang'],
+    ['LINNAEUS', 'Ilmuwan yang memperkenalkan tata nama dua kata (binomial)']],
+  tubuh: [
+    ['LAMBUNG', 'Organ yang mencerna makanan dengan bantuan asam klorida'], ['USUS', 'Saluran tempat sari makanan diserap'],
+    ['HATI', 'Kelenjar terbesar dalam tubuh, penghasil empedu dan penawar racun'], ['JANTUNG', 'Organ yang memompa darah ke seluruh tubuh'],
+    ['ARTERI', 'Pembuluh yang membawa darah keluar dari jantung'], ['VENA', 'Pembuluh yang membawa darah kembali ke jantung'],
+    ['KAPILER', 'Pembuluh darah paling halus'], ['ALVEOLUS', 'Gelembung kecil di paru-paru tempat pertukaran gas'],
+    ['TRAKEA', 'Nama lain batang tenggorokan'], ['DIAFRAGMA', 'Sekat antara rongga dada dan rongga perut yang membantu pernapasan'],
+    ['GINJAL', 'Organ penyaring darah yang menghasilkan urine'], ['KULIT', 'Organ terluar tubuh yang mengeluarkan keringat'],
+    ['ENZIM', 'Zat yang mempercepat proses pencernaan makanan'], ['AMILASE', 'Enzim di mulut yang mengubah pati menjadi gula'],
+    ['PEPSIN', 'Enzim di lambung yang mencerna protein'], ['HEMOGLOBIN', 'Zat pengikat oksigen yang membuat darah berwarna merah'],
+    ['LEUKOSIT', 'Sel darah putih'], ['ERITROSIT', 'Sel darah merah'], ['TROMBOSIT', 'Keping darah yang membantu pembekuan darah'],
+    ['SENDI', 'Tempat bertemunya dua tulang'], ['OTOT', 'Alat gerak aktif'], ['TULANG', 'Alat gerak pasif'],
+    ['TENDON', 'Jaringan yang melekatkan otot pada tulang'], ['RETINA', 'Bagian mata tempat bayangan benda jatuh'],
+    ['LIDAH', 'Alat indra pengecap'], ['NEURON', 'Nama lain sel saraf']],
+  tumbuhan: [
+    ['AKAR', 'Bagian tumbuhan yang menyerap air dan mineral dari tanah'], ['BATANG', 'Bagian tumbuhan yang menopang daun dan bunga'],
+    ['DAUN', 'Bagian tumbuhan tempat utama fotosintesis'], ['BIJI', 'Calon tumbuhan baru yang tersimpan di dalam buah'],
+    ['STOMATA', 'Mulut daun, tempat keluar masuknya gas'], ['KLOROFIL', 'Zat hijau daun'],
+    ['XILEM', 'Jaringan pengangkut air dan mineral dari akar ke daun'], ['FLOEM', 'Jaringan pengangkut hasil fotosintesis'],
+    ['FOTOSINTESIS', 'Proses tumbuhan membuat makanan dengan bantuan cahaya'], ['TRANSPIRASI', 'Penguapan air melalui daun'],
+    ['KAMBIUM', 'Jaringan yang membuat batang dikotil bertambah besar'], ['PUTIK', 'Alat kelamin betina pada bunga'],
+    ['GLUKOSA', 'Gula sederhana hasil fotosintesis'], ['OKSIGEN', 'Gas yang dilepaskan tumbuhan saat fotosintesis'],
+    ['MAHKOTA', 'Bagian bunga yang berwarna menarik untuk memikat serangga'], ['KELOPAK', 'Bagian bunga yang melindungi kuncup'],
+    ['MONOKOTIL', 'Kelompok tumbuhan berkeping biji satu, contohnya jagung']],
+  eko: [
+    ['PRODUSEN', 'Makhluk hidup yang membuat makanannya sendiri'], ['KONSUMEN', 'Makhluk hidup yang memakan makhluk hidup lain'],
+    ['HERBIVORA', 'Hewan pemakan tumbuhan'], ['KARNIVORA', 'Hewan pemakan daging'], ['OMNIVORA', 'Hewan pemakan tumbuhan dan daging'],
+    ['DEKOMPOSER', 'Nama lain pengurai'], ['POPULASI', 'Kumpulan individu sejenis di suatu tempat'],
+    ['KOMUNITAS', 'Kumpulan berbagai populasi di suatu tempat'], ['HABITAT', 'Tempat hidup makhluk hidup'],
+    ['ABIOTIK', 'Komponen tak hidup dalam ekosistem, misalnya air dan cahaya'], ['BIOTIK', 'Komponen hidup dalam ekosistem'],
+    ['PREDATOR', 'Hewan pemangsa'], ['MANGSA', 'Hewan yang diburu dan dimakan oleh predator'],
+    ['MUTUALISME', 'Simbiosis yang menguntungkan kedua pihak'], ['PARASIT', 'Makhluk hidup yang merugikan inangnya'],
+    ['ADAPTASI', 'Penyesuaian diri makhluk hidup terhadap lingkungannya'], ['INDIVIDU', 'Satu makhluk hidup tunggal'],
+    ['BIOSFER', 'Kesatuan seluruh ekosistem di bumi']],
+  waris: [
+    ['GEN', 'Pembawa sifat keturunan'], ['KROMOSOM', 'Benang di dalam inti sel yang membawa gen'],
+    ['MENDEL', 'Bapak genetika yang meneliti kacang ercis'], ['DOMINAN', 'Sifat yang menutupi sifat lain'],
+    ['RESESIF', 'Sifat yang tertutupi oleh sifat lain'], ['FENOTIPE', 'Sifat yang tampak dari luar'],
+    ['GENOTIPE', 'Susunan gen yang tidak tampak dari luar'], ['ZIGOT', 'Hasil peleburan sel sperma dan sel telur'],
+    ['EMBRIO', 'Hasil perkembangan zigot, calon individu baru'], ['MITOSIS', 'Pembelahan sel yang menghasilkan dua sel anak identik'],
+    ['MEIOSIS', 'Pembelahan sel yang menghasilkan sel kelamin'], ['OVIPAR', 'Hewan yang berkembang biak dengan bertelur'],
+    ['VIVIPAR', 'Hewan yang berkembang biak dengan melahirkan'], ['OVUM', 'Nama ilmiah sel telur'],
+    ['PLASENTA', 'Penyalur makanan dan oksigen dari ibu ke janin'], ['TUNAS', 'Cara perkembangbiakan pisang dan hydra'],
+    ['SPORA', 'Alat perkembangbiakan jamur dan paku'], ['STEK', 'Memperbanyak tanaman dengan memotong batangnya, contohnya singkong']]
+};
+/* [pertanyaan, benar, salah, salah] — jawaban pendek agar terbaca sambil bermain */
+const SOAL_LARI = {
+  sel: [['Organel penghasil energi sel?', 'Mitokondria', 'Ribosom', 'Vakuola'], ['Pusat pengendali kegiatan sel?', 'Nukleus', 'Lisosom', 'Membran'],
+    ['Hanya ada di sel tumbuhan?', 'Dinding sel', 'Ribosom', 'Nukleus'], ['Tempat pembuatan protein?', 'Ribosom', 'Vakuola', 'Kloroplas'],
+    ['Kumpulan sel sejenis disebut?', 'Jaringan', 'Organ', 'Organisme'], ['Alat untuk melihat sel?', 'Mikroskop', 'Teleskop', 'Termometer']],
+  ragam: [['Katak termasuk kelompok?', 'Amfibi', 'Reptil', 'Mamalia'], ['Lumba-lumba termasuk?', 'Mamalia', 'Ikan', 'Amfibi'],
+    ['Jamur termasuk kingdom?', 'Fungi', 'Plantae', 'Animalia'], ['Hewan tanpa tulang belakang?', 'Cacing', 'Ular', 'Ayam'],
+    ['Jumlah kaki serangga?', '6', '8', '10'], ['Ular termasuk kelompok?', 'Reptil', 'Amfibi', 'Insekta']],
+  tubuh: [['Organ pemompa darah?', 'Jantung', 'Ginjal', 'Hati'], ['Tempat pertukaran gas di paru-paru?', 'Alveolus', 'Trakea', 'Laring'],
+    ['Organ penyaring darah?', 'Ginjal', 'Lambung', 'Usus'], ['Sel darah pembawa oksigen?', 'Eritrosit', 'Leukosit', 'Trombosit'],
+    ['Sel darah pelawan kuman?', 'Leukosit', 'Eritrosit', 'Trombosit'], ['Enzim di air liur?', 'Amilase', 'Pepsin', 'Lipase'],
+    ['Pembuluh yang membawa darah dari jantung?', 'Arteri', 'Vena', 'Kapiler'], ['Sari makanan diserap di?', 'Usus halus', 'Lambung', 'Mulut'],
+    ['Alat gerak aktif?', 'Otot', 'Tulang', 'Sendi'], ['Penyakit karena kekurangan zat besi?', 'Anemia', 'Asma', 'Maag'],
+    ['Sendi pada bahu termasuk sendi?', 'Peluru', 'Engsel', 'Putar'], ['Gas sisa pernapasan?', 'CO₂', 'O₂', 'N₂']],
+  tumbuhan: [['Zat hijau daun?', 'Klorofil', 'Hemoglobin', 'Selulosa'], ['Gas yang dihasilkan fotosintesis?', 'Oksigen', 'Nitrogen', 'CO₂'],
+    ['Pengangkut air dari akar ke daun?', 'Xilem', 'Floem', 'Kambium'], ['Mulut daun disebut?', 'Stomata', 'Lentisel', 'Kutikula'],
+    ['Alat kelamin jantan bunga?', 'Benang sari', 'Putik', 'Kelopak'], ['Tumbuhan berbiji keping satu?', 'Jagung', 'Mangga', 'Kacang']],
+  eko: [['Yang berperan sebagai produsen?', 'Padi', 'Tikus', 'Elang'], ['Hewan pemakan tumbuhan?', 'Herbivora', 'Karnivora', 'Omnivora'],
+    ['Contoh pengurai?', 'Jamur', 'Rumput', 'Belalang'], ['Komponen abiotik?', 'Air', 'Cacing', 'Rumput'],
+    ['Lebah dan bunga: simbiosis?', 'Mutualisme', 'Parasitisme', 'Komensalisme'], ['Sekumpulan rusa di hutan?', 'Populasi', 'Komunitas', 'Individu'],
+    ['Kutu di rambut manusia: simbiosis?', 'Parasitisme', 'Mutualisme', 'Komensalisme']],
+  waris: [['Bapak genetika?', 'Mendel', 'Darwin', 'Linnaeus'], ['Hewan yang bertelur?', 'Ovipar', 'Vivipar', 'Ovovivipar'],
+    ['Sifat yang tampak dari luar?', 'Fenotipe', 'Genotipe', 'Gamet'], ['Sel sperma + sel telur menjadi?', 'Zigot', 'Janin', 'Ovarium'],
+    ['Singkong diperbanyak dengan?', 'Stek', 'Spora', 'Cangkok'], ['Jumlah kromosom sel tubuh manusia?', '46', '23', '48']]
+};
+
+const acak_ = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/** kata dari kartu belajar guru yang berupa satu kata */
+function kataGuru_(){
+  const out = [], ada = {};
+  ((S.sdata && S.sdata.materi) || []).forEach(m => (m.kartu || []).forEach(k => {
+    const w = String(k.d).trim().toUpperCase();
+    if (/^[A-Z]{3,13}$/.test(w) && !ada[w] && String(k.b).toUpperCase().indexOf(w) < 0) { ada[w] = 1; out.push([w, k.b]); }
+  }));
+  return out;
+}
+function bankKata_(topik){
+  if (topik === 'guru') return kataGuru_();
+  return topik === 'semua' ? [].concat(...Object.values(BANK_KATA)) : BANK_KATA[topik] || [];
+}
+function bankSoal_(topik){ return SOAL_LARI[topik] || [].concat(...Object.values(SOAL_LARI)); }
+const kunciGame_ = () => 'game_' + S.user.id;
+function catatGame_(game, skor){
+  const st = load(kunciGame_()) || {}, x = st[game] || { kali: 0, terbaik: 0 };
+  const rekor = skor > x.terbaik;
+  x.kali++; x.terbaik = Math.max(x.terbaik, skor); st[game] = x; store(kunciGame_(), st);
+  return { rekor: rekor && x.kali > 1, terbaik: x.terbaik };
+}
+
+/* ---------- Halaman pilih game ---------- */
+async function sGame(){
+  if (!S.sdata) S.sdata = await call('siswaData', S.user.token);
+  S.game = null;
+  const st = load(kunciGame_()) || {}, guru = kataGuru_().length >= 6;
+  const topik = S.topikGame && (S.topikGame !== 'guru' || guru) ? S.topikGame : 'semua'; S.topikGame = topik;
+  const daftar = TOPIK_GAME.concat(guru ? [['guru', 'Kartu dari Bu Eka']] : []);
+  const kartu = (id, nama, ket, warna, gambar, tombol, satuan) => `<div class="card kartu-game">
+    <div class="g-gambar" style="background:${warna}">${gambar}</div>
+    <div class="g-isi"><h2>${nama}</h2><p class="small muted">${ket}</p>
+      <div class="small" style="min-height:20px">${st[id] ? `Terbaik: <b>${st[id].terbaik}</b> ${satuan} · ${st[id].kali}× main` : '<span class="muted">Belum pernah dimainkan</span>'}</div>
+      <button class="btn" style="background:${warna};width:100%;min-height:46px;margin-top:10px" onclick="act.mainGame('${id}')">${tombol}</button></div></div>`;
+  const svg = isi => `<svg viewBox="0 0 120 80" width="150" height="100" aria-hidden="true">${isi}</svg>`;
+  const kotak = (x, y, h) => `<rect x="${x}" y="${y}" width="18" height="18" rx="3" fill="#fff"/>${h ? `<text x="${x + 9}" y="${y + 14}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">${h}</text>` : ''}`;
+  main.innerHTML = `<div class="card"><h2>Game Biologi</h2>
+      <p class="small muted">Belajar sambil bermain. Skor tidak masuk nilai dan hanya tersimpan di perangkat ini.</p>
+      <label for="gTopik" style="margin-top:0">Topik</label>
+      <select id="gTopik" onchange="S.topikGame=this.value">${daftar.map(t => `<option value="${t[0]}" ${t[0] === topik ? 'selected' : ''}>${esc(t[1])}</option>`).join('')}</select></div>
+    <div class="grid-game">
+    ${kartu('tts', 'Teka-teki silang', 'Isi kotak mendatar dan menurun dari petunjuk biologi. Susunannya selalu baru.', '#0f766e',
+      svg(kotak(11, 31, 'S') + kotak(31, 31, 'E') + kotak(51, 31, 'L') + kotak(71, 31, '') + kotak(91, 31, '') + kotak(31, 11, 'G') + kotak(31, 51, 'N') + kotak(71, 51, '')), st.ttsAktif ? 'Lanjutkan' : 'Main', 'poin')}
+    ${kartu('lari', 'Lari Sel', 'Jadi sel darah merah: kumpulkan oksigen, hindari virus dan lemak, lalu masuk ke gerbang jawaban yang benar.', '#be123c',
+      svg('<path d="M48 14 10 78h100L72 14z" fill="#fff" opacity=".22"/><path d="M56 14 44 78M64 14 76 78" stroke="#fff" stroke-width="1.5" opacity=".6"/><ellipse cx="60" cy="58" rx="17" ry="13" fill="#fb7185"/><ellipse cx="60" cy="56" rx="9" ry="5" fill="#e11d48"/><circle cx="55" cy="60" r="2" fill="#fff"/><circle cx="65" cy="60" r="2" fill="#fff"/><circle cx="33" cy="52" r="6" fill="#7dd3fc"/><circle cx="82" cy="36" r="5" fill="#86efac"/>'), 'Main', 'poin')}
+    ${kartu('tebak', 'Tebak Kata', 'Tebak 10 istilah biologi huruf demi huruf. Hati-hati, setiap salah satu kelopak bunga gugur.', '#7c3aed',
+      svg([0, 1, 2, 3, 4, 5].map(i => `<ellipse cx="60" cy="22" rx="8" ry="13" fill="#fde68a" transform="rotate(${i * 60} 60 40)"/>`).join('') + '<circle cx="60" cy="40" r="8" fill="#b45309"/>'), 'Main', 'poin')}
+    </div>`;
+}
+function papanKetik_(aksi, status, hapus){
+  status = status || {};
+  return `<div class="ketik">${['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((b, i) => `<div>${b.split('').map(h =>
+    `<button class="${status[h] || ''}" ${status[h] ? 'disabled' : ''} onclick="${aksi}('${h}')">${h}</button>`).join('')}${i === 2 && hapus ? `<button class="hps" aria-label="Hapus huruf" onclick="${aksi}('HAPUS')">⌫</button>` : ''}</div>`).join('')}</div>`;
+}
+function kepalaGame_(judul, ket, warna, kanan){
+  return `<div class="g-kepala" style="background:${warna}"><button aria-label="Kembali ke daftar game" onclick="go('game')">✕</button>
+    <div class="grow"><b>${judul}</b><div class="small" id="gKet">${ket}</div></div>${kanan || ''}</div>`;
+}
+function layarSelesai_(id, judul, skor, ket, tambahan){
+  const r = catatGame_(id, skor);
+  S.game = null;
+  document.body.classList.remove('main-game'); window.scrollTo(0, 0);
+  main.innerHTML = `<div class="selesai"><div class="card"><h2 style="font-size:24px">${judul}</h2>
+      <div class="angka-besar">${skor}</div><div>${ket}</div>
+      <div class="small muted" style="margin-top:6px">${r.rekor ? '<b style="color:var(--ok)">Rekor baru!</b>' : 'Skor terbaikmu ' + r.terbaik}</div></div>
+    ${tambahan || ''}
+    <button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.mainGame('${id}')">Main lagi</button>
+    <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="go('game')">Pilih game lain</button></div>`;
+}
+const daftarIstilah_ = (judul, list) => list.length ? `<div class="card" style="text-align:left"><b>${judul}</b>${list.map(x =>
+  `<div class="small" style="padding:8px 0;border-top:1px solid var(--line);margin-top:6px"><b>${esc(x[0])}</b><br><span class="muted">${esc(x[1])}</span></div>`).join('')}</div>` : '';
+
+/* ---------- Teka-teki silang ---------- */
+function susunTTS_(bank, maksKata, maksLebar, maksTinggi){
+  let terbaik = null;
+  for (let coba = 0; coba < 80; coba++) {
+    const kata = acak_(bank.filter(k => k[0].length <= maksLebar)).slice(0, 26), sel = {}, pasang = [];
+    let r0 = 0, r1 = 0, c0 = 0, c1 = 0;
+    const cek = (w, r, c, d) => { // d: 0 mendatar, 1 menurun
+      const dr = d ? 1 : 0, dc = d ? 0 : 1, er = r + dr * (w.length - 1), ec = c + dc * (w.length - 1);
+      if (Math.max(r1, er) - Math.min(r0, r) >= maksTinggi || Math.max(c1, ec) - Math.min(c0, c) >= maksLebar) return 0;
+      if (sel[(r - dr) + ',' + (c - dc)] || sel[(er + dr) + ',' + (ec + dc)]) return 0;
+      let silang = 0;
+      for (let i = 0; i < w.length; i++) {
+        const y = r + dr * i, x = c + dc * i, ada = sel[y + ',' + x];
+        if (ada) { if (ada.h !== w[i] || ada.d[d]) return 0; silang++; }
+        else if (sel[(y + dc) + ',' + (x + dr)] || sel[(y - dc) + ',' + (x - dr)]) return 0;
+      }
+      return silang < w.length ? silang : 0;
+    };
+    const taruh = (k, r, c, d) => {
+      for (let i = 0; i < k[0].length; i++) {
+        const key = (r + (d ? i : 0)) + ',' + (c + (d ? 0 : i));
+        sel[key] = sel[key] || { h: k[0][i], d: [0, 0] }; sel[key].d[d] = 1;
+      }
+      r0 = Math.min(r0, r); c0 = Math.min(c0, c); r1 = Math.max(r1, r + (d ? k[0].length - 1 : 0)); c1 = Math.max(c1, c + (d ? 0 : k[0].length - 1));
+      pasang.push({ kata: k[0], pet: k[1], r: r, c: c, d: d });
+    };
+    if (!kata.length) return null;
+    c1 = 0; taruh(kata[0], 0, 0, 0);
+    kata.slice(1).forEach(k => {
+      if (pasang.length >= maksKata) return;
+      let pilih = null;
+      for (let i = 0; i < k[0].length; i++) for (const key in sel) {
+        if (sel[key].h !== k[0][i]) continue;
+        const [y, x] = key.split(',').map(Number);
+        for (const d of [0, 1]) {
+          const r = d ? y - i : y, c = d ? x : x - i, n = cek(k[0], r, c, d);
+          if (n && (!pilih || n > pilih.n)) pilih = { n: n, r: r, c: c, d: d };
+        }
+      }
+      if (pilih) taruh(k, pilih.r, pilih.c, pilih.d);
+    });
+    if (!terbaik || pasang.length > terbaik.kata.length) terbaik = { kata: pasang, r0: r0, c0: c0, baris: r1 - r0 + 1, kolom: c1 - c0 + 1 };
+    if (terbaik.kata.length >= maksKata) break;
+  }
+  terbaik.kata.forEach(k => { k.r -= terbaik.r0; k.c -= terbaik.c0; });
+  terbaik.kata.sort((a, b) => a.r - b.r || a.c - b.c);
+  let no = 0; const nomor = {};
+  terbaik.kata.forEach(k => { const key = k.r + ',' + k.c; nomor[key] = nomor[key] || ++no; k.no = nomor[key]; });
+  terbaik.kata.sort((a, b) => a.d - b.d || a.no - b.no);
+  return terbaik;
+}
+const selKata_ = k => k.kata.split('').map((_, i) => (k.r + (k.d ? i : 0)) + ',' + (k.c + (k.d ? 0 : i)));
+function mulaiTTS(){
+  const st = load(kunciGame_()) || {};
+  let T = st.ttsAktif;
+  if (!T) {
+    T = susunTTS_(bankKata_(S.topikGame), 9, 11, 11);
+    Object.assign(T, { isi: {}, bantuan: 0, salah: 0, aktif: 0, pos: 0, topik: S.topikGame });
+  }
+  S.game = Object.assign(T, { jenis: 'tts' });
+  renderTTS();
+}
+function simpanTTS_(hapus){ const st = load(kunciGame_()) || {}; if (hapus) delete st.ttsAktif; else st.ttsAktif = S.game; store(kunciGame_(), st); }
+function renderTTS(){
+  const T = S.game;
+  // ukuran kotak menyesuaikan tinggi layar agar papan & keyboard terlihat bersamaan
+  const ruang = Math.max(160, window.innerHeight - 462), sisi = Math.max(25, Math.min(42, Math.floor(ruang / T.baris)));
+  main.innerHTML = `<div class="g-tts">${kepalaGame_('Teka-teki silang', '', '#0f766e', '<button class="lebar" onclick="act.ttsBaru()">Soal baru</button>')}
+    <div class="tts-bingkai" style="max-height:${ruang}px"><div id="ttsPapan" class="tts-papan" style="--k:${T.kolom};--s:${sisi}px"></div></div>
+    <div class="tts-alat"><div class="tts-pet"><button aria-label="Petunjuk sebelumnya" onclick="act.ttsGeser(-1)">‹</button><div id="ttsPet" aria-live="polite"></div><button aria-label="Petunjuk berikutnya" onclick="act.ttsGeser(1)">›</button></div>
+      <div class="row" style="justify-content:center;margin:8px 0"><button class="btn sec sm" onclick="act.ttsPeriksa()">Periksa</button><button class="btn sec sm" onclick="act.ttsBantu()">Buka 1 huruf (−5)</button></div>
+      ${papanKetik_('act.ttsKetik', {}, true)}</div>
+    <div class="card" id="ttsDaftar" style="margin-top:14px"></div></div>`;
+  segarTTS();
+}
+function segarTTS(tandai){
+  const T = S.game, huruf = {}, nomor = {};
+  T.kata.forEach(k => { nomor[k.r + ',' + k.c] = k.no; selKata_(k).forEach((s, i) => huruf[s] = k.kata[i]); });
+  const A = T.kata[T.aktif], selA = selKata_(A), kini = selA[T.pos];
+  let h = '';
+  for (let r = 0; r < T.baris; r++) for (let c = 0; c < T.kolom; c++) {
+    const s = r + ',' + c;
+    if (!huruf[s]) { h += '<i></i>'; continue; }
+    const kls = [selA.indexOf(s) >= 0 ? 'kata' : '', s === kini ? 'kini' : '', tandai && T.isi[s] ? (T.isi[s] === huruf[s] ? 'ok' : 'no') : ''].join(' ');
+    h += `<button class="${kls}" aria-label="Baris ${r + 1} kolom ${c + 1}${T.isi[s] ? ', ' + T.isi[s] : ', kosong'}" onclick="act.ttsPilih('${s}')">${nomor[s] ? `<sup>${nomor[s]}</sup>` : ''}${T.isi[s] || ''}</button>`;
+  }
+  $('#ttsPapan').innerHTML = h;
+  const kk = $('#ttsPapan .kini'), bk = kk.closest('.tts-bingkai'), a = kk.getBoundingClientRect(), z = bk.getBoundingClientRect();
+  if (a.top < z.top) bk.scrollTop -= z.top - a.top + 30; else if (a.bottom > z.bottom) bk.scrollTop += a.bottom - z.bottom + 30;
+  $('#ttsPet').innerHTML = `<b>${A.no} ${A.d ? 'Menurun' : 'Mendatar'}</b> <span class="muted">(${A.kata.length} huruf)</span><br>${esc(A.pet)}`;
+  const penuh = k => selKata_(k).every(s => T.isi[s]);
+  $('#gKet').textContent = T.kata.filter(penuh).length + ' dari ' + T.kata.length + ' kata terisi' + (T.bantuan ? ' · ' + T.bantuan + '× bantuan' : '');
+  $('#ttsDaftar').innerHTML = [0, 1].map(d => `<h3 style="margin:${d ? 14 : 0}px 0 4px">${d ? 'Menurun' : 'Mendatar'}</h3>` + T.kata.map((k, i) => k.d === d
+    ? `<button class="tts-baris ${i === T.aktif ? 'on' : ''}" onclick="act.ttsKe(${i}, true)"><b>${k.no}</b><span>${esc(k.pet)} <span class="muted">(${k.kata.length})</span></span>${penuh(k) ? '<b style="color:var(--ok)">✓</b>' : ''}</button>` : '').join('')).join('');
+  simpanTTS_();
+  if (Object.keys(huruf).every(s => T.isi[s] === huruf[s])) {
+    const skor = Math.max(10, 100 - T.bantuan * 5 - T.salah * 5), kata = T.kata.map(k => [k.kata, k.pet]);
+    simpanTTS_(true);
+    layarSelesai_('tts', 'Teka-teki selesai!', skor, kata.length + ' kata terjawab', daftarIstilah_('Istilah yang kamu pelajari', kata));
+  } else if (!tandai && Object.keys(huruf).every(s => T.isi[s])) toast('Semua kotak terisi, tetapi masih ada yang salah. Tekan Periksa.', true);
+}
+
+/* ---------- Tebak kata ---------- */
+function mulaiTebak(){
+  S.game = { jenis: 'tebak', kata: acak_(bankKata_(S.topikGame)).slice(0, 10), i: 0, skor: 0, benar: 0, gagal: [], tebakan: [], salah: 0, tutup: false };
+  renderTebak();
+}
+function bungaSVG_(sisa){
+  return `<svg viewBox="0 0 160 170" class="bunga" role="img" aria-label="Sisa ${sisa} kelopak">
+    <path d="M80 80v84" stroke="#15803d" stroke-width="6" stroke-linecap="round"/><path d="M80 135c-22-2-32-14-34-26 20 0 32 10 34 26zM80 148c20-2 30-13 32-24-19 0-30 9-32 24z" fill="#22c55e"/>
+    ${[0, 1, 2, 3, 4, 5].map(i => i < sisa ? `<ellipse cx="80" cy="34" rx="15" ry="24" fill="${i % 2 ? '#f472b6' : '#ec4899'}" transform="rotate(${i * 60} 80 66)"/>`
+      : `<ellipse cx="${22 + i * 23}" cy="162" rx="10" ry="4" fill="#ec4899" opacity=".35"/>`).join('')}
+    <circle cx="80" cy="66" r="16" fill="#facc15"/><circle cx="74" cy="64" r="2.4" fill="#713f12"/><circle cx="86" cy="64" r="2.4" fill="#713f12"/>
+    <path d="${sisa > 2 ? 'M74 71q6 6 12 0' : 'M75 74q5-5 10 0'}" fill="none" stroke="#713f12" stroke-width="2" stroke-linecap="round"/></svg>`;
+}
+function renderTebak(){
+  const G = S.game, [kata, pet] = G.kata[G.i], status = {};
+  G.tebakan.forEach(h => status[h] = kata.indexOf(h) >= 0 ? 'ok' : 'no');
+  const menang = G.tutup && G.salah < 6;
+  main.innerHTML = `<div class="g-tebak">${kepalaGame_('Tebak Kata', `Kata ${G.i + 1} dari ${G.kata.length}`, '#7c3aed', `<span class="g-skor">${G.skor}</span>`)}
+    <div class="card" style="text-align:center">${bungaSVG_(6 - G.salah)}
+      <p style="font-size:16px;font-weight:600;margin:6px 0 14px">${esc(pet)}</p>
+      <div class="tebak-kata" aria-label="Kata ${kata.length} huruf">${kata.split('').map(h => `<span class="${G.tutup && G.tebakan.indexOf(h) < 0 ? 'buka' : ''}">${G.tutup || G.tebakan.indexOf(h) >= 0 ? h : ''}</span>`).join('')}</div>
+      ${G.tutup ? `<div class="umpan ${menang ? 'ok' : 'no'}" style="margin:14px 0 10px">${menang ? 'Benar! +' + G.poin + ' poin' : 'Kelopaknya habis. Jawabannya ' + kata}</div>
+        <button class="btn" style="width:100%;min-height:50px" onclick="act.tebakLanjut()">${G.i === G.kata.length - 1 ? 'Lihat hasil' : 'Kata berikutnya'}</button>` : ''}</div>
+    ${G.tutup ? '' : papanKetik_('act.tebakHuruf', status)}</div>`;
+}
+
+/* ---------- Lari Sel (tiga jalur) ---------- */
+const WARNA_GERBANG = ['#2563eb', '#d97706', '#7c3aed'];
+function mulaiLari(){
+  const G = S.game = { jenis: 'lari', mulai: false, jeda: false, jalur: 0, x: 0, y: 0, vy: 0, v: 24, jarak: 0, nyawa: 3, skor: 0, o2: 0, benar: 0, beruntun: 0,
+    benda: [], baris: 30, kebal: 0, gerbang: null, soalDi: 70, antre: [], salah: [], pesan: null, t: 0 };
+  main.innerHTML = `<div class="g-lari">${kepalaGame_('Lari Sel', '', '#be123c', '<button id="lrJeda" aria-label="Jeda" onclick="act.lariJeda()">❚❚</button>')}
+    <div class="lr-soal" id="lrSoal" aria-live="assertive"></div>
+    <div class="lr-wadah"><canvas id="lrKanvas" aria-label="Arena Lari Sel"></canvas>
+      <div class="lr-tutup" id="lrTutup"></div></div>
+    <div class="lr-tombol"><button aria-label="Ke kiri" onclick="act.lariGerak('kiri')">◀</button><button onclick="act.lariGerak('lompat')">▲ Lompat</button><button aria-label="Ke kanan" onclick="act.lariGerak('kanan')">▶</button></div></div>`;
+  const cv = $('#lrKanvas'), wadah = cv.parentNode;
+  G.W = wadah.clientWidth; G.H = Math.max(250, Math.min(620, window.innerHeight - 330));
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = G.W * dpr; cv.height = G.H * dpr; cv.style.height = G.H + 'px';
+  G.c = cv.getContext('2d'); G.c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  let awal = null;
+  cv.onpointerdown = e => { awal = [e.clientX, e.clientY]; };
+  cv.onpointerup = e => {
+    if (!awal) return;
+    const dx = e.clientX - awal[0], dy = e.clientY - awal[1]; awal = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) { const k = cv.getBoundingClientRect(); act.lariGerak(e.clientX < k.left + k.width / 3 ? 'kiri' : e.clientX > k.left + k.width * 2 / 3 ? 'kanan' : 'lompat'); }
+    else if (Math.abs(dx) > Math.abs(dy)) act.lariGerak(dx < 0 ? 'kiri' : 'kanan');
+    else if (dy < 0) act.lariGerak('lompat');
+  };
+  tutupLari_('Lari Sel', 'Kamu adalah sel darah merah. Geser kiri/kanan untuk pindah jalur, geser ke atas untuk melompat.<br><br>Kumpulkan <b>oksigen</b>, lompati <b>lemak</b>, dan hindari <b>virus</b>. Saat soal muncul, masuk ke jalur dengan jawaban yang benar.' + (window.innerWidth >= 900 ? '<br><br>Di komputer: tombol panah, P untuk jeda.' : ''), 'Mulai');
+  soalLari_(); gambarLari_();
+}
+function tutupLari_(judul, isi, tombol){
+  const t = $('#lrTutup'); t.hidden = false;
+  t.innerHTML = `<div><b>${judul}</b><p>${isi}</p><button class="btn" onclick="act.lariMulai()">${tombol}</button></div>`;
+}
+function soalLari_(){
+  const G = S.game, el = $('#lrSoal'); if (!el) return;
+  $('#gKet').innerHTML = `<span aria-label="${G.nyawa} nyawa">${'♥'.repeat(G.nyawa)}<span style="opacity:.35">${'♥'.repeat(3 - G.nyawa)}</span></span> · ${Math.floor(G.skor)} poin`;
+  const g = G.gerbang;
+  const isi = g ? `<b>${esc(g.tanya)}</b><div>${g.pilihan.map((p, i) => `<span class="${G.jalur === i - 1 ? 'on' : ''}" style="background:${WARNA_GERBANG[i]}">${esc(p)}</span>`).join('')}</div>`
+    : `<p>${G.pesan && G.pesan.sampai > G.t ? G.pesan.teks : 'Kumpulkan oksigen (O₂) sambil menunggu soal berikutnya'}</p>`;
+  if (el.dataset.isi !== isi) { el.dataset.isi = isi; el.innerHTML = isi; }
+}
+function putaranLari_(w){
+  const G = S.game;
+  if (!G || G.jenis !== 'lari' || !$('#lrKanvas')) return; // sudah pindah halaman
+  if (G.jeda || !G.mulai) return;
+  const dt = Math.min(.05, (w - (G.w || w)) / 1000); G.w = w; G.t += dt;
+  const v = G.gerbang ? Math.min(G.v, 19) : G.v;
+  G.v = Math.min(48, G.v + dt * .35);
+  G.jarak += v * dt; G.skor += v * dt * .1; G.kebal = Math.max(0, G.kebal - dt);
+  G.x += (G.jalur - G.x) * Math.min(1, dt * 14);
+  if (G.y > 0 || G.vy > 0) { G.vy -= 34 * dt; G.y = Math.max(0, G.y + G.vy * dt); if (!G.y) G.vy = 0; }
+  G.benda.forEach(b => b.z -= v * dt);
+  // tabrakan
+  G.benda.forEach(b => {
+    if (b.kena || b.z > 1.2 || b.z < -1.2 || Math.abs(b.jalur - G.x) > .45) return;
+    if (b.jenis === 'o2') { if (G.y < 1.6) { b.kena = true; G.o2++; G.skor += 5; } return; }
+    if (b.jenis === 'lemak' && G.y > .7) return;
+    if (G.kebal) return;
+    b.kena = true; lukaLari_(b.jenis === 'virus' ? 'Kena virus! Pindah jalur untuk menghindar.' : 'Tersandung lemak! Lompat atau pindah jalur.');
+  });
+  G.benda = G.benda.filter(b => !b.kena && b.z > -4);
+  // gerbang soal
+  if (G.gerbang) {
+    G.gerbang.z -= v * dt;
+    if (G.gerbang.z <= 0) {
+      const g = G.gerbang, i = Math.round(G.x) + 1; G.gerbang = null; G.soalDi = G.jarak + 95; G.baris = 40;
+      if (i === g.benar) {
+        G.benar++; G.beruntun++; G.skor += 50;
+        const tambah = G.beruntun % 3 === 0 && G.nyawa < 3; if (tambah) G.nyawa++;
+        pesanLari_('<b style="color:var(--ok)">Benar! +50</b>' + (tambah ? ' · bonus 1 nyawa' : ''));
+      } else { G.beruntun = 0; G.salah.push([g.pilihan[g.benar], g.tanya]); lukaLari_('Jawaban yang benar: ' + g.pilihan[g.benar]); }
+    }
+  } else if (G.jarak >= G.soalDi) {
+    if (!G.antre.length) G.antre = acak_(bankSoal_(S.topikGame));
+    const q = G.antre.pop(), pil = acak_(q.slice(1));
+    G.gerbang = { z: 125, tanya: q[0], pilihan: pil, benar: pil.indexOf(q[1]) };
+  } else if ((G.baris -= v * dt) <= 0) {
+    G.baris = 17 + Math.random() * 9;
+    const j = acak_([-1, 0, 1]), n = Math.random() < .35 + G.v / 150 ? 2 : 1;
+    for (let k = 0; k < 3; k++) {
+      if (k < n) G.benda.push({ jenis: Math.random() < .5 ? 'virus' : 'lemak', jalur: j[k], z: 105 });
+      else if (Math.random() < .75) [0, 4, 8].forEach(d => G.benda.push({ jenis: 'o2', jalur: j[k], z: 101 + d }));
+    }
+  }
+  if (S.game !== G) return;
+  soalLari_(); gambarLari_();
+  requestAnimationFrame(putaranLari_);
+}
+function pesanLari_(teks){ S.game.pesan = { teks: teks, sampai: S.game.t + 3 }; }
+function lukaLari_(teks){
+  const G = S.game;
+  G.nyawa--; G.kebal = 1.6; pesanLari_(`<b style="color:var(--bad)">${esc(teks)}</b>`);
+  if (G.nyawa > 0) return;
+  const salah = G.salah.slice(), skor = Math.floor(G.skor);
+  setTimeout(() => { if (S.game === G) layarSelesai_('lari', 'Permainan selesai', skor, `${G.benar} soal benar · ${G.o2} oksigen terkumpul`, daftarIstilah_('Pelajari lagi', salah)); }, 0);
+  G.jeda = true;
+}
+function gambarLari_(){
+  const G = S.game, c = G.c, W = G.W, H = G.H, hz = H * .2, dasar = H * .86, lj = Math.min(W * .29, 150);
+  const pr = (j, z, y) => { const s = 9 / (9 + Math.max(-4, z)); return { s: s, x: W / 2 + j * lj * s, y: hz + (dasar - hz) * s - (y || 0) * lj * .42 * s }; };
+  const lat = c.createLinearGradient(0, 0, 0, H); lat.addColorStop(0, '#4c0519'); lat.addColorStop(1, '#9f1239');
+  c.fillStyle = lat; c.fillRect(0, 0, W, H);
+  // dinding pembuluh: cincin bergerak
+  c.lineWidth = 2;
+  for (let i = 12; i >= 0; i--) {
+    const z = i * 9 - (G.jarak % 9), p = pr(0, z); if (z < -3) continue;
+    c.strokeStyle = `rgba(253,164,175,${Math.min(.5, p.s * .7)})`;
+    c.beginPath(); c.ellipse(W / 2, p.y - lj * 1.1 * p.s, lj * 2.5 * p.s, lj * 1.75 * p.s, 0, 0, 7); c.stroke();
+  }
+  // lintasan
+  const jauh = pr(1.55, 130), dekat = pr(1.55, -4), jx = jauh.x - W / 2, dx = dekat.x - W / 2;
+  c.fillStyle = '#e11d48'; c.beginPath(); c.moveTo(W / 2 - jx, jauh.y); c.lineTo(W / 2 + jx, jauh.y); c.lineTo(W / 2 + dx, dekat.y); c.lineTo(W / 2 - dx, dekat.y); c.fill();
+  c.fillStyle = 'rgba(255,255,255,.10)';
+  for (let i = 14; i >= 0; i--) {
+    const z = i * 10 - (G.jarak % 10), a = pr(1.55, z + 5), b = pr(1.55, z), ax = a.x - W / 2, bx = b.x - W / 2;
+    c.beginPath(); c.moveTo(W / 2 - ax, a.y); c.lineTo(W / 2 + ax, a.y); c.lineTo(W / 2 + bx, b.y); c.lineTo(W / 2 - bx, b.y); c.fill();
+  }
+  c.strokeStyle = 'rgba(255,255,255,.45)';
+  [-.5, .5].forEach(j => { const a = pr(j, 130), b = pr(j, -4); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); });
+  // gerbang jawaban
+  const g = G.gerbang;
+  const gbGerbang = () => [-1, 0, 1].forEach((j, i) => {
+    const p = pr(j, g.z), w = lj * .9 * p.s, h = lj * 1.15 * p.s;
+    c.globalAlpha = .88; c.fillStyle = WARNA_GERBANG[i]; c.fillRect(p.x - w / 2, p.y - h, w, h); c.globalAlpha = 1;
+    c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, 4 * p.s); c.strokeRect(p.x - w / 2, p.y - h, w, h);
+    let f = Math.max(6, 24 * p.s); c.font = '700 ' + f + 'px system-ui,sans-serif';
+    const tw = c.measureText(g.pilihan[i]).width; if (tw > w * .92) { f *= w * .92 / tw; c.font = '700 ' + f + 'px system-ui,sans-serif'; }
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(g.pilihan[i], p.x, p.y - h / 2);
+  });
+  let sudah = !g;
+  G.benda.slice().sort((a, b) => b.z - a.z).forEach(b => {
+    if (!sudah && g.z > b.z) { gbGerbang(); sudah = true; }
+    if (b.z < -3) return;
+    const p = pr(b.jalur, b.z), r = lj * .3 * p.s;
+    if (b.jenis === 'o2') {
+      const y = p.y - r * 1.5; c.fillStyle = '#7dd3fc'; c.beginPath(); c.arc(p.x - r * .28, y, r * .5, 0, 7); c.arc(p.x + r * .28, y, r * .5, 0, 7); c.fill();
+      if (r > 14) { c.fillStyle = '#075985'; c.font = '800 ' + r * .6 + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('O₂', p.x, y); }
+    } else if (b.jenis === 'lemak') {
+      c.fillStyle = '#fde047'; c.beginPath(); c.ellipse(p.x, p.y - r * .3, r * 1.25, r * .5, 0, 0, 7); c.fill();
+      c.fillStyle = '#facc15'; c.beginPath(); c.arc(p.x - r * .5, p.y - r * .5, r * .38, 0, 7); c.arc(p.x + r * .4, p.y - r * .55, r * .45, 0, 7); c.fill();
+    } else {
+      const y = p.y - r * 1.5; c.strokeStyle = '#4ade80'; c.lineWidth = Math.max(1, r * .16); c.fillStyle = '#4ade80';
+      for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 + G.t, qx = p.x + Math.cos(a) * r * 1.4, qy = y + Math.sin(a) * r * 1.4; c.beginPath(); c.moveTo(p.x, y); c.lineTo(qx, qy); c.stroke(); c.beginPath(); c.arc(qx, qy, r * .16, 0, 7); c.fill(); }
+      c.fillStyle = '#16a34a'; c.beginPath(); c.arc(p.x, y, r, 0, 7); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(p.x - r * .35, y - r * .1, r * .22, 0, 7); c.arc(p.x + r * .35, y - r * .1, r * .22, 0, 7); c.fill();
+      c.fillStyle = '#052e16'; c.beginPath(); c.arc(p.x - r * .32, y - r * .06, r * .1, 0, 7); c.arc(p.x + r * .32, y - r * .06, r * .1, 0, 7); c.fill();
+    }
+  });
+  if (!sudah) gbGerbang();
+  // pemain: sel darah merah
+  const p = pr(G.x, 0, G.y), b = pr(G.x, 0), r = lj * .34, ay = G.y ? 0 : Math.sin(G.t * 14) * r * .07;
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(b.x, b.y + 4, r * .9, r * .22, 0, 0, 7); c.fill();
+  if (G.kebal && Math.floor(G.t * 12) % 2) return;
+  const y = p.y - r * .95 + ay;
+  c.strokeStyle = '#fda4af'; c.lineWidth = r * .17; c.lineCap = 'round';
+  [-1, 1].forEach(k => { const l = G.y ? .2 : Math.sin(G.t * 14) * k * .28; c.beginPath(); c.moveTo(p.x + k * r * .35, y + r * .6); c.lineTo(p.x + k * r * (.38 + l * .2), y + r * (1 - Math.max(0, l))); c.stroke(); });
+  c.fillStyle = '#fb7185'; c.beginPath(); c.ellipse(p.x, y, r, r * .8, 0, 0, 7); c.fill();
+  c.fillStyle = '#f43f5e'; c.beginPath(); c.ellipse(p.x, y - r * .25, r * .52, r * .24, 0, 0, 7); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(p.x - r * .3, y + r * .15, r * .17, 0, 7); c.arc(p.x + r * .3, y + r * .15, r * .17, 0, 7); c.fill();
+  c.fillStyle = '#4c0519'; c.beginPath(); c.arc(p.x - r * .28, y + r * .17, r * .08, 0, 7); c.arc(p.x + r * .32, y + r * .17, r * .08, 0, 7); c.fill();
+  c.strokeStyle = '#4c0519'; c.lineWidth = r * .07; c.beginPath(); c.arc(p.x, y + r * .33, r * .16, .2, 2.9); c.stroke();
+}
+
+/* ---------- Kendali ---------- */
+const aksiGame = {
+  mainGame(id){
+    if (id !== 'tts' && !bankKata_(S.topikGame).length) S.topikGame = 'semua';
+    setCrumb('Game'); document.body.classList.add('main-game'); window.scrollTo(0, 0);
+    ({ tts: mulaiTTS, lari: mulaiLari, tebak: mulaiTebak })[id]();
+  },
+  ttsBaru: () => jalan(async () => {
+    if (!await tanya('Buat teka-teki baru? Isian yang sekarang akan hilang.')) return;
+    simpanTTS_(true); mulaiTTS();
+  }),
+  ttsKe(i, naik){ const T = S.game; T.aktif = i; const k = selKata_(T.kata[i]).findIndex(s => !T.isi[s]); T.pos = k < 0 ? 0 : k; segarTTS(); if (naik) window.scrollTo(0, 0); },
+  ttsGeser(n){ const T = S.game; act.ttsKe((T.aktif + n + T.kata.length) % T.kata.length); },
+  ttsPilih(s){
+    const T = S.game, ada = T.kata.map((k, i) => selKata_(k).indexOf(s) >= 0 ? i : -1).filter(i => i >= 0);
+    const sama = selKata_(T.kata[T.aktif])[T.pos] === s; // ketuk lagi = ganti arah
+    const i = ada.indexOf(T.aktif) >= 0 && !(sama && ada.length > 1) ? T.aktif : ada.find(x => x !== T.aktif);
+    T.aktif = i; T.pos = selKata_(T.kata[i]).indexOf(s); segarTTS();
+  },
+  ttsKetik(h){
+    const T = S.game, sel = selKata_(T.kata[T.aktif]);
+    if (h === 'HAPUS') { if (!T.isi[sel[T.pos]] && T.pos) T.pos--; delete T.isi[sel[T.pos]]; }
+    else { T.isi[sel[T.pos]] = h; if (T.pos < sel.length - 1) T.pos++; }
+    segarTTS();
+  },
+  ttsPeriksa(){
+    const T = S.game; let n = 0;
+    const salah = {}; T.kata.forEach(k => selKata_(k).forEach((s, i) => { if (T.isi[s] && T.isi[s] !== k.kata[i]) salah[s] = 1; }));
+    n = Object.keys(salah).length; if (n) T.salah++;
+    toast(n ? n + ' huruf masih salah (merah)' : Object.keys(T.isi).length ? 'Sejauh ini semua benar' : 'Belum ada huruf yang diisi', !!n);
+    segarTTS(true);
+  },
+  ttsBantu(){
+    const T = S.game, A = T.kata[T.aktif], sel = selKata_(A);
+    let i = T.isi[sel[T.pos]] === A.kata[T.pos] ? -1 : T.pos;
+    if (i < 0) i = sel.findIndex((s, k) => T.isi[s] !== A.kata[k]);
+    if (i < 0) { toast('Kata ini sudah benar'); return; }
+    T.isi[sel[i]] = A.kata[i]; T.bantuan++; T.pos = Math.min(i + 1, sel.length - 1); segarTTS();
+  },
+  tebakHuruf(h){
+    const G = S.game, [kata, pet] = G.kata[G.i];
+    if (G.tutup || G.tebakan.indexOf(h) >= 0) return;
+    G.tebakan.push(h);
+    if (kata.indexOf(h) < 0) G.salah++;
+    if (kata.split('').every(x => G.tebakan.indexOf(x) >= 0)) { G.tutup = true; G.poin = 10 - G.salah; G.skor += G.poin; G.benar++; }
+    else if (G.salah >= 6) { G.tutup = true; G.gagal.push([kata, pet]); }
+    renderTebak();
+  },
+  tebakLanjut(){
+    const G = S.game;
+    if (++G.i >= G.kata.length) return layarSelesai_('tebak', G.benar >= 8 ? 'Luar biasa!' : G.benar >= 5 ? 'Bagus!' : 'Ayo coba lagi!', G.skor, `${G.benar} dari ${G.kata.length} kata tertebak`, daftarIstilah_('Pelajari lagi', G.gagal));
+    G.tebakan = []; G.salah = 0; G.tutup = false; renderTebak();
+  },
+  lariMulai(){ const G = S.game; if (G.mulai && !G.jeda) return; G.mulai = true; G.jeda = false; G.w = 0; $('#lrTutup').hidden = true; requestAnimationFrame(putaranLari_); },
+  lariJeda(){ const G = S.game; if (!G || G.jenis !== 'lari' || !G.mulai || G.jeda) return; G.jeda = true; tutupLari_('Jeda', 'Permainan dihentikan sementara.', 'Lanjutkan'); },
+  lariGerak(a){
+    const G = S.game; if (!G.mulai || G.jeda) return;
+    if (a === 'kiri') G.jalur = Math.max(-1, G.jalur - 1); else if (a === 'kanan') G.jalur = Math.min(1, G.jalur + 1);
+    else if (!G.y && !G.vy) G.vy = 12;
+  }
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden && S.game) aksiGame.lariJeda(); });
+document.addEventListener('keydown', e => {
+  const G = S.game; if (!G || !S.user || !$('#dlg').hidden || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  const h = e.key.length === 1 ? e.key.toUpperCase() : '';
+  if (G.jenis === 'lari') {
+    const a = { ArrowLeft: 'kiri', ArrowRight: 'kanan', ArrowUp: 'lompat', ' ': 'lompat' }[e.key];
+    if (a) { if (e.key === ' ' && e.target.tagName === 'BUTTON') return; e.preventDefault(); act.lariGerak(a); } else if (h === 'P' || e.key === 'Escape') act.lariJeda();
+  } else if (G.jenis === 'tts') {
+    if (/^[A-Z]$/.test(h)) act.ttsKetik(h); else if (e.key === 'Backspace') { e.preventDefault(); act.ttsKetik('HAPUS'); }
+  } else if (/^[A-Z]$/.test(h)) act.tebakHuruf(h);
+});
+
+
 /* ================= Aksi ================= */
 const act = {
+  ...aksiGame,
   /* --- akun demo --- */
   masukDemo: (peran, btn) => jalan(async () => {
     const [u, p] = DEMO ? (peran === 'guru' ? ['guru', 'guru123'] : ['1001', '1001']) : (peran === 'guru' ? ['demo', 'demo123'] : ['demo1', 'demo123']);
