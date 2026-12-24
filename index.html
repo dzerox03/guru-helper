@@ -315,16 +315,32 @@ body.gelap .bintang{color:#fbbf24} body.gelap .bintang span{color:#475569}
 .papan .no{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:14px;background:var(--mute-soft)}
 .papan .no1{background:#facc15;color:#422006} .papan .no2{background:#cbd5e1;color:#1e293b} .papan .no3{background:#d6a06c;color:#3b1d06}
 .papan .saya{background:var(--pri-soft);border-radius:10px}
-.organ-wadah{position:relative;background:#fff;border-radius:16px;border:1px solid var(--line);max-width:min(100%,calc((100vh - 400px)*.914));min-width:260px;margin:0 auto}
+.organ-wadah{position:relative;background:#fff;border-radius:16px;border:1px solid var(--line);max-width:min(100%,calc((100vh - 360px)*.914));min-width:300px;margin:0 auto}
 .organ-wadah svg{display:block;width:100%}
-.pin-organ{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid #fff;background:#0f172a;color:#fff;font:inherit;font-size:14px;font-weight:800;padding:0;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)}
-.pin-organ::after{content:"";position:absolute;inset:-8px}
-.pin-organ.ok{background:#15803d}
-.organ-daftar{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px 8px;margin-top:10px;font-size:13px}
-.organ-daftar .ok{color:var(--ok);font-weight:600}
-.organ-nama{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-.organ-nama button,.organ-seret{border:2px solid #0369a1;border-radius:99px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;padding:9px 14px;min-height:44px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.pin-organ{position:absolute;width:8.6%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff;background:#0f172a;color:#fff;font:inherit;font-size:13px;font-weight:800;line-height:1;padding:0;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.pin-organ::after{content:"";position:absolute;inset:-2px -10px}
+.pin-organ.ok{background:#15803d} .pin-organ.lewat{background:#b91c1c}
+.organ-info{text-align:center;font-size:14px;line-height:1.35;margin:8px 0;min-height:38px;display:grid;place-content:center}
+.organ-daftar{margin-top:12px;padding:0;list-style:none;font-size:14px}
+.organ-daftar li{display:flex;gap:10px;padding:8px 14px;border-top:1px solid var(--line);line-height:1.35}
+.organ-daftar li>b{min-width:20px;text-align:right}
+.organ-daftar small{display:block;font-size:13px;color:var(--muted)}
+.organ-daftar .ok>b,.organ-daftar .ok strong{color:var(--ok)} .organ-daftar .lewat>b,.organ-daftar .lewat strong{color:var(--bad)}
+.organ-nyawa{white-space:nowrap;font-size:15px;letter-spacing:1px} .organ-nyawa i{font-style:normal;opacity:.35}
+.organ-nama{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+.organ-nama button,.organ-seret{border:2px solid #0369a1;border-radius:99px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:600;line-height:1.2;padding:8px 12px;min-height:42px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .organ-nama button.on{background:#0369a1;color:#fff}
+.organ-level{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:8px 0 18px}
+.organ-level button{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;text-align:left;padding:0;overflow:hidden;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 190px}
+.organ-level button.kini{border-color:#0369a1;box-shadow:0 0 0 2px #0369a1}
+.organ-level button:focus-visible,.organ-nama button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.organ-level button:disabled{cursor:not-allowed}
+.organ-level .g-gambar{position:relative;display:block;background:#fff;padding:6px;width:100%}
+.organ-level svg{display:block;width:100%;height:92px}
+.organ-level :disabled svg{filter:grayscale(1);opacity:.3}
+.organ-level .kunci{position:absolute;inset:0;display:grid;place-items:center;font-size:24px}
+.organ-level .g-isi{display:flex;flex-direction:column;gap:2px;padding:8px 9px 9px;flex:1;width:100%}
+.organ-level b{font-size:13px} .organ-level small{font-size:12.5px;line-height:1.25;color:var(--muted)} .organ-level small:last-child{margin-top:auto}
 .organ-seret{position:fixed;z-index:70;transform:translate(-50%,-115%);background:#0369a1;color:#fff;pointer-events:none;box-shadow:0 8px 20px rgba(0,0,0,.3)}
 .rantai{display:flex;flex-direction:column;align-items:center;gap:2px}
 .rantai span{display:flex;align-items:center;gap:10px;width:min(100%,280px);min-height:46px;border:2px dashed var(--line);border-radius:12px;padding:4px 14px}
@@ -3138,7 +3154,8 @@ const API = {
     const id = await rpc('simpan_materi', { p_token: t, p_data: x }); basi(); return id;
   },
   // game
-  async kirimSkor(t, game, skor) { return rpc('kirim_skor', { p_token: t, p_game: game, p_skor: skor }); },
+  // server membatasi nama lama 'organ' sampai 300 poin, jadi skor Pasang Organ berlevel disimpan dengan nama 'pasang'
+  async kirimSkor(t, game, skor) { return rpc('kirim_skor', { p_token: t, p_game: game === 'organ' ? 'pasang' : game, p_skor: skor }); },
   async dataLab(t) {
     try { return await rpc('data_lab', { p_token: t }); }
     catch (e) {
@@ -3149,7 +3166,15 @@ const API = {
     }
   },
   async simpanLab(t, id, isi, srv) { return rpc('simpan_lab', { p_token: t, p_id: id, p_isi: isi, p_srv: srv }); },
-  async dataGame(t, k) { return rpc('data_game', { p_token: t, p_kelas: k || null }); },
+  async dataGame(t, k) {
+    const d = await rpc('data_game', { p_token: t, p_kelas: k || null });
+    d.siswa.forEach(({ skor }) => {
+      const a = skor.organ, b = skor.pasang;
+      if (b) skor.organ = a ? { terbaik: Math.max(a.terbaik, b.terbaik), kali: a.kali + b.kali, terakhir: a.terakhir > b.terakhir ? a.terakhir : b.terakhir } : b;
+      delete skor.pasang;
+    });
+    return d;
+  },
   async simpanSoalGame(t, kelas, soal) { return rpc('simpan_soal_game', { p_token: t, p_kelas: kelas, p_soal: soal }); },
   async aturPapanSkor(t, k, aktif) { return rpc('atur_papan_skor', { p_token: t, p_kelas: k, p_aktif: aktif }); },
   async resetDataDemo(t) { const r = await rpc('reset_data_demo', { p_token: t }); SNAP = null; return r; },
@@ -4069,9 +4094,9 @@ window.addEventListener('online', () => { S.cobaLagi = 0; if (S.user && $('#kGag
 const BERKAS_LAB = ['lab.js?v=4', 'lab-sma.js?v=2']; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
 const LAB_TERMUAT = {};
 let prosesLab_ = null;
-const muatSkrip_ = url => LAB_TERMUAT[url] ? null : new Promise((ok, gagal) => {
+const muatSkrip_ = (url, pesan) => LAB_TERMUAT[url] ? null : new Promise((ok, gagal) => {
   const s = document.createElement('script');
-  s.src = url; s.onload = () => { LAB_TERMUAT[url] = 1; ok(); }; s.onerror = () => { s.remove(); gagal(new Error('Lab Virtual belum bisa dimuat.')); };
+  s.src = url; s.onload = () => { LAB_TERMUAT[url] = 1; ok(); }; s.onerror = () => { s.remove(); gagal(new Error(pesan || 'Lab Virtual belum bisa dimuat.')); };
   document.head.appendChild(s);
 });
 function muatLab_(){
@@ -6774,7 +6799,7 @@ const PETAK_GAME = [
   ['tts', '#0f766e', 'Isi kotak dari petunjuk', [[11, 31, 'S'], [31, 31, 'E'], [51, 31, 'L'], [71, 31, ''], [91, 31, ''], [31, 11, 'G'], [31, 51, 'N'], [71, 51, '']].map(k => `<rect x="${k[0]}" y="${k[1]}" width="18" height="18" rx="3" fill="#fff"/><text x="${k[0] + 9}" y="${k[1] + 14}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">${k[2]}</text>`).join('')],
   ['lari', '#be123c', 'Lari, lompat, pilih jawaban', '<path d="M48 14 10 78h100L72 14z" fill="#fff" opacity=".22"/><path d="M56 14 44 78M64 14 76 78" stroke="#fff" stroke-width="1.5" opacity=".6"/><ellipse cx="60" cy="58" rx="17" ry="13" fill="#fb7185"/><ellipse cx="60" cy="54" rx="9" ry="4" fill="#e11d48"/><circle cx="54" cy="61" r="2.5" fill="#fff"/><circle cx="66" cy="61" r="2.5" fill="#fff"/><circle cx="33" cy="52" r="6" fill="#7dd3fc"/><circle cx="82" cy="36" r="5" fill="#86efac"/>'],
   ['tebak', '#7c3aed', 'Tebak istilah per huruf', [0, 1, 2, 3, 4, 5].map(i => `<ellipse cx="60" cy="22" rx="8" ry="13" fill="#fde68a" transform="rotate(${i * 60} 60 40)"/>`).join('') + '<circle cx="60" cy="40" r="8" fill="#b45309"/>'],
-  ['organ', '#0369a1', 'Letakkan nama di gambar', '<path d="M44 78c0-26-2-34 10-38v-6a11 11 0 1 1 12 0v6c12 4 10 12 10 38z" fill="#f8cfa8"/><path d="M62 52c6-3 9 3 6 8-2 3-4 5-6 6-3-2-6-5-5-9 1-3 3-5 5-5z" fill="#dc2626"/><path d="M66 58h24" stroke="#fff" stroke-width="2"/><rect x="88" y="51" width="24" height="14" rx="5" fill="#fff"/><path d="M50 26H32" stroke="#fff" stroke-width="2"/><rect x="8" y="19" width="24" height="14" rx="5" fill="#fff"/>'],
+  ['organ', '#0369a1', '40 level gambar biologi', '<path d="M44 78c0-26-2-34 10-38v-6a11 11 0 1 1 12 0v6c12 4 10 12 10 38z" fill="#f8cfa8"/><path d="M62 52c6-3 9 3 6 8-2 3-4 5-6 6-3-2-6-5-5-9 1-3 3-5 5-5z" fill="#dc2626"/><path d="M66 58h24" stroke="#fff" stroke-width="2"/><rect x="88" y="51" width="24" height="14" rx="5" fill="#fff"/><path d="M50 26H32" stroke="#fff" stroke-width="2"/><rect x="8" y="19" width="24" height="14" rx="5" fill="#fff"/>'],
   ['rantai', '#15803d', 'Susun siapa memakan siapa', '<g font-size="22" text-anchor="middle"><text x="18" y="48">🌾</text><text x="60" y="48">🐸</text><text x="102" y="48">🦅</text></g><path d="M33 40h10m-4-4 4 4-4 4M75 40h10m-4-4 4 4-4 4" stroke="#fff" stroke-width="2.5" fill="none"/>'],
   ['memori', '#be185d', 'Cari pasangan kartu', [[22, 12], [50, 12], [78, 12], [22, 44], [50, 44], [78, 44]].map((p, i) => `<rect x="${p[0]}" y="${p[1]}" width="22" height="26" rx="4" fill="${i === 1 || i === 3 ? '#fde68a' : '#fff'}" opacity="${i === 1 || i === 3 ? 1 : .55}"/>`).join('')],
   ['kilat', '#c2410c', '60 detik, benar atau salah?', '<rect x="38" y="12" width="44" height="54" rx="7" fill="#fff" transform="rotate(8 60 40)"/><path d="m52 42 7 7 13-16" stroke="#16a34a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="m14 34 12 12m0-12L14 46" stroke="#fecaca" stroke-width="4" stroke-linecap="round"/><path d="m94 40 6 6 10-12" stroke="#bbf7d0" stroke-width="4" fill="none" stroke-linecap="round"/>'],
@@ -6804,11 +6829,11 @@ function papanKetik_(aksi, status, hapus){
   return `<div class="ketik">${['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((b, i) => `<div>${b.split('').map(h =>
     `<button class="${status[h] || ''}" ${status[h] ? 'disabled' : ''} onclick="${aksi}('${h}')">${h}</button>`).join('')}${i === 2 && hapus ? `<button class="hps" aria-label="Hapus huruf" onclick="${aksi}('HAPUS')">⌫</button>` : ''}</div>`).join('')}</div>`;
 }
-function kepalaGame_(judul, ket, warna, kanan){
-  return `<div class="g-kepala" style="background:${warna}"><button aria-label="Kembali ke daftar game" onclick="go('game')">✕</button>
+function kepalaGame_(judul, ket, warna, kanan, kembali){
+  return `<div class="g-kepala" style="background:${warna}"><button aria-label="${kembali ? 'Kembali ke pilihan materi' : 'Kembali ke daftar game'}" onclick="${kembali || "go('game')"}">${kembali ? '‹' : '✕'}</button>
     <div class="grow"><b>${judul}</b><div class="small" id="gKet">${ket}</div></div>${kanan || ''}</div>`;
 }
-function layarSelesai_(id, judul, skor, ket, tambahan){
+function layarSelesai_(id, judul, skor, ket, tambahan, tombol){
   const r = catatGame_(id, skor);
   S.game = null;
   document.body.classList.remove('main-game'); window.scrollTo(0, 0);
@@ -6817,7 +6842,7 @@ function layarSelesai_(id, judul, skor, ket, tambahan){
       <div style="font-size:26px;margin-top:4px">${gambarBintang_(bintang_(id, skor))}</div>
       <div class="small muted" style="margin-top:6px">${r.rekor ? '<b style="color:var(--ok)">Rekor baru!</b>' : 'Skor terbaikmu ' + r.terbaik}</div></div>
     ${tambahan || ''}
-    <button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.mainGame('${id}')">Main lagi</button>
+    ${tombol || `<button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.mainGame('${id}')">Main lagi</button>`}
     <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="go('game')">Pilih game lain</button></div>`;
 }
 const daftarIstilah_ = (judul, list) => list.length ? `<div class="card" style="text-align:left"><b>${judul}</b>${list.map(x =>
@@ -7118,7 +7143,7 @@ const aksiGame = {
     S.gameMin = id === 'memori' ? 6 : 3; 
     if ((id === 'tts' || id === 'tebak') && bankKata_(S.topikGame).length < 6) S.topikGame = 'semua';
     setCrumb('Game'); jejak_('game/'); document.body.classList.add('main-game'); window.scrollTo(0, 0);
-    ({ tts: mulaiTTS, lari: mulaiLari, tebak: mulaiTebak, organ: mulaiOrgan, rantai: mulaiRantai, memori: mulaiMemori, kilat: mulaiKilat, pilah: mulaiPilah, kebun: mulaiKebun, imun: mulaiImun, labirin: mulaiLabirin })[id]();
+    ({ tts: mulaiTTS, lari: mulaiLari, tebak: mulaiTebak, organ: pilihOrgan, rantai: mulaiRantai, memori: mulaiMemori, kilat: mulaiKilat, pilah: mulaiPilah, kebun: mulaiKebun, imun: mulaiImun, labirin: mulaiLabirin })[id]();
   },
   ttsBaru: () => jalan(async () => {
     if (!await tanya('Buat teka-teki baru? Isian yang sekarang akan hilang.')) return;
@@ -7194,46 +7219,74 @@ document.addEventListener('keydown', e => {
    ===================================================================== */
 
 /* ---------- Pasang Organ ---------- */
-/* titik: [nama, x pin, y pin, x sasaran, y sasaran] (sasaran diisi bila pin memakai garis penunjuk) */
-const PAPAN_ORGAN = [
-  { judul: 'Organ tubuh manusia', gbr: `<circle cx="160" cy="36" r="31" fill="#f8cfa8"/><path d="M146 60v20c-42 6-66 14-74 34-6 40 0 120-4 236h184c-4-116 2-196-4-236-8-20-32-28-74-34V60z" fill="#f8cfa8"/>
-      <path d="M140 32c-4-14 8-22 20-20 12-2 24 6 20 20-2 10-12 11-20 10-8 1-18 0-20-10z" fill="#f9a8d4" stroke="#db2777" stroke-width="1.5"/><path d="M160 13v28M148 22q6 4 0 10M172 22q-6 4 0 10" stroke="#db2777" fill="none"/>
-      <path d="M160 76v28M160 104l-14 12M160 104l14 12" stroke="#94a3b8" stroke-width="7" fill="none" stroke-linecap="round"/>
-      <path d="M150 104c-26 0-40 30-38 66 12 6 30 2 38-4zM170 104c26 0 40 30 38 66-12 6-30 2-38-4z" fill="#fda4af" stroke="#e11d48" stroke-width="1.5"/>
-      <path d="M170 134c14-4 22 8 16 22-4 10-12 16-16 18-10-6-18-18-14-30 2-8 8-12 14-10z" fill="#dc2626" stroke="#7f1d1d" stroke-width="1.5"/>
-      <path d="M96 186c20-10 56-8 72-2-4 18-26 32-52 34-18 2-26-14-20-32z" fill="#92400e" stroke="#451a03" stroke-width="1.5"/>
-      <path d="M176 178c4 10 26 2 34 14 8 16-10 34-30 32-10-2-12-8-10-14 14 0 12-12 4-18z" fill="#fb923c" stroke="#9a3412" stroke-width="1.5"/>
-      <path d="M92 226c-12 0-14 28 0 30 10 0 6-8 6-15s4-15-6-15zM228 226c12 0 14 28 0 30-10 0-6-8-6-15s-4-15 6-15z" fill="#be123c" stroke="#4c0519" stroke-width="1.5"/>
-      <path d="M118 316v-64h84v70h-36v18" stroke="#b45309" stroke-width="17" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M134 272h50q6 8 0 14h-46q-8 7 0 14h46q6 8 0 13h-40" stroke="#f472b6" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
-    titik: [['Otak', 160, 28], ['Paru-paru', 128, 140], ['Jantung', 172, 154], ['Hati', 122, 202], ['Lambung', 195, 206], ['Ginjal', 230, 241], ['Usus besar', 118, 284], ['Usus halus', 162, 292]] },
-  { judul: 'Sel tumbuhan', gbr: `<rect x="16" y="16" width="288" height="270" rx="26" fill="#bef264" stroke="#4d7c0f" stroke-width="9"/><rect x="30" y="30" width="260" height="242" rx="18" fill="#f0fdf4" stroke="#0f766e" stroke-width="3"/>
-      <path d="M150 104c40-22 110-6 112 44s-18 88-62 86-80-10-82-52 4-62 32-78z" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>
-      <circle cx="86" cy="92" r="38" fill="#c4b5fd" stroke="#6d28d9" stroke-width="2.5"/><circle cx="92" cy="98" r="12" fill="#6d28d9"/>
-      ${[[78, 232], [222, 66], [250, 252]].map(p => `<g transform="translate(${p[0]} ${p[1]})"><ellipse rx="27" ry="15" fill="#22c55e" stroke="#166534" stroke-width="2"/><path d="M-14-5v10M-5-8v16M5-8v16M14-5v10" stroke="#166534" stroke-width="3"/></g>`).join('')}
-      ${[[156, 60], [158, 254]].map(p => `<g transform="translate(${p[0]} ${p[1]})"><ellipse rx="25" ry="12" fill="#fdba74" stroke="#c2410c" stroke-width="2"/><path d="M-18 0l6-6 6 12 6-12 6 12 6-12 6 6" stroke="#c2410c" stroke-width="2" fill="none"/></g>`).join('')}`,
-    titik: [['Dinding sel', 46, 326, 46, 288], ['Membran sel', 118, 326, 118, 272], ['Nukleus', 80, 84], ['Vakuola', 196, 166], ['Kloroplas', 78, 232], ['Mitokondria', 156, 60], ['Sitoplasma', 56, 172]] },
-  { judul: 'Bagian bunga', gbr: `<path d="M160 250v96" stroke="#16a34a" stroke-width="11" stroke-linecap="round"/>
-      <path d="M150 250C70 252 18 190 30 78c56 14 106 70 126 150zM170 250c80 2 132-60 120-172-56 14-106 70-126 150z" fill="#f9a8d4" stroke="#db2777" stroke-width="2"/>
-      <path d="M156 262c-40 4-66-8-78-34 34-4 62 8 78 34zM164 262c40 4 66-8 78-34-34-4-62 8-78 34z" fill="#4ade80" stroke="#15803d" stroke-width="2"/>
-      <path d="M148 236C132 190 116 160 108 134M172 236c16-46 32-76 40-102" stroke="#a16207" stroke-width="4" fill="none"/><ellipse cx="106" cy="122" rx="11" ry="17" fill="#facc15" stroke="#a16207" stroke-width="2" transform="rotate(-18 106 122)"/><ellipse cx="214" cy="122" rx="11" ry="17" fill="#facc15" stroke="#a16207" stroke-width="2" transform="rotate(18 214 122)"/>
-      <path d="M160 206V92" stroke="#65a30d" stroke-width="9"/><ellipse cx="160" cy="84" rx="20" ry="10" fill="#a3e635" stroke="#4d7c0f" stroke-width="2"/><ellipse cx="160" cy="226" rx="23" ry="30" fill="#bef264" stroke="#4d7c0f" stroke-width="2"/><circle cx="154" cy="240" r="5" fill="#fff"/><circle cx="167" cy="240" r="5" fill="#fff"/>`,
-    titik: [['Mahkota', 58, 150], ['Kelopak', 104, 240], ['Kepala putik', 160, 84], ['Kepala sari', 214, 122], ['Bakal buah', 160, 216], ['Tangkai bunga', 160, 312]] },
-  { judul: 'Bagian mata', gbr: `<path d="M268 196c26 4 34 20 52 24v26c-26-2-40-12-62-22z" fill="#fcd34d" stroke="#a16207" stroke-width="2"/><circle cx="172" cy="176" r="114" fill="#fff" stroke="#94a3b8" stroke-width="7"/>
-      <path d="M150 74a104 104 0 1 1 0 204" fill="none" stroke="#fb923c" stroke-width="8"/><path d="M80 112Q22 176 80 240" fill="#e0f2fe" stroke="#0ea5e9" stroke-width="5"/>
-      <path d="M86 108l12 44M86 244l12-44" stroke="#92400e" stroke-width="13" stroke-linecap="round"/><ellipse cx="124" cy="176" rx="16" ry="38" fill="#bae6fd" stroke="#0284c7" stroke-width="3"/>`,
-    titik: [['Kornea', 22, 128, 54, 160], ['Iris', 60, 60, 91, 128], ['Pupil', 34, 262, 97, 180], ['Lensa', 168, 118, 128, 158], ['Retina', 216, 176, 274, 176], ['Saraf mata', 292, 296, 292, 224]] }
-];
-function mulaiOrgan(){ S.game = { jenis: 'organ', papan: acak_(PAPAN_ORGAN), i: 0, skor: 0, salah: 0, isi: {}, pilih: '', gagal: [] }; siapkanOrgan_(); }
-function siapkanOrgan_(){ const G = S.game; G.isi = {}; G.pilih = ''; G.nama = acak_(G.papan[G.i].titik.map(t => t[0])); renderOrgan(); }
+/* Gambar tiap level ada di organ.js. Tersimpan di perangkat: organLevel[nomor level] = { poin, bintang } (hasil terbaik).
+   Skor game = jumlah poin terbaik semua level. */
+const BERKAS_ORGAN = 'organ.js?v=1'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+const NYAWA_ORGAN = 5;
+const NAMA_TAMPIL = 6; // nama yang tampil sekaligus, supaya gambar dan pilihannya muat di satu layar HP
+const nilaiOrgan_ = n => 8 + n * 2; // poin tiap bagian yang benar; makin tinggi levelnya makin besar
+const bonusOrgan_ = n => nilaiOrgan_(n) * 2; // bila tanpa salah
+const totalOrgan_ = st => Object.values(st.organLevel || {}).reduce((a, x) => a + x.poin, 0);
+/** level tertinggi yang boleh dimainkan. Di perangkat baru dihitung dari skor di server: skor sebesar itu
+    hanya mungkin dicapai bila level-level sebelumnya sudah dimainkan. */
+function levelOrgan_(st){
+  const saya = ((S.dgame && S.dgame.siswa) || []).find(x => x.id === S.user.id), skor = saya && saya.skor.organ ? saya.skor.organ.terbaik : 0;
+  let buka = 1, sisa = skor;
+  if (skor > 300) for (const P of LEVEL_ORGAN) { const n = LEVEL_ORGAN.indexOf(P) + 1; sisa -= P.titik.length * nilaiOrgan_(n) + bonusOrgan_(n); if (sisa <= 0) break; buka = n + 1; }
+  while ((st.organLevel || {})[buka]) buka++;
+  return Math.min(buka, LEVEL_ORGAN.length);
+}
+async function pilihOrgan(){
+  S.game = null;
+  const tunggu = muatSkrip_(BERKAS_ORGAN, 'Gambar Pasang Organ belum bisa dimuat.');
+  if (tunggu) {
+    main.innerHTML = MUAT_;
+    const langkah = LANGKAH;
+    try { await tunggu; } catch (e) {
+      if (langkah === LANGKAH) main.innerHTML = `<div class="g-tebak">${kepalaGame_('Pasang Organ', '', '#0369a1')}<div class="card"><p>${esc(e.message)} Periksa koneksi internet, lalu coba lagi.</p><button class="btn" onclick="act.mainGame('organ')">Coba lagi</button></div></div>`;
+      return;
+    }
+    if (langkah !== LANGKAH) return; // siswa sudah pindah halaman
+  }
+  const st = load(kunciGame_()) || {}, hasil = st.organLevel || {}, buka = levelOrgan_(st), lulus = Object.keys(hasil).length;
+  main.innerHTML = `<div class="g-tebak">${kepalaGame_('Pasang Organ', lulus ? `${lulus} dari ${LEVEL_ORGAN.length} level selesai` : 'Mulai dari level 1', '#0369a1', `<span class="g-skor" style="text-align:center;line-height:1.1">${totalOrgan_(st)}<small style="display:block;font-size:12px;font-weight:600">poin</small></span>`)}
+    <button class="btn" style="width:100%;min-height:52px;border-radius:14px;margin-bottom:14px" onclick="act.organMain(${buka})">${lulus || buka > 1 ? 'Main' : 'Mulai'} level ${buka}: ${LEVEL_ORGAN[buka - 1].judul}</button>
+    ${[...new Set(LEVEL_ORGAN.map(P => P.tingkat))].map(t => `<h3 style="margin:0">${t}</h3><div class="organ-level">${LEVEL_ORGAN.map((P, i) => {
+      const n = i + 1, h = hasil[n], kunci = n > buka;
+      return P.tingkat !== t ? '' : `<button class="${n === buka ? 'kini' : ''}" ${kunci ? 'disabled' : ''} onclick="act.organMain(${n})"><span class="g-gambar"><svg viewBox="0 0 320 350" aria-hidden="true">${P.gbr}</svg>${kunci ? '<span class="kunci" aria-hidden="true">🔒</span>' : ''}</span>
+        <span class="g-isi"><b>Level ${n}</b><small>${P.judul}</small><small>${h ? gambarBintang_(h.bintang) + ' ' + h.poin : kunci ? 'Terkunci' : 'Hingga ' + (P.titik.length * nilaiOrgan_(n) + bonusOrgan_(n)) + ' poin'}</small></span></button>`;
+    }).join('')}</div>`).join('')}</div>`;
+}
+/** letak nomor: menempel pada bagiannya, atau berderet di tepi kiri/kanan sesuai urutan tinggi supaya garisnya tidak bersilang */
+function pinOrgan_(P){
+  if (P.langsung) return P.titik.map(t => [t[4] || t[2], t[5] || t[3]]);
+  const JARAK = 30, out = [];
+  ['L', 'R'].forEach(sisi => {
+    const a = P.titik.map((t, i) => ({ i: i, y: t[3], sisi: t[4] || (t[2] < 160 ? 'L' : 'R') })).filter(q => q.sisi === sisi).sort((p, q) => p.y - q.y);
+    a.forEach((q, k) => { q.y = Math.max(q.y, k ? a[k - 1].y + JARAK : 17); });
+    for (let k = a.length - 1; k >= 0; k--) a[k].y = Math.min(a[k].y, k === a.length - 1 ? 333 : a[k + 1].y - JARAK);
+    a.forEach(q => { out[q.i] = [sisi === 'L' ? 17 : 303, q.y]; });
+  });
+  return out;
+}
+function mulaiOrgan(n){
+  const P = LEVEL_ORGAN[n - 1];
+  S.game = { jenis: 'organ', n: n, P: P, pin: pinOrgan_(P), nama: acak_(P.titik.map(t => t[0])), skor: 0, salah: 0, isi: {}, pilih: '', info: P.petunjuk || '' };
+  renderOrgan();
+}
 function renderOrgan(){
-  const G = S.game, P = G.papan[G.i], sisa = G.nama.filter(n => !Object.values(G.isi).includes(n)), tuntas = !sisa.length;
-  main.innerHTML = `<div class="g-tebak">${kepalaGame_('Pasang Organ', `Gambar ${G.i + 1} dari ${G.papan.length}: ${P.judul}`, '#0369a1', `<span class="g-skor">${G.skor}</span>`)}
-    <div class="organ-wadah"><svg viewBox="0 0 320 350" aria-label="${P.judul}">${P.gbr}${P.titik.map(t => t[3] ? `<path d="M${t[1]} ${t[2]}L${t[3]} ${t[4]}" stroke="#0f172a" stroke-width="2"/><circle cx="${t[3]}" cy="${t[4]}" r="4" fill="#0f172a"/>` : '').join('')}</svg>
-      ${P.titik.map((t, i) => `<button class="pin-organ ${G.isi[i] ? 'ok' : ''}" data-pin="${i}" ${G.isi[i] ? 'disabled' : ''} style="left:${t[1] / 3.2}%;top:${t[2] / 3.5}%" aria-label="Titik ${i + 1}${G.isi[i] ? ', ' + G.isi[i] : ''}" onclick="act.organPin(${i})">${i + 1}</button>`).join('')}</div>
-    <div class="organ-daftar">${P.titik.map((t, i) => `<span class="${G.isi[i] ? 'ok' : ''}"><b>${i + 1}</b> ${G.isi[i] || '…'}</span>`).join('')}</div>
-    ${tuntas ? `<button class="btn" style="width:100%;min-height:50px;margin-top:12px" onclick="act.organLanjut()">${G.i === G.papan.length - 1 ? 'Lihat hasil' : 'Gambar berikutnya'}</button>`
-      : `<p class="small muted" style="text-align:center;margin:10px 0 8px">${G.pilih ? `Sekarang ketuk nomor letak <b>${G.pilih}</b>` : 'Seret nama ke nomor yang tepat, atau ketuk nama lalu ketuk nomornya'}</p>
-      <div class="organ-nama">${sisa.map(n => `<button class="${n === G.pilih ? 'on' : ''}" onpointerdown="act.organAmbil(event,'${n}')" onclick="if(!event.detail)act.organPilih('${n}')">${n}</button>`).join('')}</div>`}</div>`;
+  const G = S.game, P = G.P, sisa = G.nama.filter(n => !Object.values(G.isi).includes(n)), nyawa = NYAWA_ORGAN - G.salah, habis = nyawa <= 0, tuntas = !sisa.length;
+  const kls = i => G.isi[i] ? 'ok' : habis ? 'lewat' : '', nama = i => G.isi[i] || (habis ? P.titik[i][0] : '');
+  const garis = P.titik.map((t, i) => { const [x, y] = G.pin[i]; return x === t[2] && y === t[3] ? '' : `<path d="M${x} ${y}L${t[2]} ${t[3]}" stroke="#fff" stroke-width="3.6"/><path d="M${x} ${y}L${t[2]} ${t[3]}" stroke="#0f172a" stroke-width="1.6"/><circle class="ujung-organ ${kls(i)}" data-pin="${i}" cx="${t[2]}" cy="${t[3]}" r="3.6" fill="#0f172a" stroke="#fff" stroke-width="1.4"/>`; }).join('');
+  main.innerHTML = `<div class="g-tebak">${kepalaGame_('Level ' + G.n, P.judul, '#0369a1', `<span style="text-align:right"><span class="g-skor" style="padding:0">${G.skor}</span><span class="organ-nyawa" role="img" aria-label="Sisa ${Math.max(0, nyawa)} nyawa" style="display:block">${'♥'.repeat(Math.max(0, nyawa))}<i>${'♥'.repeat(Math.min(NYAWA_ORGAN, G.salah))}</i></span></span>`, "act.mainGame('organ')")}
+    <div class="organ-wadah"><svg viewBox="0 0 320 350" role="img" aria-label="${P.judul}">${P.gbr}${garis}</svg>
+      ${G.pin.map((p, i) => `<button class="pin-organ ${kls(i)}" data-pin="${i}" ${kls(i) ? 'disabled' : ''} style="left:${p[0] / 3.2}%;top:${p[1] / 3.5}%" aria-label="Titik ${i + 1}${nama(i) ? ', ' + nama(i) : ''}" onclick="act.organPin(${i})">${i + 1}</button>`).join('')}</div>
+    ${tuntas ? `<div class="organ-info" aria-live="polite"><b style="color:var(--ok)">Semua bagian terpasang!</b></div><button class="btn" style="width:100%;min-height:50px" onclick="act.organSelesai()">Lihat hasil</button>`
+      : habis ? `<div class="organ-info" aria-live="polite"><b style="color:var(--bad)">Nyawamu habis</b>Pelajari jawaban di bawah, lalu coba lagi.</div><button class="btn" style="width:100%;min-height:50px" onclick="act.organMain(${G.n})">Ulangi level ${G.n}</button>`
+      : `<div class="organ-info" aria-live="polite"><span>${G.pilih ? `Sekarang ketuk nomor letak <b>${G.pilih}</b>` : G.info || 'Seret nama ke nomor yang tepat, atau ketuk nama lalu ketuk nomornya'}</span></div>
+      <div class="organ-nama">${sisa.slice(0, NAMA_TAMPIL).map(n => `<button class="${n === G.pilih ? 'on' : ''}" onpointerdown="act.organAmbil(event,'${n}')" onclick="if(!event.detail)act.organPilih('${n}')">${n}</button>`).join('')}</div>
+      ${sisa.length > NAMA_TAMPIL ? `<p class="small muted" style="text-align:center;margin:8px 0 0">${sisa.length - NAMA_TAMPIL} nama lain muncul setelah ada yang terpasang</p>` : ''}`}
+    ${P.titik.some((t, i) => nama(i)) ? `<ul class="organ-daftar card">${P.titik.map((t, i) => nama(i) ? `<li class="${kls(i)}"><b>${i + 1}</b><span><strong>${nama(i)}</strong><small>${t[1]}</small></span></li>` : '').join('')}</ul>` : ''}</div>`;
 }
 
 /* ---------- Rantai Makanan ---------- */
@@ -7504,18 +7557,33 @@ Object.assign(aksiGame, {
       g.remove(); if (v.type !== 'pointerup' || !S.game || S.game.jenis !== 'organ') return;
       // pin terdekat dari titik lepas (toleransi agar mudah di layar kecil)
       let dekat = null, jarak = 34;
-      $$('.pin-organ:not(.ok)').forEach(p => { const k = p.getBoundingClientRect(), d = Math.hypot(k.left + k.width / 2 - v.clientX, k.top + k.height / 2 - v.clientY); if (d < jarak) { jarak = d; dekat = p; } });
+      $$('.pin-organ:not(.ok),.ujung-organ:not(.ok)').forEach(p => { const k = p.getBoundingClientRect(), d = Math.hypot(k.left + k.width / 2 - v.clientX, k.top + k.height / 2 - v.clientY); if (d < jarak) { jarak = d; dekat = p; } });
       if (dekat) { S.game.pilih = n; act.organPin(+dekat.dataset.pin); }
     };
     window.addEventListener('pointermove', gerak); window.addEventListener('pointerup', lepas); window.addEventListener('pointercancel', lepas);
   },
   organPin(i){
-    const G = S.game, benar = G.papan[G.i].titik[i][0];
-    if (!G.pilih) { toast('Pilih nama organ dulu, lalu ketuk nomornya'); return; }
-    if (G.pilih === benar) { G.isi[i] = benar; G.skor += 10; } else { G.skor = Math.max(0, G.skor - 3); G.salah++; toast('Nomor ' + (i + 1) + ' bukan ' + G.pilih + '. Coba lagi!', true); }
+    const G = S.game, t = G.P.titik[i], v = nilaiOrgan_(G.n);
+    if (G.isi[i] || G.salah >= NYAWA_ORGAN) return;
+    if (!G.pilih) { toast('Pilih nama bagian dulu, lalu ketuk nomornya'); return; }
+    if (G.pilih === t[0]) { G.isi[i] = t[0]; G.skor += v; G.info = `<b style="color:var(--ok)">${t[0]}</b>: ${t[1]}`; }
+    else { G.skor = Math.max(0, G.skor - Math.round(v / 3)); G.salah++; G.info = `<b style="color:var(--bad)">Nomor ${i + 1} bukan ${G.pilih}.</b> Coba lagi!`; }
     G.pilih = ''; renderOrgan();
   },
-  organLanjut(){ const G = S.game; if (++G.i >= G.papan.length) return layarSelesai_('organ', G.salah ? 'Semua terpasang!' : 'Sempurna!', G.skor, G.salah ? G.salah + ' kali salah pasang' : 'Tanpa satu pun kesalahan'); siapkanOrgan_(); },
+  organMain(n){ document.body.classList.add('main-game'); window.scrollTo(0, 0); mulaiOrgan(n); },
+  organSelesai(){
+    const G = S.game, n = G.n, bintang = G.salah ? G.salah < 3 ? 2 : 1 : 3, poin = G.skor + (G.salah ? 0 : bonusOrgan_(n)), st = load(kunciGame_()) || {};
+    st.organLevel = st.organLevel || {};
+    const lama = st.organLevel[n] || { poin: 0, bintang: 0 };
+    st.organLevel[n] = { poin: Math.max(lama.poin, poin), bintang: Math.max(lama.bintang, bintang) };
+    store(kunciGame_(), st);
+    const akhir = n === LEVEL_ORGAN.length;
+    layarSelesai_('organ', akhir ? 'Level terakhir selesai!' : `Level ${n} selesai!`, totalOrgan_(st),
+      `total poin Pasang Organ<br><b>${G.P.judul}: ${bintang} dari 3 bintang</b><br><span class="small muted">+${poin} poin · ${G.salah ? G.salah + ' kali salah pasang' : 'tanpa salah, sudah termasuk bonus ' + bonusOrgan_(n)}</span>`, '',
+      `${akhir ? '' : `<button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.organMain(${n + 1})">Lanjut ke level ${n + 1}: ${LEVEL_ORGAN[n].judul}</button>`}
+      <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="act.organMain(${n})">Ulangi level ${n}</button>
+      <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="act.mainGame('organ')">Pilih level</button>`);
+  },
   rantaiPilih(i){
     const G = S.game, r = G.ronde[G.i][1];
     if (i === G.susun) { G.susun++; G.pesan = ''; if (G.susun === r.length) G.skor += Math.max(5, 20 - G.salah * 5); }
@@ -7596,7 +7664,7 @@ Object.assign(aksiGame, {
 
 /* ---------- Papan skor kelas ---------- */
 const NAMA_GAME = { tts: 'Teka-teki silang', lari: 'Lari Sel', tebak: 'Tebak Kata', organ: 'Pasang Organ', rantai: 'Rantai Makanan', memori: 'Kartu Memori', kilat: 'Benar atau Salah', pilah: 'Pilah Makhluk Hidup', kebun: 'Kebun Mini', imun: 'Pertahanan Tubuh', labirin: 'Labirin Sel' };
-const BINTANG = { tts: [50, 75, 95], lari: [150, 350, 700], tebak: [40, 65, 85], organ: [120, 200, 250], rantai: [60, 100, 140], memori: [40, 65, 85], kilat: [60, 140, 220], pilah: [100, 220, 400], kebun: [3, 10, 25], imun: [250, 500, 700], labirin: [150, 400, 800] };
+const BINTANG = { tts: [50, 75, 95], lari: [150, 350, 700], tebak: [40, 65, 85], organ: [200, 3000, 10000], rantai: [60, 100, 140], memori: [40, 65, 85], kilat: [60, 140, 220], pilah: [100, 220, 400], kebun: [3, 10, 25], imun: [250, 500, 700], labirin: [150, 400, 800] };
 const bintang_ = (g, skor) => BINTANG[g].filter(b => skor >= b).length;
 const jumlahBintang_ = skor => Object.keys(skor || {}).reduce((a, g) => a + (BINTANG[g] ? bintang_(g, skor[g].terbaik) : 0), 0);
 const jumlahMain_ = skor => Object.keys(skor || {}).reduce((a, g) => a + (NAMA_GAME[g] ? skor[g].kali : 0), 0); // nilai Lab Virtual (pk…) tidak dihitung
