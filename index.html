@@ -356,6 +356,9 @@ body.gelap .memori .jwb.buka{color:#f9a8d4}
 .kebun-svg{width:min(210px,60vw)}
 .kebun-rawat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .kebun-rawat span{border:2px dashed var(--line);border-radius:12px;padding:8px 4px;font-size:13px} .kebun-rawat .ok{border:2px solid var(--ok);background:var(--ok-soft);color:var(--ok);font-weight:700}
+.kebun-pilih{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:12px}
+.kebun-pilih button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 8px 12px;border:2px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font:inherit;text-align:center;cursor:pointer;touch-action:manipulation}
+.kebun-pilih button:hover{border-color:var(--ok)} .kebun-pilih button:focus-visible{outline:3px solid var(--ok);outline-offset:2px} .kebun-pilih svg{width:min(130px,100%)} .kebun-pilih small{font-size:13px;color:var(--muted);line-height:1.3}
 .kebun-tombol{display:flex;flex-direction:column;gap:8px} .kebun-tombol .btn{min-height:50px}
 .im-pasukan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .im-pasukan button{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:5px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;padding:4px 2px;min-height:56px;cursor:pointer;touch-action:manipulation}
@@ -6773,7 +6776,7 @@ const PETAK_GAME = [
   ['memori', '#be185d', 'Pilih materi, cari pasangan kartu', [[22, 12], [50, 12], [78, 12], [22, 44], [50, 44], [78, 44]].map((p, i) => `<rect x="${p[0]}" y="${p[1]}" width="22" height="26" rx="4" fill="${i === 1 || i === 3 ? '#fde68a' : '#fff'}" opacity="${i === 1 || i === 3 ? 1 : .55}"/>`).join('')],
   ['kilat', '#c2410c', 'Pilih materi, jawab dalam 60 detik', '<rect x="38" y="12" width="44" height="54" rx="7" fill="#fff" transform="rotate(8 60 40)"/><path d="m52 42 7 7 13-16" stroke="#16a34a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="m14 34 12 12m0-12L14 46" stroke="#fecaca" stroke-width="4" stroke-linecap="round"/><path d="m94 40 6 6 10-12" stroke="#bbf7d0" stroke-width="4" fill="none" stroke-linecap="round"/>'],
   ['pilah', '#4d7c0f', 'Masukkan ke kelompoknya', '<g font-size="24" text-anchor="middle"><text x="60" y="34">🦎</text></g><path d="M12 52h28l-4 20H16zM46 52h28l-4 20H50zM80 52h28l-4 20H84z" fill="#fff" opacity=".9"/>'],
-  ['kebun', '#166534', 'Rawat tanaman tiap hari', '<path d="M44 58h32l-5 18H49z" fill="#ea580c"/><path d="M60 58V22" stroke="#86efac" stroke-width="4"/><path d="M60 44q-12-12-24-2 12 10 24 2zM60 34q12-12 24-2-12 10-24 2z" fill="#4ade80"/><circle cx="60" cy="18" r="7" fill="#fde047"/><circle cx="100" cy="18" r="8" fill="#fde047"/>'],
+  ['kebun', '#166534', 'Pilih tanaman, rawat tiap hari', '<path d="M44 58h32l-5 18H49z" fill="#ea580c"/><path d="M60 58V22" stroke="#86efac" stroke-width="4"/><path d="M60 44q-12-12-24-2 12 10 24 2zM60 34q12-12 24-2-12 10-24 2z" fill="#4ade80"/><circle cx="60" cy="18" r="7" fill="#fde047"/><circle cx="100" cy="18" r="8" fill="#fde047"/>'],
   ['pertahanan', '#1d4ed8', 'Lawan kuman, level demi level', '<circle cx="34" cy="42" r="17" fill="#dbeafe"/><circle cx="34" cy="42" r="12" fill="#60a5fa"/><path d="M54 42h12m0 0 6-6m-6 6 6 6" stroke="#fff" stroke-width="3" fill="none"/><g stroke="#4ade80" stroke-width="3">' + [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<path d="M94 42l${(Math.cos(i * .785) * 19).toFixed(1)} ${(Math.sin(i * .785) * 19).toFixed(1)}"/>`).join('') + '</g><circle cx="94" cy="42" r="12" fill="#22c55e"/>']
 ];
 async function sGame(){
@@ -6787,7 +6790,7 @@ async function sGame(){
       <p class="small muted">Belajar sambil bermain. Skor tidak masuk nilai.</p>
       <label for="gTopik" style="margin-top:0">Topik</label>
       <select id="gTopik" onchange="S.topikGame=this.value">${daftar.map(t => `<option value="${t[0]}" ${t[0] === topik ? 'selected' : ''}>${esc(t[1])}</option>`).join('')}</select>
-      <div class="small muted" style="margin-top:6px">Teka-teki silang, Lari Sel, Tebak Kata, Kartu Memori, dan Benar atau Salah punya pilihan materi sendiri. Labirin Sel, Pasang Organ, Rantai Makanan, dan Pilah Makhluk Hidup memakai isi sendiri.</div></div>
+      <div class="small muted" style="margin-top:6px">Teka-teki silang, Lari Sel, Tebak Kata, Kartu Memori, dan Benar atau Salah punya pilihan materi sendiri. Labirin Sel, Pasang Organ, Rantai Makanan, dan Pilah Makhluk Hidup memakai isi sendiri. Kebun Mini memakai soal campuran.</div></div>
     <div class="grid-game">${PETAK_GAME.map(([id, warna, ket, gbr]) => `<button class="petak" onclick="act.mainGame('${id}')"><span class="g-gambar" style="background:${warna}"><svg viewBox="0 0 120 80" aria-hidden="true">${gbr}</svg></span>
       <span class="g-isi"><b>${NAMA_GAME[id]}</b><small>${ket}</small>${st[id] && st[id].kali ? `<small>${gambarBintang_(bintang_(id, st[id].terbaik))} ${st[id].terbaik}</small>` : '<small class="muted">Belum dimainkan</small>'}</span></button>`).join('')}</div>
     <div class="card" style="margin-top:14px"><div class="item-head"><h2>Papan skor kelas</h2>${d.gagal || !d.papan ? '' : pilihPapan_(S.papanS || '', "S.papanS=this.value;$('#papanIsi').innerHTML=isiPapan_(S.dgame,this.value,S.user.id,10)")}</div>
@@ -7800,7 +7803,57 @@ function putarPilah_(G, w){
 }
 
 /* ---------- Kebun Mini (berlanjut tiap hari) ---------- */
-const TANAMAN = [['Tomat', '#ef4444', '#fde047'], ['Cabai', '#dc2626', '#fff'], ['Terong', '#7c3aed', '#c4b5fd'], ['Jeruk', '#f97316', '#fff'], ['Mangga', '#facc15', '#fef9c3']];
+/* Siswa memilih tanaman dulu, lalu merawatnya. Soalnya campuran dari kebun-soal.js (ditambah soal dari guru).
+   Tersimpan di perangkat, kebun_[id] = { v: 2, jenis: nomor di TANAMAN atau null (belum memilih), tahap, rawat, panen, total, hari, sisa, sudah: soal yang sudah terjawab benar } */
+const BERKAS_KEBUN = 'kebun-soal.js?v=1'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+/* Urutan jangan diubah: nomornya tersimpan di perangkat siswa. Tanpa gbr = tanaman lama, hanya untuk kebun yang sudah berjalan.
+   tahap = [nama tahap, penjelasan] pengganti TAHAP */
+const TANAMAN = [
+  { nama: 'Tomat', w: '#ef4444', bunga: '#fde047' }, { nama: 'Cabai', w: '#dc2626', bunga: '#fff' }, { nama: 'Terong', w: '#7c3aed', bunga: '#c4b5fd' },
+  { nama: 'Jeruk', w: '#f97316', bunga: '#fff' }, { nama: 'Mangga', w: '#facc15', bunga: '#fef9c3' },
+  { nama: 'Mawar', w: '#e11d48', ket: 'Bunga harum berduri', gbr: gbrMawar_, petik: 'Petik bunga', tahap: [
+    ['Biji', 'Biji mawar berada di dalam buah kecil yang disebut rose hip. Biji mulai tumbuh setelah menyerap air.'],
+    ['Kecambah', 'Mawar termasuk dikotil, jadi kecambahnya memiliki dua keping biji.'],
+    ['Bibit', 'Daun mawar adalah daun majemuk: satu tangkai memiliki beberapa anak daun dengan tepi bergerigi.'],
+    ['Tanaman muda', 'Batang mawar memiliki duri tajam yang melindunginya dari hewan pemakan tumbuhan.'],
+    ['Kuncup', 'Kelopak hijau membungkus dan melindungi mahkota bunga yang belum mekar.'],
+    ['Mekar', 'Warna dan harum mahkota menarik serangga untuk membantu penyerbukan. Mawar juga bisa diperbanyak dengan stek batang.']] },
+  { nama: 'Jagung', w: '#eab308', ket: 'Bertongkol, berbiji kuning', gbr: gbrJagung_, tahap: [
+    ['Biji', 'Biji jagung menyimpan cadangan makanan berupa amilum di bagian endosperma.'],
+    ['Kecambah', 'Jagung termasuk monokotil, jadi bijinya hanya memiliki satu keping.'],
+    ['Bibit', 'Daun jagung berbentuk pita dengan tulang daun sejajar. Akarnya serabut.'],
+    ['Tanaman muda', 'Batang jagung beruas-ruas dan tidak memiliki kambium, sehingga tidak terus membesar seperti pohon.'],
+    ['Berbunga', 'Bunga jantan ada di pucuk, bunga betina ada di tongkol. Angin membawa serbuk sari ke rambut jagung.'],
+    ['Berbuah', 'Setiap butir jagung terbentuk dari satu bunga betina yang berhasil dibuahi. Saatnya panen!']] },
+  { nama: 'Padi', w: '#ca8a04', ket: 'Penghasil beras', gbr: gbrPadi_, tahap: [
+    ['Benih', 'Gabah direndam dulu supaya menyerap air. Penyerapan air oleh biji ini disebut imbibisi.'],
+    ['Kecambah', 'Padi termasuk monokotil. Akar dan tunas muncul dari biji berkeping satu.'],
+    ['Bibit', 'Bibit padi dipindahkan dari persemaian ke sawah. Rongga udara di batang dan akarnya membantu padi hidup di lahan berair.'],
+    ['Beranak', 'Dari pangkal batang tumbuh banyak anakan, sehingga satu bibit menjadi satu rumpun.'],
+    ['Berbunga', 'Bunga padi kecil dan tersusun dalam malai. Umumnya padi menyerbuk sendiri.'],
+    ['Menguning', 'Butir padi terisi amilum, lalu malai merunduk karena berat. Saatnya panen!']] },
+  { nama: 'Teratai', w: '#ec4899', ket: 'Bunga cantik di atas air', gbr: gbrTeratai_, petik: 'Petik bunga', tahap: [
+    ['Biji', 'Biji teratai tumbuh di lumpur dasar kolam. Tumbuhan yang hidup di air disebut hidrofit.'],
+    ['Kecambah', 'Tunas tumbuh dari lumpur menuju permukaan air untuk mendapatkan cahaya.'],
+    ['Daun pertama', 'Tangkai daun berongga udara, sehingga daun bisa mengapung dan akar mendapat oksigen.'],
+    ['Daun melebar', 'Stomata teratai berada di sisi atas daun. Daun yang lebar memperbanyak penguapan.'],
+    ['Kuncup', 'Kuncup bunga muncul ke atas permukaan air supaya mudah didatangi serangga.'],
+    ['Mekar', 'Bunga teratai membuka dan menutup pada waktu tertentu setiap hari. Serangga membantu penyerbukannya.']] },
+  { nama: 'Stroberi', w: '#dc2626', ket: 'Buah merah yang segar', gbr: gbrStroberi_, tahap: [
+    ['Biji', 'Biji stroberi sangat kecil dan membutuhkan cahaya, air, serta suhu yang sejuk untuk tumbuh.'],
+    ['Kecambah', 'Stroberi termasuk dikotil, jadi kecambahnya memiliki dua keping biji.'],
+    ['Bibit', 'Satu tangkai daun stroberi memiliki tiga anak daun dengan tepi bergerigi.'],
+    ['Tanaman muda', 'Stroberi membentuk stolon, yaitu batang menjalar yang dapat menumbuhkan tanaman baru.'],
+    ['Berbunga', 'Bunga stroberi berwarna putih dengan bagian tengah kuning. Lebah membantu penyerbukannya.'],
+    ['Berbuah', 'Bagian merah stroberi berasal dari dasar bunga, jadi disebut buah semu. Buah sejatinya adalah bintik kecil di permukaannya. Saatnya panen!']] },
+  { nama: 'Bunga matahari', w: '#f59e0b', ket: 'Tinggi dan berbunga besar', gbr: gbrMatahari_, petik: 'Petik bunga', tahap: [
+    ['Biji', 'Biji bunga matahari kaya lemak sebagai cadangan makanan. Karena itu bijinya bisa dibuat menjadi minyak.'],
+    ['Kecambah', 'Dua keping biji terangkat ke atas tanah. Perkecambahan seperti ini disebut epigeal.'],
+    ['Bibit', 'Daun mulai berfotosintesis: karbon dioksida dan air diubah menjadi glukosa dan oksigen dengan bantuan cahaya.'],
+    ['Tanaman muda', 'Pucuk yang masih muda bergerak mengikuti arah matahari karena pengaruh hormon auksin.'],
+    ['Kuncup', 'Daun-daun pelindung berwarna hijau membungkus calon bunga.'],
+    ['Mekar', 'Satu bunga matahari sebenarnya terdiri atas banyak bunga kecil, jadi disebut bunga majemuk.']] }
+];
 const TAHAP = [['Biji', 'Biji menyimpan cadangan makanan untuk calon tumbuhan. Perkecambahan dimulai saat biji menyerap air (imbibisi).'],
   ['Kecambah', 'Akar lembaga (radikula) tumbuh lebih dulu dan menyerap air. Pada tahap ini tumbuhan masih memakai cadangan makanan dari keping biji.'],
   ['Bibit', 'Daun mulai berfotosintesis: karbon dioksida dan air diubah menjadi glukosa dan oksigen dengan bantuan cahaya.'],
@@ -7809,36 +7862,161 @@ const TAHAP = [['Biji', 'Biji menyimpan cadangan makanan untuk calon tumbuhan. P
   ['Berbuah', 'Setelah pembuahan, bakal buah berkembang menjadi buah dan bakal biji menjadi biji. Saatnya panen!']];
 const JATAH_KEBUN = 6, RAWAT = [['air', 'Air', '💧'], ['cahaya', 'Cahaya', '☀️'], ['pupuk', 'Pupuk', '🍂']];
 const kunciKebun_ = () => 'kebun_' + S.user.id;
+const tahapTanaman_ = k => (TANAMAN[k.jenis].tahap || TAHAP)[k.tahap];
+const belumDirawat_ = k => k.tahap === 0 && !Object.keys(k.rawat).length;
 function dataKebun_(){
-  const k = load(kunciKebun_()) || { jenis: 0, tahap: 0, rawat: {}, panen: [], total: 0, hari: '', sisa: JATAH_KEBUN };
+  const k = load(kunciKebun_()) || { v: 2, jenis: null, tahap: 0, rawat: {}, panen: [], total: 0, hari: '', sisa: JATAH_KEBUN };
+  if (!k.v) { k.v = 2; k.jenis = belumDirawat_(k) ? null : k.jenis % 5; } // kebun versi lama (lima tanaman bergiliran): yang sedang tumbuh dilanjutkan
+  if (!k.sudah) k.sudah = [];
   if (k.hari !== hariIni()) { k.hari = hariIni(); k.sisa = JATAH_KEBUN; }
   return k;
 }
-function mulaiKebun(){ S.game = { jenis: 'kebun', k: dataKebun_(), q: null, antre: [] }; renderKebun(); }
-function tanamanSVG_(k){
-  const [, buah, bunga] = TANAMAN[k.jenis % TANAMAN.length], t = k.tahap, tinggi = [0, 26, 56, 92, 104, 104][t], pucuk = 172 - tinggi;
+/** Soal acak: yang belum pernah terjawab benar didahulukan; setelah semuanya terjawab, mulai lagi dari awal. */
+function soalKebun_(k){
+  const guru = soalGuru_(), bank = S.topikGame === 'guru' && guru.length ? guru
+    : SOAL_KEBUN.split('\n').map(b => b.trim()).filter(b => b && b[0] !== '#').map(b => b.split('|')).concat(guru);
+  let sisa = bank.filter(q => k.sudah.indexOf(q[0]) < 0);
+  if (!sisa.length) { k.sudah = k.sudah.filter(t => !bank.some(q => q[0] === t)); sisa = bank; }
+  return acak_(sisa);
+}
+async function mulaiKebun(){
+  S.game = null;
+  if (!await siapSoalMateri_('kebun', '#166534', BERKAS_KEBUN)) return;
+  S.game = { jenis: 'kebun', k: dataKebun_(), q: null, antre: [] }; renderKebun();
+}
+
+/* Gambar tanaman, viewBox 200x220. t = tahap 0..5. Garis tanah pot di y = 172. */
+const POT_ = '<ellipse cx="100" cy="176" rx="52" ry="11" fill="#78350f"/><path d="M50 176h100l-12 40H62z" fill="#c2410c"/><path d="M44 170h112v12H44z" fill="#ea580c"/><ellipse cx="100" cy="171" rx="48" ry="7" fill="#78350f"/>';
+const potong_ = (x, y, isi, putar, skala) => `<g transform="translate(${x} ${y}) rotate(${putar || 0}) scale(${skala || 1})">${isi}</g>`;
+const keliling_ = (n, isi) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${i * 360 / n})">${isi}</g>`).join('');
+const HELAI_ = '<path d="M0 0C-13-9-13-25 0-36 13-25 13-9 0 0z" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/><path d="M0 0v-28" stroke="#15803d"/>';
+const batang_ = (y, tebal) => `<path d="M100 172V${y}" stroke="#16a34a" stroke-width="${tebal}" stroke-linecap="round"/>`;
+const biji_ = warna => `<ellipse cx="100" cy="168" rx="9" ry="6" fill="${warna}" stroke="#451a03" stroke-width="1.5"/>`;
+const kecambahDikotil_ = () => batang_(148, 4) + potong_(100, 149, HELAI_, -62, .55) + potong_(100, 149, HELAI_, 62, .55);
+
+function gbrMawar_(t){
+  if (t === 0) return POT_ + biji_('#d6a56b');
+  if (t === 1) return POT_ + kecambahDikotil_();
+  const majemuk = (y, arah) => potong_(100, y, `<path d="M0 0V-34" stroke="#15803d" stroke-width="2"/>${potong_(0, -30, HELAI_, 0, .62)}${potong_(0, -26, HELAI_, -72, .52)}${potong_(0, -26, HELAI_, 72, .52)}${potong_(0, -12, HELAI_, -76, .46)}${potong_(0, -12, HELAI_, 76, .46)}`, arah * 62);
+  const bunga = `<path d="M-12 8Q0 22 12 8z" fill="#15803d"/>${keliling_(5, '<ellipse cy="-9" rx="10" ry="9" fill="#e11d48" stroke="#9f1239"/>')}${keliling_(4, '<ellipse cy="-5" rx="7" ry="6" fill="#f43f5e" stroke="#9f1239"/>')}<path d="M-4 1a4 4 0 1 1 4 4 7 7 0 0 1-7-6" fill="none" stroke="#881337" stroke-width="1.6" stroke-linecap="round"/>`;
+  const kuncup = '<path d="M-6 0C-10-12-3-20 0-22 3-20 10-12 6 0z" fill="#e11d48"/><path d="M-8 2C-10-7-5-10-4-13l4 7 4-7c1 3 6 6 4 15z" fill="#16a34a" stroke="#15803d"/>';
+  const cabang = '<path d="M100 104Q80 96 68 72M100 96Q122 90 134 66" stroke="#16a34a" stroke-width="4" fill="none" stroke-linecap="round"/>';
+  const puncak = [0, 0, 122, 78, 58, 56][t];
+  return POT_ + (t >= 4 ? cabang : '') + batang_(puncak, t < 3 ? 4 : 6)
+    + (t >= 3 ? [[152, 1], [132, -1], [112, 1], [90, -1]].map(d => `<path d="M${100 + 2 * d[1]} ${d[0]}L${100 + 9 * d[1]} ${d[0] - 3}" stroke="#7f1d1d" stroke-width="2.5" stroke-linecap="round"/>`).join('') : '')
+    + majemuk(150, -1) + majemuk(140, 1) + (t >= 3 ? majemuk(118, -1) + majemuk(108, 1) : potong_(100, 124, HELAI_, 0, .6)) + (t === 3 ? potong_(100, 80, HELAI_, 0, .6) + potong_(100, 84, HELAI_, -50, .5) + potong_(100, 84, HELAI_, 50, .5) : '')
+    + (t === 4 ? potong_(100, 60, kuncup, 0, 1.15) + potong_(68, 73, kuncup, -18) + potong_(134, 67, kuncup, 18) : '')
+    + (t === 5 ? potong_(66, 68, bunga, -12, .95) + potong_(136, 62, bunga, 12, .95) + potong_(100, 44, bunga, 0, 1.25) : '');
+}
+function gbrJagung_(t){
+  const pita = (y, s, p) => `<path d="M100 ${y}Q${100 + 20 * s * p} ${y - 40 * p} ${100 + 62 * s * p} ${y - 8 * p}Q${100 + 28 * s * p} ${y - 22 * p} 100 ${y + 12 * p}z" fill="#4ade80" stroke="#15803d" stroke-width="1.5" stroke-linejoin="round"/>`;
+  if (t === 0) return POT_ + '<path d="M92 170c-2-8 4-12 8-12s10 4 8 12z" fill="#facc15" stroke="#a16207" stroke-width="1.5"/>';
+  if (t === 1) return POT_ + '<path d="M97 172q-2-20 5-32 5 14 1 32z" fill="#4ade80" stroke="#15803d" stroke-width="1.5"/>';
+  const puncak = [0, 0, 128, 76, 46, 46][t];
+  const ruas = t >= 3 ? [152, 132, 112, 92].map(y => `<path d="M96 ${y}h8" stroke="#166534" stroke-width="1.5"/>`).join('') : '';
+  const malai = `<g stroke="#ca8a04" stroke-width="3" stroke-linecap="round" fill="none"><path d="M100 48V14M100 40Q90 30 84 20M100 40q10-10 16-20M100 46Q84 40 76 32M100 46q16-6 24-14"/></g>`;
+  const butir = [0, 1, 2, 3, 4, 5].map(i => [-1, 0, 1].map(j => `<circle cx="${j * 5}" cy="${-8 - i * 5.5}" r="3" fill="${(i + j) % 2 ? '#facc15' : '#fde047'}" stroke="#ca8a04" stroke-width=".7"/>`).join('')).join('');
+  const rambut = y => `<path d="M0 ${y}q-6-6-9-3M0 ${y}q0-8-3-11M0 ${y}q5-7 9-5" stroke="#b45309" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+  const tongkol = t === 5 ? `<path d="M-8-4Q-9-38 0-45 9-38 8-4z" fill="#facc15" stroke="#ca8a04"/>${butir}${rambut(-43)}<path d="M0 2C-15-4-16-22-11-32-8-18-4-10 0 2zM0 2C15-4 16-22 11-32 8-18 4-10 0 2z" fill="#86efac" stroke="#15803d" stroke-width="1.3"/>`
+    : `<path d="M0 2C-11-6-8-26 0-34 8-26 11-6 0 2z" fill="#86efac" stroke="#15803d" stroke-width="1.5"/>${rambut(-32)}`;
+  return POT_ + (t >= 4 ? malai : '') + batang_(puncak, t < 3 ? 6 : 8) + ruas + pita(164, -1, .8) + pita(156, 1, .85)
+    + (t >= 3 ? pita(136, -1, 1) + pita(122, 1, 1) + pita(96, -1, .85) + pita(88, 1, .8) : '') + (t === 2 ? pita(134, -1, .5) : '')
+    + (t >= 4 ? potong_(104, 134, tongkol, 28, t === 5 ? 1.15 : .9) + potong_(96, 116, tongkol, -28, t === 5 ? 1.05 : .8) : '');
+}
+function gbrPadi_(t){
+  const pot = POT_ + '<ellipse cx="100" cy="171" rx="48" ry="7" fill="#7dd3fc"/><path d="M66 171h16M112 173h20" stroke="#fff" stroke-width="1.5" opacity=".8"/>';
+  if (t === 0) return pot + potong_(100, 168, '<ellipse rx="11" ry="4.5" fill="#eab308" stroke="#92400e" stroke-width="1.5"/><path d="M-9 0H9" stroke="#92400e"/>', -14);
+  const n = [0, 1, 5, 11, 11, 11][t], tinggi = [0, 26, 60, 98, 104, 100][t], hijau = t === 5 ? ['#a3b82f', '#c2b033'] : ['#4ade80', '#22c55e'];
+  const daun = Array.from({ length: n }, (_, i) => {
+    const a = n === 1 ? 0 : (i / (n - 1) - .5) * 2, x = 100 + a * 16, h = tinggi * (1 - Math.abs(a) * .3), ux = x + a * tinggi * .55;
+    return `<path d="M${x - 2.5} 172Q${x + a * 8} ${172 - h * .7} ${ux} ${172 - h}Q${x + a * 8 + 5} ${172 - h * .55} ${x + 2.5} 172z" fill="${hijau[i % 2]}" stroke="${t === 5 ? '#6b7a16' : '#15803d'}"/>`;
+  }).join('');
+  if (t < 4) return pot + daun;
+  // malai: tegak saat berbunga, merunduk saat menguning
+  const malai = [-1, -.45, .45, 1].map(a => {
+    const x0 = 100 + a * 14, x1 = 100 + a * 44, y1 = 172 - tinggi - 6 + Math.abs(a) * 14, arah = a < 0 ? -1 : 1;
+    const x2 = t === 5 ? x1 + arah * 26 : x1 + arah * 7, y2 = t === 5 ? y1 + 40 : y1 - 32, cx = t === 5 ? x1 + arah * 22 : x1 + arah * 2, cy = t === 5 ? y1 - 6 : y1 - 16;
+    const titik = Array.from({ length: 8 }, (_, i) => { const u = (i + 1) / 8, v = 1 - u; return [v * v * x1 + 2 * v * u * cx + u * u * x2, v * v * y1 + 2 * v * u * cy + u * u * y2]; });
+    return `<path d="M${x0} 172Q${x0 + a * 8} ${y1 + 50} ${x1} ${y1}Q${cx} ${cy} ${x2} ${y2}" fill="none" stroke="${t === 5 ? '#a16207' : '#65a30d'}" stroke-width="2"/>`
+      + titik.map((p, i) => [-1, 1].map(s => `<ellipse cx="${(p[0] + s * 4).toFixed(1)}" cy="${(p[1] + (i % 2)).toFixed(1)}" rx="2.8" ry="4.6" fill="${t === 5 ? '#fbbf24' : '#bef264'}" stroke="${t === 5 ? '#a16207' : '#4d7c0f'}" stroke-width=".8"/>${t === 4 && i % 2 ? `<circle cx="${(p[0] + s * 8).toFixed(1)}" cy="${p[1].toFixed(1)}" r="1.5" fill="#fff" stroke="#a3a3a3" stroke-width=".4"/>` : ''}`).join('')).join('');
+  }).join('');
+  return pot + daun + malai;
+}
+function gbrTeratai_(t){
+  const kolam = '<path d="M14 104h172v88q0 22-22 22H36q-22 0-22-22z" fill="#7dd3fc"/><path d="M14 104h172v12H14z" fill="#bae6fd"/><path d="M14 188q40-10 86-4t86-2v10q0 22-22 22H36q-22 0-22-22z" fill="#78350f"/>';
+  const tangkai = (x, y) => `<path d="M100 188Q${(100 + x) / 2} 150 ${x} ${y}" stroke="#15803d" stroke-width="3.5" fill="none"/>`;
+  const daun = (x, r) => `<path d="M${x} 108l${r * .5} ${r * .19}A${r} ${r * .24} 0 1 1 ${x + r * .85} ${108 + r * .1}z" fill="#22c55e" stroke="#166534" stroke-width="1.5"/>`;
+  const helai = (w, g) => `<path d="M0 0C-9-10-8-26 0-36 8-26 9-10 0 0z" fill="${w}" stroke="${g}"/>`;
+  const bunga = [-78, 78, -58, 58].map(a => potong_(0, 0, helai('#f9a8d4', '#db2777'), a)).join('') + [-36, 36, -14, 14].map(a => potong_(0, 0, helai('#f472b6', '#be185d'), a, 1.05)).join('') + [-26, 26, 0].map(a => potong_(0, 1, helai('#fbcfe8', '#db2777'), a, .75)).join('') + '<ellipse cy="-5" rx="8" ry="5" fill="#facc15" stroke="#ca8a04"/>';
+  const kuncup = '<path d="M0 0C-12-8-9-26 0-34 9-26 12-8 0 0z" fill="#f472b6" stroke="#be185d"/><path d="M0 0C-12-6-11-16-8-22-6-12-3-6 0 0zM0 0C12-6 11-16 8-22 6-12 3-6 0 0z" fill="#22c55e" stroke="#166534"/>';
+  if (t === 0) return kolam + '<ellipse cx="100" cy="186" rx="8" ry="6" fill="#451a03" stroke="#fcd34d" stroke-width="1.5"/>';
+  if (t === 1) return kolam + '<path d="M100 188q-6-22 2-40" stroke="#16a34a" stroke-width="4" fill="none" stroke-linecap="round"/>' + potong_(102, 150, HELAI_, 14, .5);
+  return kolam + '<path d="M84 190h34" stroke="#a16207" stroke-width="8" stroke-linecap="round"/>' + (t === 2 ? tangkai(96, 110) + daun(96, 26) : tangkai(52, 110) + tangkai(148, 110) + daun(50, 32) + daun(150, 32))
+    + (t === 3 ? tangkai(100, 112) + daun(100, 24) : '') + (t === 4 ? '<path d="M100 188V88" stroke="#15803d" stroke-width="4"/>' + potong_(100, 90, kuncup, 0, 1.2) : '')
+    + (t === 5 ? '<path d="M100 188V96" stroke="#15803d" stroke-width="4"/>' + potong_(100, 100, bunga, 0, 1.6) : '');
+}
+function gbrStroberi_(t){
+  if (t === 0) return POT_ + '<g fill="#fcd34d" stroke="#92400e"><ellipse cx="92" cy="169" rx="4" ry="3"/><ellipse cx="102" cy="167" rx="4" ry="3"/><ellipse cx="110" cy="170" rx="4" ry="3"/></g>';
+  if (t === 1) return POT_ + kecambahDikotil_();
+  const anak = '<path d="M0 0c-10-3-15-11-14-18l4 0-1-6 5 1 1-6 5 3 5-3 1 6 5-1-1 6 4 0C15-11 10-3 0 0z" fill="#22c55e" stroke="#15803d" stroke-width="1.3" stroke-linejoin="round"/><path d="M0 0v-22" stroke="#15803d"/>';
+  const daun = (a, p, s) => potong_(100, 172, `<path d="M0 0V${-p}" stroke="#16a34a" stroke-width="3"/>${potong_(0, -p, anak, -80, s)}${potong_(0, -p, anak, 80, s)}${potong_(0, -p, anak, 0, s)}`, a);
+  const bunga = keliling_(5, '<circle cy="-7" r="5.5" fill="#fff" stroke="#94a3b8" stroke-width=".8"/>') + '<circle r="4.5" fill="#facc15" stroke="#ca8a04"/>';
+  const buah = '<path d="M0 26C-14 18-15 4-10 0-5-4 5-4 10 0 15 4 14 18 0 26z" fill="#dc2626" stroke="#991b1b"/><g fill="#fde68a"><ellipse cx="-6" cy="6" rx="1" ry="1.7"/><ellipse cx="0" cy="5" rx="1" ry="1.7"/><ellipse cx="6" cy="6" rx="1" ry="1.7"/><ellipse cx="-4" cy="12" rx="1" ry="1.7"/><ellipse cx="4" cy="12" rx="1" ry="1.7"/><ellipse cx="0" cy="18" rx="1" ry="1.7"/></g><path d="M0-6l3 5 8-2-6 6-5-1-5 1-6-6 8 2z" fill="#22c55e" stroke="#15803d"/>';
+  if (t === 2) return POT_ + daun(-34, 24, .75) + daun(34, 24, .75) + daun(0, 34, .8);
+  const rumpun = daun(-66, 44, .95) + daun(66, 44, .95) + daun(-36, 58, 1.05) + daun(36, 58, 1.05) + daun(0, 66, 1.1);
+  const tangkai = d => d.map(p => `<path d="M100 170Q${(100 + p[0]) / 2} ${p[2]} ${p[0]} ${p[1]}" stroke="#65a30d" stroke-width="2.5" fill="none"/>`).join('');
+  const letakBunga = [[62, 106, 120], [100, 88, 120], [138, 106, 120], [82, 134, 140], [120, 134, 140]], letakBuah = [[50, 158, 104], [150, 158, 104], [78, 146, 110], [122, 146, 110], [100, 160, 130]];
+  return POT_ + rumpun + (t === 4 ? tangkai(letakBunga) + letakBunga.map(p => potong_(p[0], p[1], bunga)).join('') : '') + (t === 5 ? tangkai(letakBuah) + letakBuah.map(p => potong_(p[0], p[1], buah, 0, 1.1)).join('') : '');
+}
+function gbrMatahari_(t){
+  if (t === 0) return POT_ + potong_(100, 166, '<path d="M0-10C8-4 7 6 0 8-7 6-8-4 0-10z" fill="#1f2937" stroke="#e5e7eb"/><path d="M-3-3v8M3-3v8" stroke="#e5e7eb"/>', 60);
+  if (t === 1) return POT_ + kecambahDikotil_();
+  const daun = (y, s, k) => potong_(100, y, '<path d="M0 0C-20-6-20-30 0-46 20-30 20-6 0 0z" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/><path d="M0 0v-36M0-12l-9-8M0-12l9-8" stroke="#15803d" fill="none"/>', 66 * s, k);
+  const puncak = [0, 0, 122, 82, 62, 62][t];
+  const kuncup = keliling_(9, '<path d="M0-8C-7-13-5-20 0-25 5-20 7-13 0-8z" fill="#4ade80" stroke="#15803d"/>') + '<circle r="13" fill="#86efac" stroke="#15803d"/><circle r="6" fill="#facc15"/>';
+  const bunga = keliling_(16, '<path d="M0-14C-8-22-6-34 0-42 6-34 8-22 0-14z" fill="#f59e0b" stroke="#b45309" stroke-width=".8"/>') + `<g transform="rotate(11)">${keliling_(16, '<path d="M0-14C-7-20-5-30 0-37 5-30 7-20 0-14z" fill="#fde047" stroke="#ca8a04" stroke-width=".8"/>')}</g><circle r="19" fill="#78350f" stroke="#451a03"/>`
+    + Array.from({ length: 34 }, (_, i) => { const a = i * 2.39996, r = 2.9 * Math.sqrt(i); return `<circle cx="${(r * Math.cos(a)).toFixed(1)}" cy="${(r * Math.sin(a)).toFixed(1)}" r="1.2" fill="${i < 12 ? '#a3a34a' : '#d97706'}"/>`; }).join('');
+  return POT_ + batang_(puncak, t < 3 ? 5 : 8) + daun(154, -1, .75) + daun(146, 1, .75) + (t >= 3 ? daun(126, -1, .95) + daun(116, 1, .95) : potong_(100, 126, HELAI_, -26, .7) + potong_(100, 126, HELAI_, 26, .7))
+    + (t === 3 ? potong_(100, 86, HELAI_, -40, .8) + potong_(100, 86, HELAI_, 40, .8) + potong_(100, 86, HELAI_, 0, .8) : '') + (t === 4 ? potong_(100, 56, kuncup) : '') + (t === 5 ? potong_(100, 54, bunga, 0, 1.12) : '');
+}
+/** tanaman lama (tomat, cabai, terong, jeruk, mangga) */
+function gbrLama_(T, t){
+  const tinggi = [0, 26, 56, 92, 104, 104][t], pucuk = 172 - tinggi;
   const daun = (y, s) => `<path d="M100 ${y}q-${26 * s}-${22 * s}-${46 * s}-${4 * s}q${20 * s} ${20 * s} ${46 * s} ${4 * s}zM100 ${y - 6}q${26 * s}-${22 * s} ${46 * s}-${4 * s}q-${20 * s} ${20 * s}-${46 * s} ${4 * s}z" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>`;
   const titik = [[72, 96], [128, 90], [82, 124], [122, 122], [100, 74]];
-  return `<svg viewBox="0 0 200 220" class="kebun-svg" role="img" aria-label="${TANAMAN[k.jenis % TANAMAN.length][0]}, tahap ${TAHAP[t][0]}">
-    <circle cx="166" cy="34" r="16" fill="#fde047"/><ellipse cx="100" cy="176" rx="52" ry="11" fill="#78350f"/><path d="M50 176h100l-12 40H62z" fill="#c2410c"/><path d="M44 170h112v12H44z" fill="#ea580c"/><ellipse cx="100" cy="171" rx="48" ry="7" fill="#78350f"/>
-    ${t === 0 ? '<ellipse cx="100" cy="168" rx="10" ry="7" fill="#fcd34d" stroke="#92400e" stroke-width="1.5"/>' : `<path d="M100 172V${pucuk}" stroke="#16a34a" stroke-width="${t < 2 ? 4 : 7}" stroke-linecap="round"/>`}
-    ${t === 1 ? daun(150, .5) : ''}${t >= 2 ? daun(150, .7) + daun(126, .8) : ''}${t >= 3 ? daun(104, .95) + daun(86, .8) : ''}
-    ${t === 4 ? titik.map(p => `<g transform="translate(${p[0]} ${p[1]})">${[0, 1, 2, 3, 4].map(i => `<ellipse cx="0" cy="-7" rx="4" ry="6" fill="${bunga}" stroke="#a16207" stroke-width=".6" transform="rotate(${i * 72})"/>`).join('')}<circle r="3.5" fill="#f59e0b"/></g>`).join('') : ''}
-    ${t === 5 ? titik.map(p => `<circle cx="${p[0]}" cy="${p[1] + 4}" r="11" fill="${buah}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/><path d="M${p[0]} ${p[1] - 7}v-6" stroke="#15803d" stroke-width="3"/>`).join('') : ''}</svg>`;
+  return POT_ + (t === 0 ? '<ellipse cx="100" cy="168" rx="10" ry="7" fill="#fcd34d" stroke="#92400e" stroke-width="1.5"/>' : batang_(pucuk, t < 2 ? 4 : 7))
+    + (t === 1 ? daun(150, .5) : '') + (t >= 2 ? daun(150, .7) + daun(126, .8) : '') + (t >= 3 ? daun(104, .95) + daun(86, .8) : '')
+    + (t === 4 ? titik.map(p => potong_(p[0], p[1], keliling_(5, `<ellipse cy="-7" rx="4" ry="6" fill="${T.bunga}" stroke="#a16207" stroke-width=".6"/>`) + '<circle r="3.5" fill="#f59e0b"/>')).join('') : '')
+    + (t === 5 ? titik.map(p => `<circle cx="${p[0]}" cy="${p[1] + 4}" r="11" fill="${T.w}" stroke="rgba(0,0,0,.25)" stroke-width="1.5"/><path d="M${p[0]} ${p[1] - 7}v-6" stroke="#15803d" stroke-width="3"/>`).join('') : '');
+}
+function tanamanSVG_(jenis, tahap, hias){
+  const T = TANAMAN[jenis];
+  return `<svg viewBox="0 0 200 220" class="kebun-svg" ${hias ? 'aria-hidden="true"' : `role="img" aria-label="${T.nama}, tahap ${(T.tahap || TAHAP)[tahap][0]}"`}>
+    <circle cx="176" cy="24" r="14" fill="#fde047"/>${T.gbr ? T.gbr(tahap) : gbrLama_(T, tahap)}</svg>`;
 }
 function renderKebun(){
-  const G = S.game, k = G.k, q = G.q, nama = TANAMAN[k.jenis % TANAMAN.length][0];
-  main.innerHTML = `<div class="g-tebak">${kepalaGame_('Kebun Mini', `${k.panen.length} kali panen · sisa perawatan hari ini ${k.sisa}`, '#166534')}
-    <div class="card" style="text-align:center">${tanamanSVG_(k)}<h2 style="margin:4px 0">${nama}: ${TAHAP[k.tahap][0]}</h2>
-      <p class="small muted" style="text-align:left">${TAHAP[k.tahap][1]}</p>
+  const G = S.game, k = G.k, q = G.q;
+  const pesan = G.pesan ? `<div class="umpan ${G.baik ? 'ok' : 'no'}" style="margin-bottom:12px">${G.pesan}</div>` : '';
+  const panen = k.panen.length ? `<div class="card" style="margin-top:12px"><b>Hasil panen</b><div class="row" style="margin-top:8px">${TANAMAN.map((t, i) => { const n = k.panen.filter(x => x === i).length; return n ? `<span class="badge ok"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${t.w}"></span> ${t.nama} ×${n}</span>` : ''; }).join('')}</div></div>` : '';
+  const kepala = ket => kepalaGame_('Kebun Mini', ket, '#166534');
+  if (k.jenis === null) {
+    main.innerHTML = `<div class="g-tebak">${kepala('Pilih tanaman yang ingin kamu tanam')}${pesan}
+      <div class="kebun-pilih">${TANAMAN.map((t, i) => t.gbr ? `<button onclick="act.kebunTanam(${i})">${tanamanSVG_(i, 5, true)}<b>${t.nama}</b><small>${t.ket}</small></button>` : '').join('')}</div>${panen}</div>`;
+    return;
+  }
+  const T = TANAMAN[k.jenis], tahap = tahapTanaman_(k);
+  main.innerHTML = `<div class="g-tebak">${kepala(`${k.panen.length} kali panen · sisa perawatan hari ini ${k.sisa}`)}
+    <div class="card" style="text-align:center">${tanamanSVG_(k.jenis, k.tahap)}<h2 style="margin:4px 0">${T.nama}: ${tahap[0]}</h2>
+      <p class="small muted" style="text-align:left">${tahap[1]}</p>
       <div class="kebun-rawat">${RAWAT.map(r => `<span class="${k.rawat[r[0]] ? 'ok' : ''}">${r[2]}<br>${r[1]} ${k.rawat[r[0]] ? '✓' : ''}</span>`).join('')}</div></div>
-    ${G.pesan ? `<div class="umpan ${G.baik ? 'ok' : 'no'}" style="margin-bottom:12px">${G.pesan}</div>` : ''}
-    ${k.tahap === 5 ? '<button class="btn" style="width:100%;min-height:52px" onclick="act.kebunPanen()">Panen dan tanam baru</button>'
+    ${pesan}
+    ${k.tahap === 5 ? `<button class="btn" style="width:100%;min-height:52px" onclick="act.kebunPanen()">${T.petik || 'Panen'} dan pilih tanaman baru</button>`
       : q ? `<div class="card"><b>${esc(q.t)}</b><div style="margin-top:10px">${q.p.map((p, i) => `<button class="opsi1" onclick="act.kebunJawab(${i})"><span class="h" style="background:${WARNA_OPSI[i]}">${HURUF[i]}</span><span>${esc(p)}</span></button>`).join('')}</div></div>`
-      : k.sisa <= 0 ? '<div class="card" style="text-align:center"><b>Kebunmu sudah dirawat hari ini</b><p class="small muted" style="margin:4px 0 0">Datang lagi besok untuk melanjutkan. Tanamanmu tidak akan layu.</p></div>'
-      : `<p class="small muted" style="text-align:center">Jawab soal dengan benar untuk memberi perawatan. Tanaman tumbuh setelah ketiganya terpenuhi.</p>
+      : `${k.sisa <= 0 ? '<div class="card" style="text-align:center"><b>Kebunmu sudah dirawat hari ini</b><p class="small muted" style="margin:4px 0 0">Datang lagi besok untuk melanjutkan. Tanamanmu tidak akan layu.</p></div>'
+        : `<p class="small muted" style="text-align:center">Jawab soal dengan benar untuk memberi perawatan. Tanaman tumbuh setelah ketiganya terpenuhi.</p>
         <div class="kebun-tombol">${RAWAT.filter(r => !k.rawat[r[0]]).map(r => `<button class="btn sec" onclick="act.kebunRawat('${r[0]}')">${r[2]} Beri ${r[1].toLowerCase()}</button>`).join('')}</div>`}
-    ${k.panen.length ? `<div class="card" style="margin-top:12px"><b>Hasil panen</b><div class="row" style="margin-top:8px">${TANAMAN.map((t, i) => { const n = k.panen.filter(x => x === i).length; return n ? `<span class="badge ok"><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${t[1]}"></span> ${t[0]} ×${n}</span>` : ''; }).join('')}</div></div>` : ''}</div>`;
+        ${belumDirawat_(k) ? '<button class="btn sec" style="width:100%;margin-top:12px" onclick="act.kebunGanti()">Ganti tanaman</button>' : ''}`}
+    ${panen}</div>`;
 }
 
 /* ---------- Pertahanan Tubuh (isi permainan ada di imun.js, soalnya di imun-soal.js) ---------- */
@@ -7947,18 +8125,24 @@ Object.assign(aksiGame, {
     }, benar ? 350 : 1600);
   },
   kebunRawat(r){
-    const G = S.game; if (!G.antre.length) G.antre = acak_(bankSoal_(S.topikGame));
+    const G = S.game; if (!G.antre.length) G.antre = soalKebun_(G.k);
     const q = G.antre.pop(), p = acak_(q.slice(1)); G.q = { r: r, t: q[0], p: p, b: p.indexOf(q[1]) }; G.pesan = ''; renderKebun();
   },
   kebunJawab(i){
     const G = S.game, k = G.k, q = G.q; if (!q) return; G.q = null; k.sisa--; G.baik = i === q.b;
     if (G.baik) {
-      k.rawat[q.r] = 1; G.pesan = 'Benar! ' + RAWAT.find(r => r[0] === q.r)[1] + ' diberikan.';
-      if (RAWAT.every(r => k.rawat[r[0]])) { k.rawat = {}; k.tahap++; k.total++; G.pesan = 'Benar! Tanamanmu tumbuh menjadi ' + TAHAP[k.tahap][0].toLowerCase() + '.'; catatGame_('kebun', k.total); S.lencana = null; }
+      k.rawat[q.r] = 1; k.sudah.push(q.t); G.pesan = 'Benar! ' + RAWAT.find(r => r[0] === q.r)[1] + ' diberikan.';
+      if (RAWAT.every(r => k.rawat[r[0]])) { k.rawat = {}; k.tahap++; k.total++; G.pesan = 'Benar! Tanamanmu tumbuh ke tahap ' + tahapTanaman_(k)[0].toLowerCase() + '.'; catatGame_('kebun', k.total); S.lencana = null; }
     } else G.pesan = 'Belum tepat. Jawabannya: ' + esc(q.p[q.b]);
     store(kunciKebun_(), k); renderKebun();
   },
-  kebunPanen(){ const G = S.game, k = G.k; k.panen.push(k.jenis % TANAMAN.length); k.jenis++; k.tahap = 0; k.rawat = {}; G.baik = true; G.pesan = 'Panen berhasil! Sekarang kamu menanam ' + TANAMAN[k.jenis % TANAMAN.length][0].toLowerCase() + '.'; store(kunciKebun_(), k); renderKebun(); }
+  kebunTanam(i){ const G = S.game, k = G.k; k.jenis = i; k.tahap = 0; k.rawat = {}; G.pesan = ''; store(kunciKebun_(), k); renderKebun(); window.scrollTo(0, 0); },
+  kebunGanti(){ const G = S.game; if (!belumDirawat_(G.k)) return; G.k.jenis = null; G.pesan = ''; store(kunciKebun_(), G.k); renderKebun(); window.scrollTo(0, 0); },
+  kebunPanen(){
+    const G = S.game, k = G.k; if (k.tahap !== 5) return;
+    k.panen.push(k.jenis); G.baik = true; G.pesan = `${TANAMAN[k.jenis].nama} masuk ke hasil panenmu. Sekarang mau menanam apa?`;
+    k.jenis = null; k.tahap = 0; k.rawat = {}; store(kunciKebun_(), k); renderKebun(); window.scrollTo(0, 0);
+  },
 });
 
 /* ---------- Papan skor kelas ---------- */
