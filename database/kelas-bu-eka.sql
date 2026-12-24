@@ -1409,6 +1409,30 @@ begin
   return jsonb_build_object('avatar', v_av, 'foto', v_foto);
 end $$;
 
+-- Data guru: nama, username (perlu kata sandi), dan mata pelajaran tiap kelas. p_data.mapel = { id kelas: mapel }
+create or replace function public.ubah_profil_guru(p_token text, p_data jsonb)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare s public.sesi := public._sesi(p_token, 'guru'); g public.guru; m record;
+        v_nama text := trim(coalesce(p_data->>'nama', '')); v_user text := trim(coalesce(p_data->>'username', ''));
+begin
+  perform public._tolak_demo(s);
+  if v_nama = '' then raise exception 'Nama lengkap wajib diisi.'; end if;
+  if length(v_nama) > 100 then raise exception 'Nama lengkap maksimal 100 huruf.'; end if;
+  select * into g from public.guru where id = s.id_user for update;
+  if v_user <> g.username then
+    if v_user !~ '^\S{3,40}$' then raise exception 'Username harus 3 sampai 40 karakter, tanpa spasi.'; end if;
+    if not public._cocok(coalesce(p_data->>'sandi', ''), g.hash) then raise exception 'Kata sandi salah. Username belum diubah.'; end if;
+    if exists (select 1 from public.guru where username = v_user) then raise exception 'Username sudah dipakai.'; end if;
+  end if;
+  for m in select key::uuid as id, trim(value) as mapel from jsonb_each_text(coalesce(p_data->'mapel', '{}'::jsonb)) loop
+    perform public._cek_kelas(s.id_user, m.id);
+    if length(m.mapel) > 80 then raise exception 'Mata pelajaran maksimal 80 huruf.'; end if;
+    update public.kelas set mapel = m.mapel where id = m.id;
+  end loop;
+  update public.guru set nama = v_nama, username = v_user where id = s.id_user;
+  return jsonb_build_object('nama', v_nama, 'username', v_user);
+end $$;
+
 -- foto siswa satu kelas (dimuat terpisah agar data utama tetap ringan)
 create or replace function public.foto_kelas(p_token text, p_kelas uuid)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
@@ -2065,7 +2089,7 @@ begin
               'buat_tugas', 'ubah_tugas', 'salin_tugas', 'hapus_tugas', 'simpan_nilai', 'simpan_remedial',
               'simpan_presensi', 'hapus_presensi', 'simpan_jadwal', 'hapus_jadwal', 'salin_jadwal', 'simpan_soal', 'kirim_kuis', 'data_susulan', 'atur_susulan',
               'simpan_pengumuman', 'hapus_pengumuman', 'simpan_materi', 'hapus_materi', 'simpan_sikap', 'hapus_sikap',
-              'simpan_profil', 'foto_kelas', 'kirim_skor', 'data_game', 'simpan_soal_game', 'atur_papan_skor',
+              'simpan_profil', 'ubah_profil_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'simpan_soal_game', 'atur_papan_skor',
               'data_deskripsi', 'simpan_deskripsi', 'data_wali', 'atur_wali', 'simpan_info_wali', 'simpan_biodata', 'simpan_harian_wali', 'hapus_harian_wali',
               'simpan_catatan_wali', 'hapus_catatan_wali', 'data_tanya', 'kirim_tanya', 'jawab_tanya', 'hapus_tanya', 'detak_siswa', 'siswa_online',
               'data_tukin', 'simpan_tukin', 'cadangan_guru', 'reset_data_demo', 'reset_demo',
