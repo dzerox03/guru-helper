@@ -7763,88 +7763,88 @@ function detakKilat_(G){
 }
 
 /* ---------- Pilah Makhluk Hidup ----------
-   20 set. j: judul set, k: nama kelompok, i: anggota tiap kelompok ("Nama=gambar", dipisah titik koma).
+   20 set, masing-masing 20 soal; satu babak memakai 10 soal acak. j: judul set, k: nama kelompok, i: anggota tiap kelompok ("Nama=gambar", dipisah titik koma).
    Gambar berupa emoji (dipilih yang ada di HP lama) atau nama gambar di GBR_PILAH.
    h: kalimat koreksi, {b} = nama benda dan {k} = kelompoknya. */
 const PILAH = [
   { j: 'Kelas hewan bertulang belakang', k: ['Mamalia', 'Reptil', 'Amfibi'], i: [
-    'Sapi=🐄; Lumba-lumba=🐬; Kelelawar=🦇; Paus=🐋; Gajah=🐘; Kucing=🐈',
-    'Ular=🐍; Buaya=🐊; Penyu=🐢; Cicak=🦎; Komodo=🦎; Bunglon=🦎',
-    'Katak=🐸; Kodok=🐸; Katak pohon=🐸; Salamander=salamander; Aksolotl=salamander'] },
+    'Sapi=🐄; Lumba-lumba=🐬; Kelelawar=🦇; Paus=🐋; Gajah=🐘; Kucing=🐈; Kuda=🐎',
+    'Ular=🐍; Buaya=🐊; Penyu=🐢; Cicak=🦎; Komodo=🦎; Bunglon=🦎; Biawak=🦎',
+    'Katak=🐸; Kodok=🐸; Katak pohon=🐸; Salamander=salamander; Aksolotl=salamander; Katak tanduk=🐸'] },
   { j: 'Kelompok hewan', k: ['Ikan', 'Burung', 'Serangga'], i: [
-    'Lele=🐟; Hiu=🦈; Ikan buntal=🐡; Ikan badut=🐠; Tongkol=🐟; Pari=pari',
+    'Lele=🐟; Hiu=🦈; Ikan buntal=🐡; Ikan badut=🐠; Tongkol=🐟; Pari=pari; Gurami=🐟',
     'Penguin=🐧; Elang=🦅; Bebek=🦆; Ayam=🐔; Burung hantu=🦉; Merak=🦚',
-    'Lebah=🐝; Semut=🐜; Kupu-kupu=🦋; Nyamuk=🦟; Belalang=🦗; Capung=capung'] },
+    'Lebah=🐝; Semut=🐜; Kupu-kupu=🦋; Nyamuk=🦟; Belalang=🦗; Capung=capung; Jangkrik=🦗'] },
   { j: 'Jenis makanan', k: ['Herbivora', 'Karnivora', 'Omnivora'], i: [
-    'Sapi=🐄; Kambing=🐐; Rusa=🦌; Kelinci=🐇; Gajah=🐘; Kuda=🐎',
-    'Singa=🦁; Harimau=🐅; Elang=🦅; Buaya=🐊; Ular=🐍; Macan tutul=🐆',
+    'Sapi=🐄; Kambing=🐐; Rusa=🦌; Kelinci=🐇; Gajah=🐘; Kuda=🐎; Kerbau=🐃',
+    'Singa=🦁; Harimau=🐅; Elang=🦅; Buaya=🐊; Ular=🐍; Macan tutul=🐆; Serigala=🐺',
     'Ayam=🐔; Tikus=🐀; Beruang madu=🐻; Babi hutan=🐗; Monyet ekor panjang=🐒; Bebek=🦆'] },
   { j: 'Peran dalam ekosistem', k: ['Produsen', 'Konsumen', 'Pengurai'], i: [
-    'Padi=🌾; Rumput=🌿; Pohon mangga=🌳; Bunga matahari=🌻; Kaktus=🌵; Alga hijau=alga',
-    'Ular=🐍; Belalang=🦗; Katak=🐸; Rusa=🦌; Elang=🦅; Kelinci=🐇',
-    'Jamur kayu=🍄; Bakteri pembusuk=🦠; Jamur tiram=🍄; Kapang roti=kapang; Jamur merang=🍄'] },
+    'Padi=🌾; Rumput=🌿; Pohon mangga=🌳; Bunga matahari=🌻; Kaktus=🌵; Alga hijau=alga; Jagung=🌽',
+    'Ular=🐍; Belalang=🦗; Katak=🐸; Rusa=🦌; Elang=🦅; Kelinci=🐇; Kambing=🐐',
+    'Jamur kayu=🍄; Bakteri pembusuk=🦠; Jamur tiram=🍄; Kapang roti=kapang; Jamur merang=🍄; Jamur kuping=🍄'] },
   { j: 'Tumbuhan berbiji', k: ['Monokotil', 'Dikotil', 'Gymnospermae'], i: [
     'Padi=🌾; Jagung=🌽; Kelapa=🥥; Pisang=🍌; Nanas=🍍; Tulip=🌷; Kurma=🌴',
     'Mangga=🥭; Cabai=🌶️; Tomat=🍅; Bunga matahari=🌻; Mawar=🌹; Kacang tanah=🥜; Semangka=🍉',
     'Pinus=🌲; Melinjo=🌳; Damar=🌲; Ginkgo=🌳; Pakis haji=🌴; Sequoia=🌲'] },
   { j: 'Kelompok tumbuhan', k: ['Lumut', 'Paku', 'Tumbuhan berbiji'], i: [
-    'Marchantia=lumut; Sphagnum=lumut; Polytrichum=lumut; Anthoceros=lumut; Funaria=lumut',
-    'Suplir=paku; Semanggi (Marsilea)=🍀; Selaginella=paku; Azolla=paku; Tanduk rusa=paku; Ekor kuda (Equisetum)=paku',
-    'Padi=🌾; Pinus=🌲; Mawar=🌹; Jagung=🌽; Kelapa=🥥; Melinjo=🌳'] },
+    'Marchantia=lumut; Sphagnum=lumut; Polytrichum=lumut; Anthoceros=lumut; Funaria=lumut; Riccia=lumut',
+    'Suplir=paku; Semanggi (Marsilea)=🍀; Selaginella=paku; Azolla=paku; Tanduk rusa=paku; Ekor kuda (Equisetum)=paku; Salvinia=paku',
+    'Padi=🌾; Pinus=🌲; Mawar=🌹; Jagung=🌽; Kelapa=🥥; Melinjo=🌳; Mangga=🥭'] },
   { j: 'Punya tulang belakang atau tidak?', k: ['Vertebrata', 'Invertebrata'], i: [
-    'Ikan mas=🐟; Katak=🐸; Ular=🐍; Elang=🦅; Kucing=🐈; Kelelawar=🦇; Penyu=🐢; Hiu=🦈; Penguin=🐧',
+    'Ikan mas=🐟; Katak=🐸; Ular=🐍; Elang=🦅; Kucing=🐈; Kelelawar=🦇; Penyu=🐢; Hiu=🦈; Penguin=🐧; Cicak=🦎',
     'Cumi-cumi=🦑; Udang=🦐; Kepiting=🦀; Laba-laba=🕷️; Kupu-kupu=🦋; Siput=🐌; Gurita=🐙; Cacing tanah=cacing; Ubur-ubur=ubur; Bintang laut=bintang'] },
   { j: 'Filum hewan laut', k: ['Porifera', 'Cnidaria', 'Echinodermata'], i: [
-    'Spons mandi=spons; Spongilla=spons; Euplectella=spons; Scypha=spons; Poterion=spons',
-    'Ubur-ubur=ubur; Anemon laut=anemon; Hydra=anemon; Karang=karang; Obelia=karang',
-    'Bintang laut=bintang; Bulu babi=bulubabi; Teripang=teripang; Bintang ular=bintangular; Dolar pasir=dolar'] },
+    'Spons mandi=spons; Spongilla=spons; Euplectella=spons; Scypha=spons; Poterion=spons; Leucosolenia=spons; Clathrina=spons',
+    'Ubur-ubur=ubur; Anemon laut=anemon; Hydra=anemon; Karang=karang; Obelia=karang; Physalia=ubur; Aurelia=ubur',
+    'Bintang laut=bintang; Bulu babi=bulubabi; Teripang=teripang; Bintang ular=bintangular; Dolar pasir=dolar; Mahkota duri=bintang'] },
   { j: 'Filum cacing', k: ['Cacing pipih', 'Cacing gilig', 'Cacing gelang'], i: [
-    'Planaria=cacing; Cacing pita sapi=cacing; Cacing pita babi=cacing; Cacing hati=cacing; Schistosoma=cacing',
-    'Cacing perut (Ascaris)=cacing; Cacing kremi=cacing; Cacing tambang=cacing; Cacing filaria=cacing; Trichinella=cacing',
-    'Cacing tanah=cacing; Lintah=cacing; Pacet=cacing; Cacing palolo=cacing; Cacing wawo=cacing'] },
+    'Planaria=cacing; Cacing pita sapi=cacing; Cacing pita babi=cacing; Cacing hati=cacing; Schistosoma=cacing; Cacing pita ikan=cacing; Clonorchis=cacing',
+    'Cacing perut (Ascaris)=cacing; Cacing kremi=cacing; Cacing tambang=cacing; Cacing filaria=cacing; Trichinella=cacing; Cacing cambuk=cacing; Cacing mata (Loa loa)=cacing',
+    'Cacing tanah=cacing; Lintah=cacing; Pacet=cacing; Cacing palolo=cacing; Cacing wawo=cacing; Nereis=cacing'] },
   { j: 'Filum hewan', k: ['Mollusca', 'Arthropoda', 'Chordata'], i: [
-    'Siput=🐌; Cumi-cumi=🦑; Gurita=🐙; Kerang=kerang; Tiram=kerang; Sotong=🦑',
+    'Siput=🐌; Cumi-cumi=🦑; Gurita=🐙; Kerang=kerang; Tiram=kerang; Sotong=🦑; Bekicot=🐌',
     'Udang=🦐; Kepiting=🦀; Laba-laba=🕷️; Kalajengking=🦂; Semut=🐜; Lobster=🦞',
-    'Ikan mas=🐟; Katak=🐸; Ular=🐍; Elang=🦅; Kucing=🐈; Kelelawar=🦇'] },
+    'Ikan mas=🐟; Katak=🐸; Ular=🐍; Elang=🦅; Kucing=🐈; Kelelawar=🦇; Penyu=🐢'] },
   { j: 'Kelompok Arthropoda', k: ['Insecta', 'Arachnida', 'Crustacea'], i: [
-    'Semut=🐜; Lebah=🐝; Kupu-kupu=🦋; Nyamuk=🦟; Belalang=🦗; Kecoak=serangga',
-    'Laba-laba=🕷️; Kalajengking=🦂; Tarantula=🕷️; Tungau=tungau; Caplak=tungau',
-    'Udang=🦐; Kepiting=🦀; Lobster=🦞; Rajungan=🦀; Kelomang=🐚'] },
+    'Semut=🐜; Lebah=🐝; Kupu-kupu=🦋; Nyamuk=🦟; Belalang=🦗; Kecoak=serangga; Kepik=🐞',
+    'Laba-laba=🕷️; Kalajengking=🦂; Tarantula=🕷️; Tungau=tungau; Caplak=tungau; Laba-laba serigala=🕷️',
+    'Udang=🦐; Kepiting=🦀; Lobster=🦞; Rajungan=🦀; Kelomang=🐚; Udang galah=🦐; Kepiting bakau=🦀'] },
   { j: 'Kelas Mollusca', k: ['Gastropoda', 'Bivalvia', 'Cephalopoda'], i: [
-    'Siput=🐌; Bekicot=🐌; Keong mas=🐌; Keong sawah=🐌; Abalon=🐚',
-    'Kerang hijau=kerang; Kerang darah=kerang; Tiram=kerang; Kima=kerang; Remis=kerang',
-    'Cumi-cumi=🦑; Gurita=🐙; Sotong=🦑; Nautilus=🐚; Gurita cincin biru=🐙'] },
+    'Siput=🐌; Bekicot=🐌; Keong mas=🐌; Keong sawah=🐌; Abalon=🐚; Siput laut=🐌; Keong macan=🐚',
+    'Kerang hijau=kerang; Kerang darah=kerang; Tiram=kerang; Kima=kerang; Remis=kerang; Kerang mutiara=kerang; Kerang bambu=kerang',
+    'Cumi-cumi=🦑; Gurita=🐙; Sotong=🦑; Nautilus=🐚; Gurita cincin biru=🐙; Cumi-cumi raksasa=🦑'] },
   { j: 'Divisi jamur', k: ['Zygomycota', 'Ascomycota', 'Basidiomycota'], i: [
-    'Rhizopus oryzae=kapang; Rhizopus stolonifer=kapang; Rhizopus oligosporus=kapang; Mucor mucedo=kapang; Pilobolus=kapang',
-    'Saccharomyces cerevisiae=khamir; Penicillium=kapang; Aspergillus=kapang; Neurospora crassa=kapang; Morel=🍄; Truffle=🍄',
-    'Jamur merang=🍄; Jamur tiram=🍄; Jamur kuping=🍄; Shiitake=🍄; Jamur kancing=🍄; Amanita=🍄'] },
+    'Rhizopus oryzae=kapang; Rhizopus stolonifer=kapang; Rhizopus oligosporus=kapang; Mucor mucedo=kapang; Pilobolus=kapang; Mucor racemosus=kapang',
+    'Saccharomyces cerevisiae=khamir; Penicillium=kapang; Aspergillus=kapang; Neurospora crassa=kapang; Morel=🍄; Truffle=🍄; Neurospora sitophila=kapang',
+    'Jamur merang=🍄; Jamur tiram=🍄; Jamur kuping=🍄; Shiitake=🍄; Jamur kancing=🍄; Amanita=🍄; Ganoderma=🍄'] },
   { j: 'Protista', k: ['Mirip hewan', 'Mirip tumbuhan', 'Mirip jamur'], h: '{b} termasuk protista {k}', i: [
-    'Amoeba=amoeba; Paramecium=paramecium; Plasmodium=🦠; Trypanosoma=🦠; Balantidium coli=paramecium',
-    'Spirogyra=alga; Chlorella=alga; Sargassum=alga; Volvox=alga; Diatom=alga; Eucheuma=alga',
-    'Physarum=lendir; Dictyostelium=lendir; Saprolegnia=kapang; Phytophthora infestans=kapang; Plasmopara viticola=kapang'] },
+    'Amoeba=amoeba; Paramecium=paramecium; Plasmodium=🦠; Trypanosoma=🦠; Balantidium coli=paramecium; Entamoeba histolytica=amoeba; Giardia lamblia=🦠',
+    'Spirogyra=alga; Chlorella=alga; Sargassum=alga; Volvox=alga; Diatom=alga; Eucheuma=alga; Ulva=alga',
+    'Physarum=lendir; Dictyostelium=lendir; Saprolegnia=kapang; Phytophthora infestans=kapang; Plasmopara viticola=kapang; Stemonitis=lendir'] },
   { j: 'Bentuk sel bakteri', k: ['Bulat (kokus)', 'Batang (basil)', 'Spiral'], h: '{b} berbentuk {k}', i: [
-    'Staphylococcus aureus=🦠; Streptococcus mutans=🦠; Streptococcus pyogenes=🦠; Neisseria gonorrhoeae=🦠; Neisseria meningitidis=🦠',
-    'Escherichia coli=🦠; Salmonella typhi=🦠; Bacillus anthracis=🦠; Clostridium tetani=🦠; Lactobacillus casei=🦠; Mycobacterium tuberculosis=🦠',
-    'Treponema pallidum=🦠; Leptospira interrogans=🦠; Spirillum minus=🦠; Helicobacter pylori=🦠; Borrelia burgdorferi=🦠'] },
+    'Staphylococcus aureus=🦠; Streptococcus mutans=🦠; Streptococcus pyogenes=🦠; Neisseria gonorrhoeae=🦠; Neisseria meningitidis=🦠; Streptococcus pneumoniae=🦠; Staphylococcus epidermidis=🦠',
+    'Escherichia coli=🦠; Salmonella typhi=🦠; Bacillus anthracis=🦠; Clostridium tetani=🦠; Lactobacillus casei=🦠; Mycobacterium tuberculosis=🦠; Bacillus subtilis=🦠',
+    'Treponema pallidum=🦠; Leptospira interrogans=🦠; Spirillum minus=🦠; Helicobacter pylori=🦠; Borrelia burgdorferi=🦠; Rhodospirillum rubrum=🦠'] },
   { j: 'Kingdom', k: ['Monera', 'Protista', 'Fungi'], i: [
-    'Escherichia coli=🦠; Nostoc=🦠; Anabaena=🦠; Oscillatoria=🦠; Lactobacillus=🦠; Salmonella typhi=🦠',
+    'Escherichia coli=🦠; Nostoc=🦠; Anabaena=🦠; Oscillatoria=🦠; Lactobacillus=🦠; Salmonella typhi=🦠; Spirulina=🦠',
     'Amoeba=amoeba; Paramecium=paramecium; Euglena=paramecium; Plasmodium=🦠; Spirogyra=alga; Diatom=alga',
-    'Jamur tiram=🍄; Ragi roti=khamir; Penicillium=kapang; Jamur kuping=🍄; Rhizopus=kapang; Jamur merang=🍄'] },
+    'Jamur tiram=🍄; Ragi roti=khamir; Penicillium=kapang; Jamur kuping=🍄; Rhizopus=kapang; Jamur merang=🍄; Shiitake=🍄'] },
   { j: 'Cara berkembang biak', k: ['Ovipar', 'Vivipar', 'Ovovivipar'], i: [
-    'Ayam=🐔; Bebek=🦆; Penyu=🐢; Katak=🐸; Buaya=🐊; Cicak=🦎',
-    'Sapi=🐄; Kucing=🐈; Kambing=🐐; Paus=🐋; Kelelawar=🦇; Gajah=🐘',
+    'Ayam=🐔; Bebek=🦆; Penyu=🐢; Katak=🐸; Buaya=🐊; Cicak=🦎; Elang=🦅',
+    'Sapi=🐄; Kucing=🐈; Kambing=🐐; Paus=🐋; Kelelawar=🦇; Gajah=🐘; Kelinci=🐇',
     'Kadal kebun=🦎; Ular boa=🐍; Ular derik=🐍; Ikan guppy=🐠; Pari=pari; Hiu macan=🦈'] },
   { j: 'Alat pernapasan', k: ['Paru-paru', 'Insang', 'Trakea'], h: '{b} bernapas dengan {k}', i: [
-    'Kucing=🐈; Elang=🦅; Ular=🐍; Paus=🐋; Penyu=🐢; Lumba-lumba=🐬',
-    'Ikan mas=🐟; Hiu=🦈; Udang=🦐; Kepiting=🦀; Kerang=kerang; Berudu=berudu',
+    'Kucing=🐈; Elang=🦅; Ular=🐍; Paus=🐋; Penyu=🐢; Lumba-lumba=🐬; Ayam=🐔',
+    'Ikan mas=🐟; Hiu=🦈; Udang=🦐; Kepiting=🦀; Kerang=kerang; Berudu=berudu; Ikan badut=🐠',
     'Belalang=🦗; Semut=🐜; Kupu-kupu=🦋; Lebah=🐝; Nyamuk=🦟; Kecoak=serangga'] },
   { j: 'Fauna Indonesia', k: ['Asiatis', 'Peralihan', 'Australis'], h: '{b} termasuk fauna {k}', i: [
     'Gajah Sumatra=🐘; Harimau Sumatra=🐅; Orang utan=🐵; Badak Jawa=🦏; Beruang madu=🐻; Banteng=🐂; Bekantan=🐒',
-    'Anoa=🐃; Babirusa=🐗; Komodo=🦎; Burung maleo=🐦; Tarsius Sulawesi=🐵; Monyet hitam Sulawesi=🐒',
+    'Anoa=🐃; Babirusa=🐗; Komodo=🦎; Burung maleo=🐦; Tarsius Sulawesi=🐵; Monyet hitam Sulawesi=🐒; Julang Sulawesi=🐦',
     'Cenderawasih=🐦; Kanguru pohon=🦘; Kasuari=🐦; Kakatua raja=🦜; Walabi=🦘; Mambruk=🐦'] },
   { j: 'Metamorfosis serangga', k: ['Sempurna', 'Tidak sempurna'], h: 'Metamorfosis {b}: {k}', i: [
-    'Kupu-kupu=🦋; Nyamuk=🦟; Lebah=🐝; Semut=🐜; Kumbang koksi=🐞; Ngengat=🦋; Ulat sutra=🐛; Lalat=serangga',
-    'Belalang=🦗; Jangkrik=🦗; Kecoak=serangga; Capung=capung; Rayap=serangga; Wereng=serangga; Walang sangit=serangga; Belalang sembah=🦗'] }
+    'Kupu-kupu=🦋; Nyamuk=🦟; Lebah=🐝; Semut=🐜; Kumbang koksi=🐞; Ngengat=🦋; Ulat sutra=🐛; Lalat=serangga; Tawon=🐝; Kumbang tanduk=serangga',
+    'Belalang=🦗; Jangkrik=🦗; Kecoak=serangga; Capung=capung; Rayap=serangga; Wereng=serangga; Walang sangit=serangga; Belalang sembah=🦗; Kutu daun=serangga; Kutu busuk=serangga'] }
 ].map(P => Object.assign(P, { i: P.i.flatMap((t, n) => t.split('; ').map(x => x.split('=').concat(n))) }));
 const NAMA_LATIN = /^(Gymnospermae|Porifera|Cnidaria|Echinodermata|Mollusca|Arthropoda|Chordata|Insecta|Arachnida|Crustacea|Gastropoda|Bivalvia|Cephalopoda|\w+mycota|Monera|Protista|Fungi)$/;
 const lingkar_ = (n, r1, r2, x, y) => Array.from({ length: n }, (_, i) => { const a = i * 2 * Math.PI / n - Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return `M${(x + c * r1).toFixed(1)} ${(y + s * r1).toFixed(1)}L${(x + c * r2).toFixed(1)} ${(y + s * r2).toFixed(1)}`; }).join('');
