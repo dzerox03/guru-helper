@@ -4002,13 +4002,22 @@ function teksLaporan_(s){
   bag.push([a.penutup.trim(), S.user.nama].filter(Boolean).join('\n\n'));
   return bag.join('\n\n');
 }
-const tautanWA_ = teks => 'https://wa.me/?text=' + encodeURIComponent(teks);
+/* Nomor orang tua hanya ada untuk kelas perwalian (fitur Wali Kelas). Tanpa nomor, guru memilih kontak di WhatsApp. */
+const tautanWA_ = (teks, id) => {
+  const hp = ((S.biodataWali || {})[id] || {}).hpOrtu;
+  return (hp && typeof linkWA_ === 'function' && linkWA_(hp, teks)) || 'https://wa.me/?text=' + encodeURIComponent(teks);
+};
+async function muatBiodataWali_(){
+  S.biodataWali = {};
+  if (typeof (DEMO ? window : API).dataWali !== 'function') return;
+  try { S.biodataWali = (await call('dataWali', S.user.token)).biodata || {}; } catch(e){ /* SQL wali kelas belum dijalankan */ }
+}
 async function gLaporan(idK){
   await pastikanGuru();
   if (idK) S.laporKelas = idK;
   const id = pilihKelas('laporKelas');
   if (!id){ main.innerHTML = '<div class="card"><p class="muted">Belum ada kelas.</p></div>'; return; }
-  S.lapor = await call('laporanOrtu', S.user.token, id, SEMESTER_AKTIF);
+  [S.lapor] = await Promise.all([call('laporanOrtu', S.user.token, id, SEMESTER_AKTIF), muatBiodataWali_()]);
   renderLaporan();
 }
 function renderLaporan(){
@@ -4032,7 +4041,7 @@ function renderLaporan(){
         ${s.A >= 2 ? `<span class="badge bad">Alpa ${s.A}</span>` : ''}
         ${s.belum.length ? `<span class="badge warn">${s.belum.length} tugas belum</span>` : ''}
         ${kirim[s.id] ? `<span class="badge info">Dibuka di WA ${esc(tglPendek(kirim[s.id]))}</span>` : ''}</div>
-      <div class="row"><a class="btn ok sm" data-lapor="${s.id}" href="${esc(tautanWA_(teksLaporan_(s)))}" target="_blank" rel="noopener" aria-label="Kirim laporan ${esc(s.nama)} lewat WhatsApp" onclick="act.tandaiLapor('${s.id}')">Kirim lewat WhatsApp</a>
+      <div class="row"><a class="btn ok sm" data-lapor="${s.id}" href="${esc(tautanWA_(teksLaporan_(s), s.id))}" target="_blank" rel="noopener" aria-label="Kirim laporan ${esc(s.nama)} lewat WhatsApp" onclick="act.tandaiLapor('${s.id}')">Kirim lewat WhatsApp</a>
         <button class="btn sec sm" onclick="act.lihatLapor('${s.id}')">Lihat &amp; ubah</button></div></div>`).join('')
       || `<div class="card"><p class="muted">${r.siswa.length ? 'Tidak ada siswa di daftar ini.' : 'Belum ada siswa di kelas ini.'}</p></div>`}`;
 }
@@ -6098,7 +6107,7 @@ const act = {
   /* --- laporan orang tua --- */
   aturLapor(k, v){ const a = aturLapor_(); a[k] = v; store('lapor_atur_' + S.user.id, a);
     if (typeof v === 'boolean') return renderLaporan();
-    $$('[data-lapor]').forEach(el => { el.href = tautanWA_(teksLaporan_(S.lapor.siswa.find(s => s.id === el.dataset.lapor))); });
+    $$('[data-lapor]').forEach(el => { el.href = tautanWA_(teksLaporan_(S.lapor.siswa.find(s => s.id === el.dataset.lapor)), el.dataset.lapor); });
   },
   tandaiLapor(id){
     const m = load(kunciLapor_()) || {}; m[id] = hariIni(); store(kunciLapor_(), m);
@@ -6109,7 +6118,7 @@ const act = {
     const ok = await modal('Laporan · ' + s.nama, `<div class="form"><label>Isi pesan, bisa diubah<textarea id="lpTeks" rows="14">${esc(teksLaporan_(s))}</textarea></label></div>
       <button class="btn sec sm" style="margin-top:10px" onclick="salin($('#lpTeks').value,'Laporan tersalin')">Salin teks</button>`, 'Kirim lewat WhatsApp', 'Tutup');
     if (!ok) return;
-    window.open(tautanWA_($('#lpTeks').value), '_blank', 'noopener');
+    window.open(tautanWA_($('#lpTeks').value, id), '_blank', 'noopener');
     act.tandaiLapor(id);
   }),
   /* --- catatan sikap --- */
