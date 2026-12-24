@@ -2869,6 +2869,7 @@ const IKON = {
   nilai: '<path d="M5 20V11M11 20V5M17 20v-6M3 20h18"/>',
   kelas: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.3c2.2.7 3.5 2.8 3.5 5.7"/>',
   akun: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>',
+  atur: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 7.2 19.4l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.2 14H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 7.2l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.2V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.8 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   keluar: '<path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M10 16l-4-4 4-4M6 12h10"/>',
   jadwal: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h3M7 17h3M13 13h4M13 17h4"/>',
   umum: '<path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
@@ -2901,14 +2902,14 @@ function masuk(u){
   $('#kakiSekolah').textContent = NAMA_SEKOLAH;
   $('#kakiPeran').textContent = u.role === 'guru' ? 'Masuk sebagai guru' : 'Siswa ' + (u.kelas || '') + ' · NISN ' + (u.nis || '');
   const menu = u.role === 'guru'
-    ? [['beranda','Dashboard'],['h','PEMBELAJARAN'],['jadwal','Jadwal Mengajar'],['umum','Pengumuman'],['tugas','Tugas & Kuis'],['materi','Bank Materi'],
-       ['presensi','Presensi & Jurnal'],['game','Game Siswa'],['h','PENILAIAN'],['nilai','Nilai'],['sikap','Catatan Sikap'],['kelas','Kelas & Siswa'],['h','AKUN'],['akun','Akun & Cadangan']]
+    ? [['beranda','Beranda','rumah'],['h','PEMBELAJARAN'],['jadwal','Jadwal Mengajar'],['materi','Bank Materi'],['tugas','Tugas & Kuis'],['game','Game Siswa'],
+       ['h','KELAS'],['kelas','Kelas & Siswa'],['presensi','Presensi & Jurnal'],['umum','Pengumuman'],['h','PENILAIAN'],['nilai','Nilai'],['sikap','Catatan Sikap'],['h','AKUN'],['akun','Pengaturan','atur']]
     : [['beranda','Beranda'],['tugas','Tugas Saya'],['materi','Materi'],['game','Game Biologi'],['nilai','Nilai & Kehadiran'],['h','AKUN'],['akun','Akun']];
-  S.label = {};
-  menu.forEach(m => { if (m[0] !== 'h') S.label[m[0]] = m[1]; });
+  S.label = {}; S.ikonTab = {};
+  menu.forEach(m => { if (m[0] !== 'h') { S.label[m[0]] = m[1]; S.ikonTab[m[0]] = m[2] || m[0]; } });
   $('#nav').innerHTML = menu.map(m => m[0] === 'h' ? `<div class="nav-h">${m[1]}</div>`
-    : `<button data-tab="${m[0]}">${ikon(m[0])}<span>${m[1]}</span></button>`).join('')
-    + `<button id="btnKeluar">${ikon('keluar')}<span>Logout</span></button>`;
+    : `<button data-tab="${m[0]}">${ikon(S.ikonTab[m[0]])}<span>${m[1]}</span></button>`).join('')
+    + `<button id="btnKeluar">${ikon('keluar')}<span>Keluar</span></button>`;
   $$('#nav button[data-tab]').forEach(b => b.onclick = () => { tutupMenu(); go(b.dataset.tab); });
   $('#btnKeluar').onclick = () => { tutupMenu(); keluar(); };
   document.body.classList.toggle('siswa', u.role === 'siswa');
@@ -2946,7 +2947,7 @@ function setCrumb(hal){
   const label = S.label || {}, jalur = String(hal || '').split(' / '), judul = jalur.pop();
   const tab = Object.keys(label).find(k => label[k] === hal || (jalur.length && label[k].startsWith(jalur[0]))) || S.tab || 'akun';
   $('#crumb').classList.toggle('kosong', hal === label.beranda);
-  $('#crumb').innerHTML = `<span class="cr-ik" style="background:${WARNA_TAB[tab]}">${ikon(tab, 28)}</span>
+  $('#crumb').innerHTML = `<span class="cr-ik" style="background:${WARNA_TAB[tab]}">${ikon((S.ikonTab || {})[tab] || tab, 28)}</span>
     <div>${jalur.length ? `<small><a href="#" onclick="go('${tab}');return false">${esc(jalur.join(' / '))}</a></small>` : ''}<h1>${esc(judul)}</h1></div>`;
 }
 function keluar(diam){
@@ -3951,7 +3952,7 @@ function isiMenuProfil_(){
       + item('palet', 'Ganti tema', 'act.keTema()', TEMA_[idTema_()].nama)
       + item('tema', gelap ? 'Mode terang' : 'Mode gelap', 'act.gantiTema()')
       + '<div class="mp-garis"></div>'}
-    ${item('keluar', 'Logout', 'keluar()', '', 'keluar')}`;
+    ${item('keluar', 'Keluar', 'keluar()', '', 'keluar')}`;
 }
 function bukaMenuProfil(){
   const m = $('#menuProfil');
