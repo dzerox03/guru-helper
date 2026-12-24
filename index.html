@@ -545,6 +545,19 @@ body.main-game #toast,body.siswa.main-game #toast{bottom:auto;top:76px}
 .kartu-flip .teks{font-size:24px;font-weight:800;line-height:1.35;text-align:center;white-space:pre-wrap}
 .kartu-flip .belakang .teks{font-size:19px;font-weight:600}
 
+/* ===== Tanya Bu Eka ===== */
+.tanya-kotak{margin-top:14px;border-top:1px solid var(--line);padding-top:4px;scroll-margin-top:130px}
+.tanya-kotak>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;color:var(--pri)}
+.tanya-kotak>summary::-webkit-details-marker{display:none}
+.tanya-kotak>summary .badge{margin-left:auto}
+.tj{display:flex;gap:10px;padding:10px 0}
+.tj+.tj{border-top:1px solid var(--line)}
+.tj .grow{min-width:0}
+.tj-isi{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
+.tj-jawab{background:var(--ok-soft);border-radius:4px 14px 14px 14px;padding:10px 12px;margin-top:8px}
+.tj-jawab>b{color:var(--ok);font-size:13px}
+.tj-form{display:grid;gap:10px;margin-top:8px}
+
 /* ===== tema gelap ===== */
 body.gelap{color-scheme:dark;--bg:#12161d;--card:#1b212b;--ink:#e6e9ef;--muted:#9aa4b5;--line:#2c3441;--pri:#8b80ff;--pri-soft:#262a4d;
   --side:#161b23;--side-ink:#b3bccb;--hijau:#3f6303;--ok:#4ade80;--ok-soft:#15301f;--warn:#fbbf24;--warn-soft:#33270d;--bad:#f87171;--bad-soft:#3a1a1c;
@@ -961,7 +974,8 @@ const KOLOM = {
   Pengumuman: ['id', 'idKelas', 'judul', 'isi', 'dibuat', 'sematkan'],
   Soal:      ['id', 'idTugas', 'nomor', 'pertanyaan', 'pilihan', 'kunci'], // pilihan = JSON array, kunci = indeks benar
   Materi:    ['id', 'idGuru', 'judul', 'deskripsi', 'kelas', 'fileId', 'fileNama', 'fileUrl', 'tautan', 'dibuat', 'kartu'],
-  Sikap:     ['id', 'idKelas', 'idSiswa', 'tanggal', 'jenis', 'aspek', 'catatan']
+  Sikap:     ['id', 'idKelas', 'idSiswa', 'tanggal', 'jenis', 'aspek', 'catatan'],
+  Tanya:     ['id', 'idKelas', 'idSiswa', 'sumber', 'idSumber', 'isi', 'dibuat', 'jawaban', 'dijawab'] // sumber = materi | tugas
 };
 const ASPEK_SIKAP = ['Disiplin', 'Tanggung jawab', 'Kejujuran', 'Sopan santun', 'Kerja sama', 'Kepedulian', 'Keaktifan', 'Lainnya'];
 
@@ -1184,6 +1198,7 @@ function guruData(token) {
     pengumuman: daftarPengumuman_(kelas),
     materi: daftarMateri_(ST.rows('Materi').filter(function (m) { return m.idGuru === u.id; }), kelas),
     jadwal: daftarJadwal_(kelas),
+    tanya: tanyaKini_(token),
     profil: { nama: g.nama || u.nama, username: g.username || '', avatar: g.avatar || '', foto: g.foto || '' }
   };
 }
@@ -1788,7 +1803,7 @@ function dasbor(token, hariIni) {
   const jadwalHariIni = daftarJadwal_(kelasSaya_(u)).filter(function (j) { return j.hari === hk; }).map(function (j) {
     return Object.assign(j, { presensi: pert.some(function (x) { return x.idKelas === j.idKelas && x.tanggal === hariIni; }) });
   });
-  return { perluDinilai: perluDinilai, tugasAktif: tugasAktif.slice(0, 6), kelas: kelasRingkas, perhatian: perhatian.slice(0, 20), jadwalHariIni: jadwalHariIni };
+  return { perluDinilai: perluDinilai, tugasAktif: tugasAktif.slice(0, 6), kelas: kelasRingkas, perhatian: perhatian.slice(0, 20), jadwalHariIni: jadwalHariIni, tanya: tanyaKini_(token) };
 }
 
 /* --- jadwal mengajar --- */
@@ -1875,6 +1890,7 @@ function siswaData(token) {
     kkm: st.kkm, mapel: st.mapel, tugas: tugas, latihan: latihan, jadwal: k.id ? daftarJadwal_([k]) : [],
     profil: { avatar: (me && me.avatar) || '', foto: (me && me.foto) || '' },
     pengumuman: k.id ? daftarPengumuman_([k]) : [],
+    tanya: tanyaKini_(token),
     materi: daftarMateri_(ST.rowsMentah('Materi').filter(function (m) { return json_(m.kelas, []).indexOf(u.idKelas) >= 0; }), []),
     kehadiran: {
       pertemuan: pert.length, H: Math.max(0, pert.length - ab.length), I: c.I, S: c.S, A: c.A,
@@ -2162,9 +2178,48 @@ function semuaData(token) {
     Jadwal: bersih('Jadwal', function (j) { return kelas[j.idKelas]; }),
     Pengumuman: bersih('Pengumuman', function (p) { return kelas[p.idKelas]; }),
     Materi: bersih('Materi', function (m) { return m.idGuru === u.id; }),
-    Sikap: bersih('Sikap', function (c) { return kelas[c.idKelas]; })
+    Sikap: bersih('Sikap', function (c) { return kelas[c.idKelas]; }),
+    'Tanya Jawab': tanyaKini_(token) || []
   };
 }
+
+/* --- Tanya Bu Eka: pertanyaan siswa di bawah materi/tugas (mode demo; di Supabase diperiksa server) ---
+   Pertanyaan yang belum dijawab hanya terlihat oleh penanya dan guru. */
+function dataTanya(token) {
+  const u = auth_(token), guru = u.role === 'guru';
+  const cari = function (n, id) { return ST.rowsMentah(n).find(function (x) { return x.id === id; }); };
+  return ST.rowsMentah('Tanya').map(function (q) {
+    const k = cari('Kelas', q.idKelas), s = cari('Siswa', q.idSiswa), a = cari(q.sumber === 'materi' ? 'Materi' : 'Tugas', q.idSumber);
+    if (!k || !s || !a || (guru ? k.idGuru !== u.id : q.idKelas !== u.idKelas || (q.idSiswa !== u.id && !q.jawaban))) return null;
+    return { id: q.id, sumber: q.sumber, idSumber: q.idSumber, judul: a.judul, idKelas: k.id, kelas: k.nama, nama: s.nama, avatar: s.avatar || '',
+      milik: !guru && q.idSiswa === u.id, isi: q.isi, dibuat: q.dibuat, jawaban: q.jawaban, dijawab: q.dijawab };
+  }).filter(Boolean).sort(function (a, b) { return a.dibuat.localeCompare(b.dibuat); });
+}
+function kirimTanya(token, sumber, idSumber, isi) {
+  const u = auth_(token, 'siswa');
+  isi = str_(isi);
+  if (!isi) err_('Tulis pertanyaanmu dulu.');
+  ST.append('Tanya', [{ id: ST.uid(), idKelas: u.idKelas, idSiswa: u.id, sumber: sumber, idSumber: idSumber, isi: isi, dibuat: new Date().toISOString() }]);
+  return dataTanya(token);
+}
+function jawabTanya(token, id, jawaban) {
+  auth_(token, 'guru');
+  jawaban = str_(jawaban);
+  if (!jawaban) err_('Tulis jawabannya dulu.');
+  const q = ST.rowsMentah('Tanya').find(function (x) { return x.id === id; });
+  if (!q) err_('Pertanyaan tidak ditemukan.');
+  ST.update('Tanya', q._row, { jawaban: jawaban, dijawab: q.dijawab || new Date().toISOString() });
+  return dataTanya(token);
+}
+function hapusTanya(token, id) {
+  const u = auth_(token);
+  const q = ST.rowsMentah('Tanya').find(function (x) { return x.id === id && (u.role === 'guru' || (x.idSiswa === u.id && !x.jawaban)); });
+  if (!q) err_('Pertanyaan tidak ditemukan atau sudah dijawab.');
+  ST.remove('Tanya', [q._row]);
+  return dataTanya(token);
+}
+/** Daftar tanya jawab yang sudah dimuat; null = fitur belum aktif di database. */
+function tanyaKini_(token) { return DEMO ? dataTanya(token) : (SNAP && SNAP.data.Tanya) || null; }
 
 /* --- game biologi: skor, papan skor kelas, soal dari guru (mode demo; di Supabase dihitung server) --- */
 function kirimSkor(token, game, skor) {
@@ -2354,6 +2409,12 @@ function isiDataDemo() {
         { d: 'Kloroplas', b: 'Tempat fotosintesis, hanya pada sel tumbuhan' }, { d: 'Lisosom', b: 'Mencerna zat dan organel yang rusak' }, { d: 'Dinding sel', b: 'Lapisan kaku dari selulosa pada sel tumbuhan' }]) },
     { id: 'm2', idGuru: 'g1', judul: 'Video: Fotosintesis', deskripsi: '', kelas: JSON.stringify(['k1']), fileId: '', fileNama: '', fileUrl: '', tautan: 'https://id.wikipedia.org/wiki/Fotosintesis', dibuat: iso(now - 2 * D) }
   ]);
+  ST.append('Tanya', [
+    { id: 'tj1', idKelas: 'k1', idSiswa: 's2', sumber: 'materi', idSumber: 'm1', isi: 'Bu, kenapa sel hewan tidak punya dinding sel?', dibuat: iso(now - 4 * D),
+      jawaban: 'Hewan bergerak, jadi selnya perlu lentur. Bentuk tubuhnya ditopang oleh rangka, bukan oleh dinding sel seperti pada tumbuhan.', dijawab: iso(now - 3 * D) },
+    { id: 'tj2', idKelas: 'k1', idSiswa: 's1', sumber: 'materi', idSumber: 'm1', isi: 'Apakah semua sel tumbuhan punya kloroplas, Bu?', dibuat: iso(now - 5 * H) },
+    { id: 'tj3', idKelas: 'k1', idSiswa: 's3', sumber: 'materi', idSumber: 'm2', isi: 'Kalau malam hari, apakah tumbuhan tetap berfotosintesis?', dibuat: iso(now - 2 * H) }
+  ]);
   const ab = [[1, 's4', 'A', ''], [3, 's4', 'A', ''], [2, 's5', 'S', 'Demam'], [4, 's3', 'I', 'Acara keluarga'], [hari.length - 1, 's4', 'S', '']];
   ab.forEach(([i, s, st, ket], n) => { if (hari[i]) ST.append('Absen', [{ id: 'a' + n, idKelas: 'k1', tanggal: hari[i], idSiswa: s, status: st, ket, bukti: '' }]); });
   // bulan-bulan sebelumnya di semester ini: 4 pertemuan per bulan, beberapa siswa tidak hadir (untuk rekap semester)
@@ -2433,12 +2494,27 @@ async function unggah(u, f) {
   if (error) throw new Error(/size|large|413/i.test(error.message || '') ? 'Ukuran file melebihi ' + CONFIG.MAKS_FILE_MB + ' MB.' : (error.message || 'Gagal mengunggah file.'));
 }
 
+/** Tanya jawab dimuat terpisah: bila gagal atau fungsinya belum ada di database, bagian lain tetap berjalan. */
+async function muatTanya_() {
+  if (S.tanpaTanya) return null;
+  try { return await rpc('data_tanya', { p_token: S.user.token }); }
+  catch (e) {
+    if (/could not find the function/i.test(e.message)) S.tanpaTanya = true;
+    return (SNAP && SNAP.data.Tanya) || null;
+  }
+}
+/** Jalankan perubahan lalu kembalikan daftar terbaru. */
+async function ubahTanya_(t, fn, param) {
+  await rpc(fn, Object.assign({ p_token: t }, param)); basi();
+  return rpc('data_tanya', { p_token: t });
+}
 async function snap(maxUmur) {
   if (SNAP && Date.now() - SNAP.waktu <= maxUmur) return;
   if (!SNAP_PROSES) {
     SNAP_PROSES = (async () => {
       try {
-        const data = await rpc(S.user.role === 'guru' ? 'data_guru' : 'data_siswa', { p_token: S.user.token });
+        const [data, tj] = await Promise.all([rpc(S.user.role === 'guru' ? 'data_guru' : 'data_siswa', { p_token: S.user.token }), muatTanya_()]);
+        data.Tanya = tj;
         (data.Tugas || []).forEach(t => {
           t.lampiranUrl = !t.lampiranId ? '' : t.lampiranId.indexOf('drive:') === 0 ? urlDrive(t.lampiranId.slice(6))
             : KONFIG.SUPABASE_URL + '/storage/v1/object/public/lampiran/' + t.lampiranId.split('/').map(encodeURIComponent).join('/');
@@ -2558,6 +2634,10 @@ const API = {
   siswaOnline: t => rpc('siswa_online', { p_token: t }),
   async fotoKelas(t, k) { return await rpc('foto_kelas', { p_token: t, p_kelas: k }); },
   async hapusMateri(t, id) { await rpc('hapus_materi', { p_token: t, p_id: id }); basi(); return true; },
+  // Tanya Bu Eka
+  kirimTanya: (t, sumber, id, isi) => ubahTanya_(t, 'kirim_tanya', { p_sumber: sumber, p_id: id, p_isi: isi }),
+  jawabTanya: (t, id, jawaban) => ubahTanya_(t, 'jawab_tanya', { p_id: id, p_jawaban: jawaban }),
+  hapusTanya: (t, id) => ubahTanya_(t, 'hapus_tanya', { p_id: id }),
   // catatan sikap
   async dataSikap(t, k) { await snap(SEGAR); return dataSikap(t, k); },
   async tabelSikap(t, k) { await snap(SEGAR); return tabelSikap(t, k); },
@@ -2644,7 +2724,7 @@ function load(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ 
 /* ================= Tampilan hidup ================= */
 const TENANG = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
 const WARNA_TAB = { beranda: '#3246b8', jadwal: '#2563eb', umum: '#b45309', tugas: '#c2317f', materi: '#0f766e', presensi: '#15803d',
-  game: '#7c3aed', nilai: '#3246b8', sikap: '#be123c', kelas: '#0e7490', akun: '#4b5a8c' };
+  game: '#7c3aed', nilai: '#3246b8', sikap: '#be123c', kelas: '#0e7490', akun: '#4b5a8c', tanya: '#9333ea' };
 const WARNA_BUNGA = ['#f0569f', '#ffc83d', '#ff7a59', '#9b6bff', '#ffffff'];
 function faseHari_(){
   if (document.body.classList.contains('gelap')) return 'malam';
@@ -3033,6 +3113,7 @@ const IKON = {
   sikap: '<path d="M12 21s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 6C19 16.6 12 21 12 21z"/>',
   cadang: '<path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   game: '<path d="M7 7h10a5 5 0 0 1 5 5.4l-.4 3.4a2.7 2.7 0 0 1-4.8 1.3L15 15H9l-1.8 2.1a2.7 2.7 0 0 1-4.8-1.3L2 12.4A5 5 0 0 1 7 7z"/><path d="M8 9.5v3M6.5 11h3M15.5 10h.01M17.5 12h.01"/>',
+  tanya: '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M9.8 8.6a2.3 2.3 0 1 1 3.3 2.1c-.7.3-1.1.8-1.1 1.4M12 14.4h.01"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
   palet: '<path d="M12 3a9 9 0 1 0 0 18c1.7 0 2-1.2 1.4-2.3-.7-1.4.2-2.7 1.8-2.7H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01"/>',
   tema: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
@@ -3058,7 +3139,7 @@ function masuk(u){
   $('#kakiSekolah').textContent = NAMA_SEKOLAH;
   $('#kakiPeran').textContent = u.role === 'guru' ? 'Masuk sebagai guru' : 'Siswa ' + (u.kelas || '') + ' · NISN ' + (u.nis || '');
   const menu = u.role === 'guru'
-    ? [['beranda','Beranda','rumah'],['h','PEMBELAJARAN'],['jadwal','Jadwal Mengajar'],['materi','Bank Materi'],['tugas','Tugas & Kuis'],['game','Game Siswa'],
+    ? [['beranda','Beranda','rumah'],['h','PEMBELAJARAN'],['jadwal','Jadwal Mengajar'],['materi','Bank Materi'],['tugas','Tugas & Kuis'],['tanya','Pertanyaan Siswa'],['game','Game Siswa'],
        ['h','KELAS'],['kelas','Kelas & Siswa'],['presensi','Presensi & Jurnal'],['umum','Pengumuman'],['h','PENILAIAN'],['nilai','Nilai'],['sikap','Catatan Sikap'],['h','AKUN'],['akun','Pengaturan','atur']]
     : [['beranda','Beranda'],['tugas','Tugas Saya'],['materi','Materi'],['game','Game Biologi'],['nilai','Nilai & Kehadiran'],['h','AKUN'],['akun','Akun']];
   S.label = {}; S.ikonTab = {};
@@ -3074,7 +3155,7 @@ function masuk(u){
     : [['beranda','Beranda','rumah'],['presensi','Presensi','presensi'],['tugas','Tugas','tugas'],['nilai','Nilai','nilai'],['menu','Menu','menu']])
     .map(m => `<button data-tab="${m[0]}">${ikon(m[2], 24)}<span>${m[1]}</span></button>`).join('');
   $$('#navBawah button').forEach(b => b.onclick = () => b.dataset.tab === 'menu' ? document.body.classList.toggle('menu-buka') : go(b.dataset.tab));
-  S.online = null; S.onlineSemua = false; S.tanpaOnline = false; S.galatOnline = false;
+  S.online = null; S.onlineSemua = false; S.tanpaOnline = false; S.galatOnline = false; S.tanpaTanya = false; S.tanyaBuka = ''; S.drafTanya = {}; S.tabTanya = ''; S.tanyaFilter = '';
   if (u.role === 'siswa') denyutOnline_();
   if (u.role === 'siswa' && u.wajibGanti) return tampilWajibGanti();
   go('beranda');
@@ -3120,7 +3201,7 @@ function go(tab){
   setCrumb(S.label[tab]);
   window.scrollTo(0, 0);
   const r = S.user.role === 'guru'
-    ? {beranda: gBeranda, jadwal: gJadwal, umum: gUmum, tugas: gTugas, materi: gMateri, presensi: gPresensi, game: gGame, nilai: gNilai, sikap: gSikap, kelas: gKelas, akun: vAkun}
+    ? {beranda: gBeranda, jadwal: gJadwal, umum: gUmum, tugas: gTugas, materi: gMateri, tanya: gTanya, presensi: gPresensi, game: gGame, nilai: gNilai, sikap: gSikap, kelas: gKelas, akun: vAkun}
     : {beranda: sBeranda, tugas: sTugas, materi: sMateri, game: sGame, nilai: sNilai, akun: vAkun};
   if (S.user.role === 'siswa' && S.user.wajibGanti) return tampilWajibGanti();
   S.tab = tab; S.game = null; document.body.classList.remove('main-game');
@@ -3160,6 +3241,7 @@ async function gBeranda(){
             ${j.presensi ? '<span class="badge solid-ok">Sudah presensi</span>' : `<button class="btn sm" onclick="act.kePresensi('${j.idKelas}')">Presensi</button>`}
           </div>`).join('') : `<p class="muted" style="margin:12px 0 0">Tidak ada jadwal mengajar hari ini. <button class="lnk" onclick="go('jadwal')">Atur jadwal</button></p>`}
         </div>
+    ${kartuTanyaGuru_(d.tanya)}
     <div class="card" id="bNilai"><h2>Perlu dinilai</h2>
       ${d.perluDinilai.length ? d.perluDinilai.map(t => `<div class="baris">
         <div class="grow"><b>${esc(t.judul)}</b><div class="muted small">${esc(t.kelas)} · ${t.jumlah} file belum dinilai</div></div>
@@ -3798,6 +3880,7 @@ async function sTugas(){
     <div class="s-tab" role="tablist">${[['belum','Belum'],['dikirim','Dikirim'],['dinilai','Dinilai']].map(x =>
       `<button role="tab" aria-selected="${x[0] === tab}" class="${x[0] === tab ? 'on' : ''}" onclick="S.tabTugas='${x[0]}';sTugas()">${x[1]} (${grup[x[0]].length})</button>`).join('')}</div>
     ${list.length ? list.map(t => tab === 'dinilai' ? kartuDinilai_(t, d) : kartuTugasSiswa_(t)).join('') : `<div class="card"><p class="muted" style="margin:0">${kosong}</p></div>`}`;
+  fokusTanya_();
   if (S.fokusTugas) { const el = $('#tg_' + S.fokusTugas); S.fokusTugas = ''; if (el) el.scrollIntoView({ block: 'start' }); }
 }
 function kartuTugasSiswa_(t){
@@ -3817,6 +3900,7 @@ function kartuTugasSiswa_(t){
         <input type="file" id="f_${t.id}" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.zip" onchange="act.pilihFile('${t.id}', this)"></label>
       <button class="btn" id="kb_${t.id}" hidden style="width:100%;min-height:48px;margin-top:10px;border-radius:12px" onclick="act.kirim('${t.id}', this)">${t.namaFile ? 'Kirim ulang' : 'Kirim tugas'}</button>
       <div class="small muted" style="margin-top:8px">PDF, Word, Excel, PowerPoint, foto, atau ZIP. Maks ${MAKS_MB} MB.${lewat ? ' Pengiriman sekarang ditandai terlambat.' : ''}</div>`}
+    ${kotakTanya_('tugas', t.id)}
   </div>`;
 }
 function kartuDinilai_(t, d){
@@ -3830,6 +3914,7 @@ function kartuDinilai_(t, d){
         ${t.remedial !== '' ? `<div class="small muted">Nilai awal ${t.nilai !== '' ? esc(t.nilai) : '-'}, remedial ${esc(t.remedial)}</div>` : ''}</div></div>
     ${kz && t.jawaban && t.soal.some(q => q.kunci != null) ? `<div class="row" style="margin-top:10px"><button class="btn sec sm" onclick="act.pembahasan('${t.id}')">Lihat pembahasan</button>${bisaLatihan_(t) ? `<button class="btn sec sm" onclick="act.mulaiLatihan('${t.id}')">Latihan lagi</button>` : ''}</div>` : ''}
     ${kz && t.jawaban && !t.soal.some(q => q.kunci != null) ? '<div class="small muted" style="margin-top:8px">Pembahasan bisa dilihat setelah tenggat.</div>' : ''}
+    ${kotakTanya_('tugas', t.id)}
   </div>`;
 }
 
@@ -3919,8 +4004,81 @@ async function sMateri(){
   main.innerHTML = `<div class="card"><h2>Materi pelajaran</h2><div class="muted small">Materi yang dibagikan guru untuk kelas ${esc(S.user.kelas || '')}.</div></div>
     ${(d.materi || []).map(m => `<div class="card item"><b>${esc(m.judul)}</b><div class="muted small">${tgl(m.dibuat)}</div>
       ${m.deskripsi ? `<p class="pre">${esc(m.deskripsi)}</p>` : ''}${linkMateri(m)}
-      ${m.kartu && m.kartu.length ? `<button class="btn" style="margin-top:12px;background:#a16207" onclick="act.mulaiKartu('${m.id}')">${ikon('materi', 18)} Belajar dengan kartu (${m.kartu.length})</button>` : ''}</div>`).join('') || '<div class="card"><p class="muted">Belum ada materi.</p></div>'}
+      ${m.kartu && m.kartu.length ? `<button class="btn" style="margin-top:12px;background:#a16207" onclick="act.mulaiKartu('${m.id}')">${ikon('materi', 18)} Belajar dengan kartu (${m.kartu.length})</button>` : ''}${kotakTanya_('materi', m.id)}</div>`).join('') || '<div class="card"><p class="muted">Belum ada materi.</p></div>'}
     ${kartuLatihan_(d)}`;
+  fokusTanya_();
+}
+
+/* ================= Tanya Bu Eka =================
+   Siswa bertanya di bawah materi/tugas. Setelah dijawab, tanya jawabnya terlihat sekelas. */
+function kotakTanya_(sumber, id){
+  const semua = S.sdata && S.sdata.tanya;
+  if (!semua) return '';
+  const list = semua.filter(q => q.sumber === sumber && q.idSumber === id), dijawab = list.filter(q => q.jawaban).length;
+  return `<details class="tanya-kotak" id="kt_${id}" ${S.tanyaBuka === id ? 'open' : ''}>
+    <summary>${ikon('tanya', 22)}Tanya Bu Eka${dijawab ? `<span class="badge ok">${dijawab} jawaban</span>` : list.length ? '<span class="badge warn">Menunggu jawaban</span>' : ''}</summary>
+    ${list.map(q => `<div class="tj">${avatarHTML(q, 34)}<div class="grow">
+      <b>${q.milik ? 'Kamu' : esc(q.nama)}</b> <span class="small muted">· ${tgl(q.dibuat)}</span>
+      <div class="tj-isi">${esc(q.isi)}</div>
+      ${q.jawaban ? `<div class="tj-jawab"><b>Jawaban Bu Eka</b><div class="tj-isi">${esc(q.jawaban)}</div></div>`
+        : `<div class="small muted" style="margin-top:4px">Menunggu jawaban. Sekarang hanya terlihat olehmu dan Bu Eka. <button class="lnk" onclick="act.hapusTanyaku('${q.id}','${sumber}','${id}')">Hapus</button></div>`}
+    </div></div>`).join('')}
+    <div class="tj-form"><textarea id="tq_${id}" rows="2" maxlength="1000" aria-label="Pertanyaanmu" placeholder="Bagian mana yang belum jelas?"></textarea>
+      <button class="btn" onclick="act.kirimTanya('${sumber}','${id}',this)">Kirim pertanyaan</button>
+      <div class="small muted">Setelah dijawab, pertanyaan dan namamu terlihat oleh teman sekelas.</div></div>
+  </details>`;
+}
+/** Gambar ulang satu kotak saja, supaya tulisan di kotak lain tidak hilang. */
+function segarkanTanya_(list, sumber, id){
+  if (S.sdata) S.sdata.tanya = list;
+  const el = $('#kt_' + id);
+  if (!el) return;
+  S.tanyaBuka = id; el.outerHTML = kotakTanya_(sumber, id); S.tanyaBuka = '';
+}
+/** Setelah notifikasi jawaban diketuk: kotaknya terbuka dan terlihat. */
+function fokusTanya_(){
+  const el = S.tanyaBuka && $('#kt_' + S.tanyaBuka);
+  S.tanyaBuka = '';
+  if (el) el.scrollIntoView({ block: 'start' });
+}
+const labelSumber_ = q => (q.sumber === 'materi' ? 'Materi' : 'Tugas') + ' · ' + esc(q.judul);
+function kartuTanyaGuru_(list){
+  const belum = (list || []).filter(q => !q.jawaban);
+  if (!belum.length) return '';
+  return `<div class="card"><h2>Pertanyaan siswa</h2>
+    ${belum.slice(0, 3).map(q => `<div class="baris"><div class="grow"><b>${esc(q.nama)}</b> <span class="muted small">· ${esc(q.kelas)}</span>
+      <div class="tj-isi">${esc(q.isi.length > 120 ? q.isi.slice(0, 117) + '…' : q.isi)}</div><div class="muted small">${labelSumber_(q)}</div></div></div>`).join('')}
+    <button class="btn" style="margin-top:12px" onclick="S.tabTanya='belum';S.tanyaFilter='';go('tanya')">Jawab ${belum.length} pertanyaan</button></div>`;
+}
+async function gTanya(){
+  basi();
+  S.g = await call('guruData', S.user.token);
+  renderTanya_();
+}
+function renderTanya_(){
+  const d = S.g;
+  if (!d.tanya) { main.innerHTML = `<div class="card"><p class="muted" style="margin:0">${S.tanpaTanya ? 'Fitur ini belum diaktifkan di database.' : 'Pertanyaan belum bisa dimuat. Coba buka lagi halaman ini.'}</p></div>`; return; }
+  const draf = S.drafTanya; // jawaban yang sedang diketik tetap ada saat pindah halaman
+  const f = S.tanyaFilter && d.kelas.some(k => k.id === S.tanyaFilter) ? S.tanyaFilter : '';
+  const sekelas = d.tanya.filter(q => !f || q.idKelas === f);
+  // yang belum dijawab selalu tampil, supaya tidak terlewat saat semester berganti
+  const grup = { belum: sekelas.filter(q => !q.jawaban),
+    sudah: sekelas.filter(q => q.jawaban && semesterDari_(q.dibuat) === SEMESTER_AKTIF).sort((a, b) => b.dijawab.localeCompare(a.dijawab)) };
+  const tab = S.tabTanya === 'sudah' ? 'sudah' : 'belum';
+  main.innerHTML = `
+    ${d.kelas.length > 1 ? `<div class="chips kelas-bar">${[{ id: '', nama: 'Semua kelas' }].concat(d.kelas).map(k => `<button class="chip ${k.id === f ? 'on' : ''}" onclick="S.tanyaFilter='${k.id}';renderTanya_()">${esc(k.nama)}</button>`).join('')}</div>` : ''}
+    <div class="seg" style="margin-bottom:14px">${[['belum', 'Belum dijawab'], ['sudah', 'Sudah dijawab']].map(x =>
+      `<button class="${x[0] === tab ? 'on' : ''}" onclick="S.tabTanya='${x[0]}';renderTanya_()">${x[1]} (${grup[x[0]].length})</button>`).join('')}</div>
+    ${grup[tab].map(q => `<div class="card item"><div class="tj" style="padding:0">${avatarHTML(q, 40)}<div class="grow">
+        <b>${esc(q.nama)}</b><div class="muted small">${esc(q.kelas)} · ${tgl(q.dibuat)}</div></div></div>
+      <div class="muted small" style="margin-top:8px">${labelSumber_(q)}</div>
+      <div class="tj-isi">${esc(q.isi)}</div>
+      ${q.jawaban && draf[q.id] == null ? `<div class="tj-jawab"><b>Jawaban Anda</b><div class="tj-isi">${esc(q.jawaban)}</div></div>
+        <div class="row"><button class="btn sec sm" onclick="act.ubahJawaban('${q.id}')">Ubah jawaban</button><button class="btn danger sm" onclick="act.hapusTanya('${q.id}')">Hapus</button></div>`
+      : `<div class="tj-form"><textarea id="tw_${q.id}" oninput="S.drafTanya['${q.id}']=this.value" rows="3" maxlength="3000" aria-label="Jawaban" placeholder="Tulis jawaban">${esc(draf[q.id] != null ? draf[q.id] : q.jawaban)}</textarea></div>
+        <div class="row"><button class="btn sm" onclick="act.jawabTanya('${q.id}',this)">${q.jawaban ? 'Simpan jawaban' : 'Kirim jawaban'}</button><button class="btn danger sm" onclick="act.hapusTanya('${q.id}')">Hapus</button></div>`}
+    </div>`).join('') || `<div class="card"><p class="muted" style="margin:0">${tab === 'belum' ? 'Tidak ada pertanyaan yang menunggu jawaban.' : 'Belum ada pertanyaan yang dijawab semester ini.'}</p></div>`}
+    <p class="small muted">Tanya jawab terlihat oleh satu kelas setelah Anda menjawab. Sebelum itu hanya terlihat oleh Anda dan siswa yang bertanya.</p>`;
 }
 
 /* ================= Catatan sikap ================= */
@@ -4245,6 +4403,7 @@ function itemNotif_(d){
   });
   (d.pengumuman || []).forEach(p => out.push({ key: 'pg:' + p.id, jenis: 'umum', judul: 'Pengumuman', isi: p.judul, tab: 'beranda', waktu: p.dibuat }));
   (d.latihan || []).forEach(t => out.push({ key: 'lb:' + t.id, jenis: 'baru', judul: 'Latihan baru', isi: t.judul, tab: 'materi', waktu: t.dibuat || t.tenggat }));
+  (d.tanya || []).filter(q => q.milik && q.jawaban).forEach(q => out.push({ key: 'tj:' + q.id, jenis: 'tanya', judul: 'Bu Eka menjawab pertanyaanmu', isi: q.isi, tab: q.sumber, idSumber: q.idSumber, waktu: q.dijawab }));
   return out;
 }
 async function cacheCfg_(k, v){
@@ -4284,7 +4443,7 @@ async function prosesNotif_(d){
 }
 function bukaNotif(){
   const list = S.notif || [];
-  const ik = { baru: ['tugas', '#e0e7ff', '#3730a3'], tenggat: ['jadwal', '#fee2e2', '#b91c1c'], nilai: ['nilai', '#dcfce7', '#166534'], umum: ['umum', '#fef3c7', '#92400e'] };
+  const ik = { baru: ['tugas', '#e0e7ff', '#3730a3'], tenggat: ['jadwal', '#fee2e2', '#b91c1c'], nilai: ['nilai', '#dcfce7', '#166534'], umum: ['umum', '#fef3c7', '#92400e'], tanya: ['tanya', '#f3e8ff', '#7e22ce'] };
   modal('Notifikasi', list.length ? `<div class="notif-list">${list.slice(0, 30).map((i, k) => `<button class="notif ${i.baru ? 'baru' : ''}" onclick="act.klikNotif(${k})">
       <span class="ik" style="background:${ik[i.jenis][1]};color:${ik[i.jenis][2]}">${ikon(ik[i.jenis][0], 20)}</span>
       <span class="grow"><b>${esc(i.judul)}</b><span class="small muted" style="display:block">${esc(i.isi)}</span></span>${i.baru ? '<span class="titik-baru" aria-label="baru"></span>' : ''}</button>`).join('')}</div>`
@@ -5856,7 +6015,7 @@ const act = {
     toast(`Tugas disalin ke ${n} kelas`); gTugas();
   }),
   hapusTugas: id => jalan(async () => {
-    if (!await tanya('Hapus tugas ini beserta data pengumpulan dan nilainya? File di Google Drive tetap disimpan.')) return;
+    if (!await tanya('Hapus tugas ini beserta data pengumpulan, nilai, dan tanya jawabnya? File di Google Drive tetap disimpan.')) return;
     await call('hapusTugas', S.user.token, id); toast('Tugas dihapus'); gTugas();
   }),
   pantau: id => jalan(async () => {
@@ -5971,6 +6130,32 @@ const act = {
     await call('hapusPengumuman', S.user.token, id); toast('Pengumuman dihapus'); gUmum();
   }),
 
+  /* --- Tanya Bu Eka --- */
+  kirimTanya: (sumber, id, btn) => jalan(async () => {
+    btn.disabled = true;
+    try {
+      segarkanTanya_(await call('kirimTanya', S.user.token, sumber, id, $('#tq_' + id).value), sumber, id);
+      toast('Pertanyaan terkirim ke Bu Eka');
+    } finally { btn.disabled = false; }
+  }),
+  hapusTanyaku: (idTanya, sumber, id) => jalan(async () => {
+    if (!await tanya('Hapus pertanyaan ini?')) return;
+    segarkanTanya_(await call('hapusTanya', S.user.token, idTanya), sumber, id); toast('Pertanyaan dihapus');
+  }),
+  jawabTanya: (id, btn) => jalan(async () => {
+    btn.disabled = true;
+    try {
+      S.g.tanya = await call('jawabTanya', S.user.token, id, $('#tw_' + id).value);
+      delete S.drafTanya[id];
+      toast('Jawaban terkirim'); if (S.tab === 'tanya') renderTanya_();
+    } finally { btn.disabled = false; }
+  }),
+  ubahJawaban(id){ S.drafTanya[id] = S.g.tanya.find(q => q.id === id).jawaban; renderTanya_(); $('#tw_' + id).focus(); },
+  hapusTanya: id => jalan(async () => {
+    if (!await tanya('Hapus pertanyaan ini beserta jawabannya?')) return;
+    S.g.tanya = await call('hapusTanya', S.user.token, id); toast('Pertanyaan dihapus'); if (S.tab === 'tanya') renderTanya_();
+  }),
+
   /* --- bank materi --- */
   simpanMateri: btn => jalan(async () => {
     const f = $('#mFile').files[0];
@@ -6002,7 +6187,7 @@ const act = {
     toast('Materi diperbarui'); gMateri();
   }),
   hapusMateri: id => jalan(async () => {
-    if (!await tanya('Hapus materi ini dari bank materi? File di Google Drive tidak ikut terhapus.')) return;
+    if (!await tanya('Hapus materi ini dari bank materi? Tanya jawab di bawahnya ikut terhapus. File di Google Drive tidak ikut terhapus.')) return;
     await call('hapusMateri', S.user.token, id); toast('Materi dihapus'); gMateri();
   }),
 
@@ -6207,7 +6392,13 @@ const act = {
     toast('Notifikasi aktif'); go(S.tab || 'beranda');
   }),
   tutupNotifKartu(){ store('notif_tutup_' + S.user.id, 1); go(S.tab || 'beranda'); },
-  klikNotif(k){ const i = (S.notif || [])[k]; $('#dlg').hidden = true; if (i) { if (i.tab === 'tugas' && i.key.slice(0, 2) === 'tb') S.tabTugas = 'belum'; if (i.tab === 'tugas' || i.tab === 'beranda') S.fokusTugas = i.key.split(':')[1]; go(i.tab); } },
+  klikNotif(k){ const i = (S.notif || [])[k]; $('#dlg').hidden = true;
+    if (i && i.jenis === 'tanya') {
+      const t = i.tab === 'tugas' && S.sdata && S.sdata.tugas.find(x => x.id === i.idSumber);
+      if (t) S.tabTugas = statusSiswa_(t);
+      S.tanyaBuka = i.idSumber; go(i.tab); return;
+    }
+    if (i) { if (i.tab === 'tugas' && i.key.slice(0, 2) === 'tb') S.tabTugas = 'belum'; if (i.tab === 'tugas' || i.tab === 'beranda') S.fokusTugas = i.key.split(':')[1]; go(i.tab); } },
   /* --- latihan mandiri --- */
   mulaiLatihan(id){
     const t = semuaLatihan_(S.sdata).find(x => x.id === id);
