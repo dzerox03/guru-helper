@@ -833,17 +833,19 @@ body[data-tema=hutan] .top{margin-bottom:12px}body[data-tema=hutan] #bTampilan{s
 body.gelap #nav button.on{background:var(--isi)}
 .enggang{right:-2px;top:6px;width:98px}
 .enggang .kepala{transform-origin:60px 44px;animation:tengok 7s infinite ease-in-out}@keyframes tengok{0%,55%,100%{transform:none}62%,78%{transform:rotate(-9deg)}70%{transform:rotate(5deg)}}
-.enggang-terbang{left:0;top:37%;width:50px;animation:terbang 34s -9s infinite linear}@keyframes terbang{from{transform:translateX(min(100vw,1200px))}to{transform:translateX(-140px)}}
+.enggang-terbang{left:0;top:57%;width:50px;animation:terbang 20s -4s infinite linear}@keyframes terbang{from{transform:translateX(-140px)}to{transform:translateX(min(100vw,1200px))}}
+/* enggang melintas di depan tanaman, di belakang Bu Eka dan balon ucapan */
+.enggang-terbang,body[data-tema=hutan] .pg-guru{z-index:1}
 .enggang-terbang .sayap{transform-origin:66px 44px;animation:kibas 1.1s infinite alternate ease-in-out}@keyframes kibas{to{transform:scaleY(-.55)}}
-.kupu.k1{left:52%;top:40%;width:30px}.kupu.k2{left:66%;top:47%;width:20px;animation-delay:-3s}
+.kupu{left:52%;top:40%;width:30px}
 .talawang{display:none}
 @media(min-width:700px){.mito1{top:63%!important}.enggang{width:112px;right:-4px;top:4px}
-  .enggang-terbang{left:auto;right:326px;top:54%;width:112px;animation:apung 6s infinite ease-in-out}
-  .kupu.k1{left:auto;right:12px;top:58%}.kupu.k2{left:auto;right:262px;top:14%}
-  .talawang{display:block;right:246px;bottom:34px;width:44px}[data-tema=hutan] .pg-taman{right:320px}
-  .login .talawang{right:auto;left:7%;bottom:9vh;width:84px}.login .enggang-terbang{right:auto;left:14%;top:30%}}
+  .enggang-terbang{top:54%;width:112px}
+  .kupu{left:auto;right:262px;top:14%;width:20px}
+  .talawang{display:block;right:7px;bottom:34px;width:44px}
+  .login .talawang{right:7%;bottom:9vh;width:84px}.login .enggang-terbang{top:30%}}
 .tm-gambar .enggang-terbang,.tm-gambar .talawang{display:none}
-@media (prefers-reduced-motion:reduce) and (max-width:699px){.enggang-terbang{left:50%}}
+@media (prefers-reduced-motion:reduce){.enggang-terbang{left:45%}}
 
 /* pemilih tema */
 #bTampilan{scroll-margin-top:76px}
@@ -2690,9 +2692,9 @@ const TEMA_ = {
     w: ['#a9dba0', '#f3f5c4', '#14301b', '#5f9f57', '#2f6b35'], m: ['#0c2a22', '#2b6150', '#f2fbe9', '#1d4a36', '#10301f'],
     siswa: 'Tiap tugas menumbuhkan satu pakis. Setelah dinilai, tumbuh kantong semar.', kosong: 'Hutanmu akan tumbuh dari sini.', guru: 'tinggi tumbuhan di hutan',
     latar: malam => lapis_('M0 128V40c10-22 30-22 40-4c8-26 36-26 44 2c10-18 32-16 40 4c10-30 44-28 52 0c10-16 28-14 36 4c12-30 44-28 52 2c10-18 30-18 38 2c10-24 38-22 46 2c10-16 30-18 52-4v80z', 1)
-      + hias_('right:-6px;top:-8px;width:104px', DAUN_BESAR, 'daun-besar') + hias_('', ENGGANG_TERBANG, 'enggang-terbang') + hias_('', ENGGANG, 'enggang') + hias_('', TALAWANG, 'talawang')
+      + hias_('right:-6px;top:-8px;width:104px', DAUN_BESAR, 'daun-besar') + hias_('', '<div style="transform:scaleX(-1)">' + ENGGANG_TERBANG + '</div>', 'enggang-terbang') + hias_('', ENGGANG, 'enggang') + hias_('', TALAWANG, 'talawang')
       + (malam ? [[12, 62], [30, 46], [44, 66], [56, 38], [70, 52], [86, 60], [22, 74]].map((p, i) => hias_(`left:${p[0]}%;top:${p[1]}%;animation-delay:${i * .37}s`, '', 'kunang')).join('')
-        : hias_('', KUPU, 'kupu apung k1') + hias_('', KUPU, 'kupu apung k2')),
+        : hias_('', KUPU, 'kupu apung')),
     tanah: lapis_('M0 74C40 58 70 84 120 76S210 60 260 78S360 66 400 74V128H0z', 2),
     benda(tahap, tinggi, i){
       const w = ['#b5321f', '#d9772a', '#8f2f5b', '#a8b53a', '#c9502f'][i % 5];
