@@ -834,11 +834,13 @@ body.gelap #nav button.on{background:var(--isi)}
 .enggang-terbang,body[data-tema=hutan] .pg-guru{z-index:1}
 .enggang-terbang .sayap{transform-origin:66px 44px;animation:kibas 1.1s infinite alternate ease-in-out}@keyframes kibas{to{transform:scaleY(-.55)}}
 .kupu{left:52%;top:40%;width:30px}
-.talawang{display:none}
+.talawang{right:5px;bottom:40px;width:32px}
+/* HP: Bu Eka bergeser sedikit supaya talawang muat di kanannya */
+@media(max-width:699px){body[data-tema=hutan] .pg-guru{right:32px;width:136px}[data-tema=hutan] .panggung .pg-taman{right:168px}.login .talawang{bottom:12vh}}
 @media(min-width:700px){.mito1{top:63%!important}.enggang{width:112px;right:-4px;top:4px}
   .enggang-terbang{top:54%;width:112px}
   .kupu{left:auto;right:262px;top:14%;width:20px}
-  .talawang{display:block;right:7px;bottom:34px;width:44px}
+  .talawang{right:7px;bottom:34px;width:44px}
   .login .talawang{right:7%;bottom:9vh;width:84px}.login .enggang-terbang{top:30%}}
 .tm-gambar .enggang-terbang,.tm-gambar .talawang{display:none}
 @media (prefers-reduced-motion:reduce){.enggang-terbang{left:45%}}
