@@ -2271,6 +2271,81 @@ function hapusTanya(token, id) {
 /** Daftar tanya jawab yang sudah dimuat; null = fitur belum aktif di database. */
 function tanyaKini_(token) { return DEMO ? dataTanya(token) : (SNAP && SNAP.data.Tanya) || null; }
 
+/* --- Laporan Tukin: laporan kinerja harian & capaian bulanan, disusun dari jadwal dan presensi --- */
+const TUKIN_DEMO = {};
+function dataTukin(token, bulan) { auth_(token, 'guru'); return { atur: TUKIN_DEMO.atur, bulan: TUKIN_DEMO[bulan] }; }
+function simpanTukin(token, bagian, data) { auth_(token, 'guru'); TUKIN_DEMO[bagian] = data; return true; }
+/** Kelas, jadwal, dan pertemuan tercatat untuk satu bulan; tidak terpengaruh pilihan semester. */
+function bahanTukin(token, bulan) {
+  const u = auth_(token, 'guru'), sem = semesterDari_(cekBulan_(bulan) + '-01'), milik = {};
+  const kelas = kelasSaya_(u).map(function (k) { milik[k.id] = true; return infoKelas_(k); });
+  return {
+    kelas: kelas,
+    jadwal: ST.rowsMentah('Jadwal').filter(function (j) { return milik[j.idKelas] && (j.semester || sem) === sem; })
+      .sort(function (a, b) { return String(a.mulai).localeCompare(String(b.mulai)); })
+      .map(function (j) { return { idKelas: j.idKelas, hari: +j.hari }; }),
+    temu: ST.rowsMentah('Pertemuan').filter(function (p) { return milik[p.idKelas] && p.tanggal.slice(0, 7) === bulan; })
+      .map(function (p) { return { idKelas: p.idKelas, tanggal: p.tanggal }; })
+  };
+}
+/* Libur nasional dan cuti bersama menurut SKB 3 Menteri. Tahun lain memakai LIBUR_TETAP saja; tambahkan tahun baru di sini. */
+const LIBUR_TETAP = { '01-01': 'Tahun Baru Masehi', '05-01': 'Hari Buruh Internasional', '06-01': 'Hari Lahir Pancasila', '08-17': 'Hari Kemerdekaan RI', '12-25': 'Hari Raya Natal' };
+const LIBUR = {
+  2026: { '01-16': 'Isra Mikraj Nabi Muhammad SAW', '02-16': 'Cuti bersama Imlek', '02-17': 'Tahun Baru Imlek', '03-18': 'Cuti bersama Nyepi', '03-19': 'Hari Suci Nyepi',
+    '03-20': 'Cuti bersama Idulfitri', '03-21': 'Hari Raya Idulfitri', '03-22': 'Hari Raya Idulfitri', '03-23': 'Cuti bersama Idulfitri', '03-24': 'Cuti bersama Idulfitri',
+    '04-03': 'Wafat Yesus Kristus', '04-05': 'Paskah', '05-14': 'Kenaikan Yesus Kristus', '05-15': 'Cuti bersama Kenaikan Yesus Kristus', '05-27': 'Hari Raya Iduladha',
+    '05-28': 'Cuti bersama Iduladha', '05-31': 'Hari Raya Waisak', '06-16': 'Tahun Baru Islam', '08-25': 'Maulid Nabi Muhammad SAW', '12-24': 'Cuti bersama Natal' },
+  2027: { '01-05': 'Isra Mikraj Nabi Muhammad SAW', '02-05': 'Cuti bersama Imlek', '02-06': 'Tahun Baru Imlek', '03-08': 'Hari Suci Nyepi', '03-09': 'Cuti bersama Idulfitri',
+    '03-10': 'Hari Raya Idulfitri', '03-11': 'Hari Raya Idulfitri', '03-12': 'Cuti bersama Idulfitri', '03-15': 'Cuti bersama Idulfitri', '03-25': 'Cuti bersama Wafat Yesus Kristus',
+    '03-26': 'Wafat Yesus Kristus', '03-28': 'Paskah', '05-06': 'Kenaikan Yesus Kristus', '05-17': 'Hari Raya Iduladha', '05-18': 'Cuti bersama Iduladha',
+    '05-19': 'Cuti bersama Waisak', '05-20': 'Hari Raya Waisak', '06-06': 'Tahun Baru Islam', '08-15': 'Maulid Nabi Muhammad SAW', '12-24': 'Cuti bersama Natal', '12-26': 'Isra Mikraj Nabi Muhammad SAW' }
+};
+function libur_(tgl) { return (LIBUR[tgl.slice(0, 4)] || {})[tgl.slice(5)] || LIBUR_TETAP[tgl.slice(5)] || ''; }
+function akhirBulan_(bulan) { return bulan + '-' + pad2_(new Date(+bulan.slice(0, 4), +bulan.slice(5), 0).getDate()); }
+function bulanGeser_(bulan, n) { const d = new Date(+bulan.slice(0, 4), +bulan.slice(5) - 1 + n, 1); return d.getFullYear() + '-' + pad2_(d.getMonth() + 1); }
+/** Hari kerja pertama setelah bulan laporan: tanggal tanda tangan bawaan. */
+function tglTtdTukin_(bulan) {
+  const b = bulanGeser_(bulan, 1);
+  for (let i = 1; ; i++) { const t = b + '-' + pad2_(i); if (hariDari_(t) < 6 && !libur_(t)) return t; }
+}
+/** "a", "a dan b", "a, b, dan c" */
+function rangkai_(a) { return a.length < 3 ? a.join(' dan ') : a.slice(0, -1).join(', ') + ', dan ' + a[a.length - 1]; }
+/** Menyusun laporan. ubah = { tanggal: { ajar: [idKelas], lain: [kegiatan], ket } } menggantikan isi otomatis; rutin = { hari: [kegiatan] }; sampai = tanggal terakhir yang diisi. */
+function susunTukin_(bulan, bahan, rutin, ubah, sampai) {
+  const kelas = {}, kembar = {}, temu = {}, hari = [], rekap = [], indeks = {}, mapel = {};
+  bahan.kelas.forEach(function (k) { kelas[k.id] = k; kembar[k.nama] = (kembar[k.nama] || 0) + 1; });
+  bahan.temu.forEach(function (p) { (temu[p.tanggal] = temu[p.tanggal] || []).push(p.idKelas); });
+  const hitung = function (kunci, nama, n) {
+    if (!indeks[kunci]) rekap.push(indeks[kunci] = { nama: nama, volume: 0 });
+    indeks[kunci].volume += n;
+  };
+  const akhir = akhirBulan_(bulan);
+  for (let i = 1; i <= +akhir.slice(8); i++) {
+    const t = bulan + '-' + pad2_(i), h = hariDari_(t), u = ubah[t], libur = libur_(t), ada = temu[t] || [];
+    if (t > sampai && !u) break;
+    const terjadwal = libur ? [] : bahan.jadwal.filter(function (j) { return j.hari === h; }).map(function (j) { return j.idKelas; });
+    const ajar = (u ? u.ajar : terjadwal.concat(ada)).filter(function (id, n, a) { return kelas[id] && a.indexOf(id) === n; });
+    const lain = u ? u.lain : libur ? [] : rutin[h] || [];
+    const nama = ajar.map(function (id) { const k = kelas[id]; return k.nama + (kembar[k.nama] > 1 && k.mapel ? ' (' + k.mapel + ')' : ''); });
+    if (ajar.length) {
+      ajar.forEach(function (id) { const m = kelas[id].mapel; if (m) mapel[m] = (mapel[m] || 0) + 1; });
+      hitung('ajar', '', ajar.length);
+    }
+    lain.forEach(function (x) {
+      const tetap = (rutin[h] || []).indexOf(x) >= 0;
+      hitung(x.toLowerCase() + (tetap ? '|' + h : ''), x + (tetap && x.toLowerCase().indexOf(NAMA_HARI[h].toLowerCase()) < 0 ? ' Hari ' + NAMA_HARI[h] : ''), 1);
+    });
+    hari.push({
+      tanggal: t, hari: h, ajar: ajar, lain: lain, libur: libur, ket: u ? u.ket || '' : libur, diubah: !!u,
+      uraian: lain.concat(nama.length ? ['Mengajar Kelas ' + (nama.length === 2 ? nama.join(' dan ') : nama.join(', '))] : []).join(', '),
+      volume: lain.length + ajar.length,
+      tanpaPresensi: bahan.temu.length ? ajar.filter(function (id) { return ada.indexOf(id) < 0; }).map(function (id) { return kelas[id].nama; }) : []
+    });
+  }
+  if (indeks.ajar) indeks.ajar.nama = ('Mengajar ' + rangkai_(Object.keys(mapel).sort(function (a, b) { return mapel[b] - mapel[a]; }))).trim();
+  return { bulan: bulan, hari: hari, baris: hari.filter(function (x) { return x.volume; }), rekap: rekap, akhir: akhir };
+}
+
 /* --- wali kelas (mode demo; di Supabase disimpan server lewat wali-kelas.sql) --- */
 const WALI_DEMO = { idKelas: '', kelas: {} };
 function waliDemo_(token) {
@@ -2772,6 +2847,10 @@ const API = {
   hapusHarianWali: (t, tgl) => rpc('hapus_harian_wali', { p_token: t, p_tanggal: tgl }),
   simpanCatatanWali: (t, d) => rpc('simpan_catatan_wali', { p_token: t, p_data: d }),
   hapusCatatanWali: (t, id) => rpc('hapus_catatan_wali', { p_token: t, p_id: id }),
+  // laporan tukin
+  async bahanTukin(t, b) { await snap(SEGAR); return bahanTukin(t, b); },
+  dataTukin: (t, b) => rpc('data_tukin', { p_token: t, p_bulan: b }),
+  simpanTukin: (t, bagian, d) => rpc('simpan_tukin', { p_token: t, p_bagian: bagian, p_data: d }),
   // lain-lain
   async salinJadwal(t, dari, ke) { const n = await rpc('salin_jadwal', { p_token: t, p_dari: dari, p_ke: ke }); basi(); return n; },
   async deskripsiRapor(t, k) { await snap(SEGAR); return deskripsiRapor(t, k); },
@@ -2853,7 +2932,7 @@ function load(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ 
 /* ================= Tampilan hidup ================= */
 const TENANG = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
 const WARNA_TAB = { beranda: '#3246b8', jadwal: '#2563eb', umum: '#b45309', tugas: '#c2317f', materi: '#0f766e', presensi: '#15803d',
-  game: '#7c3aed', nilai: '#3246b8', sikap: '#be123c', laporan: '#15803d', kelas: '#0e7490', wali: '#a21caf', akun: '#4b5a8c', tanya: '#9333ea' };
+  game: '#7c3aed', nilai: '#3246b8', sikap: '#be123c', laporan: '#15803d', kelas: '#0e7490', wali: '#a21caf', akun: '#4b5a8c', tanya: '#9333ea', tukin: '#0f766e' };
 const WARNA_BUNGA = ['#f0569f', '#ffc83d', '#ff7a59', '#9b6bff', '#ffffff'];
 function faseHari_(){
   if (document.body.classList.contains('gelap')) return 'malam';
@@ -3231,6 +3310,91 @@ function dokumenJurnal_(rekap, periode, guru){
     ['word/document.xml', `${X}<w:document ${W} xmlns:r="${REL}"><w:body>${isi}<w:p><w:pPr><w:spacing w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p><w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`]
   ]);
 }
+/* --- File Excel Laporan Tukin, mengikuti format laporan kinerja PPPK Kemenag (dua lembar, kertas legal) --- */
+/** a: hasil aturTukin_; r: hasil susunTukin_; tglTtd: "YYYY-MM-DD" */
+function dokumenTukin_(a, r, tglTtd){
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', NS = 'http://schemas.openxmlformats.org/', M = `xmlns="${NS}spreadsheetml/2006/main"`;
+  const REL = NS + 'officeDocument/2006/relationships', PAKET = NS + 'package/2006', TIPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  const seri = t => { const [y, m, d] = t.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5 + 25569; };
+  const bersih = v => esc(String(v).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g, ''));
+  // gaya: [ukuran, tebal, mendatar, bungkus, garis, abu-abu, format angka]
+  const GAYA = { judul: [16, 1, 'center'], label: [14, 0, 'left'], isi: [14, 1, 'left'], kepala: [12, 1, 'center', 1, 1, 1], tengah: [12, 0, 'center', 1, 1], tgl: [12, 0, 'center', 0, 1, 0, 164], uraian: [12, 0, 'left', 1, 1],
+    ttd: [14, 0, 'left'], judul2: [14, 1, 'center'], label2: [11, 0, 'left'], isi2: [11, 1, 'left'], tengah2: [11, 0, 'center', 1, 1], uraian2: [11, 0, 'left', 1, 1] };
+  const nama = Object.keys(GAYA), g = Object.values(GAYA);
+  const styles = `${X}<styleSheet ${M}><numFmts count="1"><numFmt numFmtId="164" formatCode="[$-421]d\\-mmm\\-yyyy;@"/></numFmts>` +
+    `<fonts count="${g.length + 1}"><font><sz val="11"/><name val="Arial"/><family val="2"/></font>${g.map(x => `<font>${x[1] ? '<b/>' : ''}<sz val="${x[0]}"/><name val="Arial"/><family val="2"/></font>`).join('')}</fonts>` +
+    '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFBFBFBF"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+    `<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${['left', 'right', 'top', 'bottom'].map(s => `<${s} style="thin"><color auto="1"/></${s}>`).join('')}<diagonal/></border></borders>` +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    `<cellXfs count="${g.length + 1}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${g.map((x, i) => `<xf numFmtId="${x[6] || 0}" fontId="${i + 1}" fillId="${x[5] ? 2 : 0}" borderId="${x[4] ? 1 : 0}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${x[2]}" vertical="center"${x[3] ? ' wrapText="1"' : ''}/></xf>`).join('')}</cellXfs>` +
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const lembar = () => ({ baris: {}, tinggi: {}, gabung: [] });
+  const isi = (l, alamat, nilai, gaya) => { const [, k, b] = alamat.match(/([A-Z]+)(\d+)/); (l.baris[b] = l.baris[b] || {})[k] = [nilai, nama.indexOf(gaya) + 1]; };
+  const xml = (l, kolom, sifat, cetak) => `${X}<worksheet ${M} xmlns:r="${REL}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView showGridLines="0" workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="15"/>` +
+    `<cols>${kolom.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>` +
+    [...new Set(Object.keys(l.baris).concat(Object.keys(l.tinggi)))].map(Number).sort((x, y) => x - y).map(b => `<row r="${b}"${l.tinggi[b] ? ` ht="${l.tinggi[b]}" customHeight="1"` : ''}>` +
+      Object.keys(l.baris[b] || {}).sort().map(k => { const [v, s] = l.baris[b][k];
+        return v === '' ? `<c r="${k}${b}" s="${s}"/>` : typeof v === 'number' ? `<c r="${k}${b}" s="${s}"><v>${v}</v></c>` : `<c r="${k}${b}" s="${s}" t="inlineStr"><is><t xml:space="preserve">${bersih(v)}</t></is></c>`; }).join('') + '</row>').join('') +
+    `</sheetData><mergeCells count="${l.gabung.length}">${l.gabung.map(x => `<mergeCell ref="${x}"/>`).join('')}</mergeCells>${sifat}<pageSetup paperSize="5" orientation="portrait" fitToWidth="1" fitToHeight="0"/>` +
+    `<headerFooter><oddFooter>&amp;C&amp;8Page &amp;P</oddFooter></headerFooter><drawing r:id="rId1"/></worksheet>`;
+  const tinggi = (teks, muat, dasar, per) => Math.max(dasar, Math.ceil(String(teks).length / muat) * per + 4);
+  const tglTeks = tglHari(tglTtd).replace(/^.*?, /, '');
+
+  // Lembar 1: kinerja harian
+  const h = lembar(), n = r.baris.length, akhirH = 9 + n;
+  const JUDUL = { PPPK: 'PEGAWAI PEMERINTAH DENGAN PERJANJIAN KERJA (PPPK)', PNS: 'PEGAWAI NEGERI SIPIL (PNS)' };
+  isi(h, 'B1', 'LAPORAN KINERJA HARIAN', 'judul'); isi(h, 'B2', JUDUL[a.status] || JUDUL.PPPK, 'judul');
+  h.gabung.push('B1:H1', 'B2:H2'); h.tinggi[1] = h.tinggi[2] = 20;
+  [['Nama       :', a.nama], ['NIP          :', a.nip], ['Jabatan    :', a.jabatan], ['Bulan       :', namaBulan(r.bulan)]].forEach(([l, v], i) => {
+    isi(h, 'B' + (4 + i), l, 'label'); isi(h, 'D' + (4 + i), v, 'isi'); h.gabung.push(`B${4 + i}:C${4 + i}`, `D${4 + i}:E${4 + i}`); h.tinggi[4 + i] = 18; });
+  [['B', 'No'], ['C', 'Hari/Tanggal'], ['D', ''], ['E', 'Uraian Kegiatan'], ['F', 'Hasil'], ['G', 'Volume'], ['H', 'Satuan']].forEach(([k, v]) => isi(h, k + 9, v, 'kepala'));
+  h.gabung.push('C9:D9'); h.tinggi[9] = 30;
+  r.baris.forEach((x, i) => { const b = 10 + i;
+    isi(h, 'B' + b, i + 1, 'tengah'); isi(h, 'C' + b, NAMA_HARI[x.hari], 'tengah'); isi(h, 'D' + b, seri(x.tanggal), 'tgl'); isi(h, 'E' + b, x.uraian, 'uraian');
+    isi(h, 'F' + b, 'Kegiatan', 'tengah'); isi(h, 'G' + b, x.volume, 'tengah'); isi(h, 'H' + b, 'Kegiatan', 'tengah'); h.tinggi[b] = tinggi(x.uraian, 72, 30, 15.5); });
+  const t = akhirH + 2;
+  [[t, 'Mengetahui,', `${a.kota}, ${tglTeks}`], [t + 1, 'Atasan Langsung', 'Pegawai,'], [t + 7, a.atasan, a.nama], [t + 8, 'NIP. ' + a.nipAtasan, 'NIP. ' + a.nip]].forEach(([b, kiri, kanan]) => {
+    isi(h, 'D' + b, kiri, 'ttd'); isi(h, 'F' + b, kanan, 'ttd'); h.gabung.push(`D${b}:E${b}`, `F${b}:H${b}`); h.tinggi[b] = 20; });
+
+  // Lembar 2: capaian bulanan
+  const c = lembar(), akhirC = 9 + r.rekap.length, u = akhirC + 3;
+  isi(c, 'B1', 'LAPORAN CAPAIAN KINERJA BULANAN', 'judul2'); c.gabung.push('B1:F1');
+  for (let b = 1; b < 9; b++) c.tinggi[b] = 20.15;
+  [['Nama', a.nama], ['Jabatan', a.jabatan], ['Unit Kerja', a.unit], ['Bulan', namaBulan(r.bulan).toUpperCase()]].forEach(([l, v], i) => {
+    isi(c, 'B' + (4 + i), l, 'label2'); isi(c, 'D' + (4 + i), ': ' + v, 'isi2'); });
+  [['B', 'No'], ['C', 'Uraian Tugas/ Kegiatan'], ['D', ''], ['E', 'Volume'], ['F', 'Bukti Dokumen']].forEach(([k, v]) => isi(c, k + 9, v, 'tengah2'));
+  c.gabung.push('C9:D9'); c.tinggi[9] = 36;
+  r.rekap.forEach((x, i) => { const b = 10 + i;
+    isi(c, 'B' + b, i + 1, 'tengah2'); isi(c, 'C' + b, x.nama, 'uraian2'); isi(c, 'D' + b, '', 'uraian2'); isi(c, 'E' + b, x.volume, 'tengah2'); isi(c, 'F' + b, 'Kegiatan', 'tengah2');
+    c.gabung.push(`C${b}:D${b}`); c.tinggi[b] = tinggi(x.nama, 44, 36, 14.5); });
+  [[u, 'Mengetahui,', `${a.kota}, ${tglTeks}`], [u + 1, 'Atasan Langsung', ''], [u + 6, a.atasan, a.nama], [u + 7, 'NIP. ' + a.nipAtasan, 'NIP. ' + a.nip]].forEach(([b, kiri, kanan]) => {
+    isi(c, 'C' + b, kiri, 'label2'); c.gabung.push(`C${b}:D${b}`); if (kanan) isi(c, 'F' + b, kanan, 'label2'); });
+
+  // Kotak "Lampiran" di kanan atas: [kolom, geser, baris, geser] awal dan akhir
+  const kotak = (dari, ke, rata, sz, atas, bawah) => { const titik = (el, p) => `<xdr:${el}><xdr:col>${p[0]}</xdr:col><xdr:colOff>${p[1]}</xdr:colOff><xdr:row>${p[2]}</xdr:row><xdr:rowOff>${p[3]}</xdr:rowOff></xdr:${el}>`;
+    const teks = (s, b) => `<a:p><a:pPr algn="${rata}"/><a:r><a:rPr lang="id-ID" sz="${sz}"${b ? ' b="1"' : ''}><a:solidFill><a:srgbClr val="000000"/></a:solidFill><a:latin typeface="Arial"/></a:rPr><a:t>${s}</a:t></a:r></a:p>`;
+    return `${X}<xdr:wsDr xmlns:xdr="${NS}drawingml/2006/spreadsheetDrawing" xmlns:a="${NS}drawingml/2006/main"><xdr:twoCellAnchor>${titik('from', dari)}${titik('to', ke)}<xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="2" name="Lampiran"/><xdr:cNvSpPr/></xdr:nvSpPr>` +
+      `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="2300000" cy="520000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln w="3175"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln></xdr:spPr><xdr:txBody><a:bodyPr anchor="ctr"/><a:lstStyle/>${teks(atas, 1)}${teks(bawah)}</xdr:txBody></xdr:sp><xdr:clientData/></xdr:twoCellAnchor></xdr:wsDr>`; };
+  const margin = (k, r, a, b) => `<pageMargins left="${k}" right="${r}" top="${a}" bottom="${b}" header="0" footer="0.12"/>`;
+  const relasi = daftar => `${X}<Relationships xmlns="${PAKET}/relationships">${daftar.map(([jenis, target], i) => `<Relationship Id="rId${i + 1}" Type="${REL}/${jenis}" Target="${target}"/>`).join('')}</Relationships>`;
+  const L1 = 'Jurnal Harian', L2 = 'Lap CapaianKnja Bln';
+  return new Blob([zip_([
+    ['[Content_Types].xml', `${X}<Types xmlns="${PAKET}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${TIPE}sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="${TIPE}styles+xml"/>` +
+      [1, 2].map(i => `<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="${TIPE}worksheet+xml"/><Override PartName="/xl/drawings/drawing${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`).join('') + '</Types>'],
+    ['_rels/.rels', relasi([['officeDocument', 'xl/workbook.xml']])],
+    ['xl/workbook.xml', `${X}<workbook ${M} xmlns:r="${REL}"><sheets><sheet name="${L1}" sheetId="1" r:id="rId1"/><sheet name="${L2}" sheetId="2" r:id="rId2"/></sheets><definedNames>` +
+      `<definedName name="_xlnm.Print_Area" localSheetId="0">'${L1}'!$B$1:$H$${t + 8}</definedName><definedName name="_xlnm.Print_Area" localSheetId="1">'${L2}'!$B$1:$F$${u + 7}</definedName>` +
+      `<definedName name="_xlnm.Print_Titles" localSheetId="0">'${L1}'!$9:$9</definedName><definedName name="_xlnm.Print_Titles" localSheetId="1">'${L2}'!$9:$9</definedName></definedNames></workbook>`],
+    ['xl/_rels/workbook.xml.rels', relasi([['worksheet', 'worksheets/sheet1.xml'], ['worksheet', 'worksheets/sheet2.xml'], ['styles', 'styles.xml']])],
+    ['xl/styles.xml', styles],
+    ['xl/worksheets/sheet1.xml', xml(h, [1.8, 5.6, 9.1, 14.4, 78.8, 26.8, 14.1, 11], margin(.25, .25, .25, .4))],
+    ['xl/worksheets/sheet2.xml', xml(c, [9.2, 5, 6.2, 41.8, 9.2, 29.5], margin(.87, .43, .79, .67))],
+    ['xl/worksheets/_rels/sheet1.xml.rels', relasi([['drawing', '../drawings/drawing1.xml']])],
+    ['xl/worksheets/_rels/sheet2.xml.rels', relasi([['drawing', '../drawings/drawing2.xml']])],
+    ['xl/drawings/drawing1.xml', kotak([5, 575310, 3, 100000], [7, 551180, 6, 95250], 'ctr', 900, 'Lampiran I', 'SE Sekjen Nomor : SJ/B.II/2/Kp.02.3/488/2015')],
+    ['xl/drawings/drawing2.xml', kotak([4, 257175, 3, 28575], [5, 2050000, 5, 44264], 'l', 800, 'Lampiran II', 'Kep. Sekjen Kemenag Nomor 83 Tahun 2019')]
+  ])], { type: TIPE + 'sheet' });
+}
 function unduhBlob_(blob, namaFile){
   const a = document.createElement('a'), url = URL.createObjectURL(blob);
   a.href = url; a.download = namaFile.replace(/[\\/:*?"<>|]/g, '-');
@@ -3323,6 +3487,7 @@ const IKON = {
   cadang: '<path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   game: '<path d="M7 7h10a5 5 0 0 1 5 5.4l-.4 3.4a2.7 2.7 0 0 1-4.8 1.3L15 15H9l-1.8 2.1a2.7 2.7 0 0 1-4.8-1.3L2 12.4A5 5 0 0 1 7 7z"/><path d="M8 9.5v3M6.5 11h3M15.5 10h.01M17.5 12h.01"/>',
   tanya: '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M9.8 8.6a2.3 2.3 0 1 1 3.3 2.1c-.7.3-1.1.8-1.1 1.4M12 14.4h.01"/>',
+  tukin: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16.5h7M12 12.5v4"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
   palet: '<path d="M12 3a9 9 0 1 0 0 18c1.7 0 2-1.2 1.4-2.3-.7-1.4.2-2.7 1.8-2.7H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01"/>',
   tema: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
@@ -3349,7 +3514,7 @@ function masuk(u){
   $('#kakiPeran').textContent = u.role === 'guru' ? 'Masuk sebagai guru' : 'Siswa ' + (u.kelas || '') + ' · NISN ' + (u.nis || '');
   const menu = u.role === 'guru'
     ? [['beranda','Beranda','rumah'],['h','PEMBELAJARAN'],['jadwal','Jadwal Mengajar'],['materi','Bank Materi'],['tugas','Tugas & Kuis'],['tanya','Pertanyaan Siswa'],['game','Game Siswa'],
-       ['h','KELAS'],['kelas','Kelas & Siswa'],['presensi','Presensi & Jurnal'],['umum','Pengumuman'],['h','PENILAIAN'],['nilai','Nilai'],['sikap','Catatan Sikap'],['laporan','Laporan Orang Tua'],['h','TUGAS TAMBAHAN'],['wali','Wali Kelas'],['h','AKUN'],['akun','Pengaturan','atur']]
+       ['h','KELAS'],['kelas','Kelas & Siswa'],['presensi','Presensi & Jurnal'],['umum','Pengumuman'],['h','PENILAIAN'],['nilai','Nilai'],['sikap','Catatan Sikap'],['laporan','Laporan Orang Tua'],['h','TUGAS TAMBAHAN'],['wali','Wali Kelas'],['h','LAPORAN KINERJA'],['tukin','Laporan Tukin'],['h','AKUN'],['akun','Pengaturan','atur']]
     : [['beranda','Beranda'],['tugas','Tugas Saya'],['materi','Materi'],['game','Game Biologi'],['nilai','Nilai & Kehadiran'],['h','AKUN'],['akun','Akun']];
   S.label = {}; S.ikonTab = {};
   menu.forEach(m => { if (m[0] !== 'h') { S.label[m[0]] = m[1]; S.ikonTab[m[0]] = m[2] || m[0]; } });
@@ -3410,7 +3575,7 @@ function go(tab){
   setCrumb(S.label[tab]);
   window.scrollTo(0, 0);
   const r = S.user.role === 'guru'
-    ? {beranda: gBeranda, jadwal: gJadwal, umum: gUmum, tugas: gTugas, materi: gMateri, tanya: gTanya, presensi: gPresensi, game: gGame, nilai: gNilai, sikap: gSikap, laporan: gLaporan, wali: gWali, kelas: gKelas, akun: vAkun}
+    ? {beranda: gBeranda, jadwal: gJadwal, umum: gUmum, tugas: gTugas, materi: gMateri, tanya: gTanya, presensi: gPresensi, game: gGame, nilai: gNilai, sikap: gSikap, laporan: gLaporan, wali: gWali, tukin: gTukin, kelas: gKelas, akun: vAkun}
     : {beranda: sBeranda, tugas: sTugas, materi: sMateri, game: sGame, nilai: sNilai, akun: vAkun};
   if (S.user.role === 'siswa' && S.user.wajibGanti) return tampilWajibGanti();
   S.tab = tab; S.game = null; document.body.classList.remove('main-game');
@@ -3440,6 +3605,7 @@ async function gBeranda(){
     </div>
     <div class="pintas">${[['presensi', 'Presensi'], ['tugas', 'Tugas'], ['umum', 'Umumkan'], ['materi', 'Materi']].map(x =>
       `<button onclick="go('${x[0]}')"><span style="background:${WARNA_TAB[x[0]]}">${ikon(x[0], 28)}</span>${x[1]}</button>`).join('')}</div>
+    <div id="kTukin"></div>
     <div class="card" id="kOnline">${isiOnline_()}</div>
     <div class="dash">
       <div>
@@ -3496,6 +3662,7 @@ async function gBeranda(){
     </div>`;
   hitungNaik_();
   denyutOnline_();
+  ingatTukin_();
 }
 
 /* ================= Siswa online =================
@@ -4728,6 +4895,142 @@ function renderLaporan(){
         <button class="btn sec sm" onclick="act.lihatLapor('${s.id}')">Lihat &amp; ubah</button></div></div>`).join('')
       || `<div class="card"><p class="muted">${r.siswa.length ? 'Tidak ada siswa di daftar ini.' : 'Belum ada siswa di kelas ini.'}</p></div>`}`;
 }
+
+/* ================= GURU: Laporan Tukin ================= */
+const kunciTukin_ = () => 'tukin_' + S.user.id;
+/** Data tersimpan { atur, bulan, lokal }. Sebelum laporan-tukin.sql dijalankan, data disimpan di perangkat ini. */
+async function muatTukin_(bulan){
+  const l = load(kunciTukin_()) || {};
+  let d = {}, lokal = false;
+  try { d = await call('dataTukin', S.user.token, bulan) || {}; }
+  catch(e){ if (!/could not find the function/i.test(e.message)) throw e; lokal = true; }
+  return { atur: d.atur || l.atur || {}, bulan: d.bulan || l[bulan] || {}, lokal: lokal };
+}
+async function simpanTukin_(bagian, data){
+  if (S.tk.lokal) store(kunciTukin_(), Object.assign(load(kunciTukin_()) || {}, { [bagian]: data }));
+  else await call('simpanTukin', S.user.token, bagian, data);
+}
+/** Identitas laporan; yang belum diisi memakai tebakan dari data aplikasi. */
+function aturTukin_(){
+  const a = S.tk.atur, mapel = (S.tk.bahan.kelas.find(k => k.mapel) || {}).mapel;
+  return Object.assign({ nama: S.user.nama, nip: '', status: 'PPPK', jabatan: 'Guru Mapel ' + (mapel || ''), kota: 'Sampit',
+    unit: (KONFIG.NAMA_SEKOLAH || '').replace('Madrasah Aliyah Negeri', 'MAN'), atasan: '', nipAtasan: '', rutin: { 1: ['Upacara Bendera'] } }, a);
+}
+async function gTukin(){
+  const kini = hariIni().slice(0, 7);
+  // sampai tanggal 10, yang biasanya dikerjakan adalah laporan bulan lalu
+  if (!S.tkBulan) S.tkBulan = +hariIni().slice(8) <= 10 ? bulanGeser_(kini, -1) : kini;
+  const b = S.tkBulan;
+  const [bahan, d] = await Promise.all([call('bahanTukin', S.user.token, b), muatTukin_(b)]);
+  if (b !== S.tkBulan) return;
+  S.tk = Object.assign(d, { bahan: bahan });
+  renderTukin();
+}
+function hitungTukin_(){
+  const m = S.tk.bulan;
+  return susunTukin_(S.tkBulan, S.tk.bahan, aturTukin_().rutin, m.ubah || {}, m.penuh ? akhirBulan_(S.tkBulan) : hariIni());
+}
+function renderTukin(){
+  const a = aturTukin_(), r = hitungTukin_(), m = S.tk.bulan, total = r.rekap.reduce((x, y) => x + y.volume, 0);
+  const kurang = [['nip', 'NIP'], ['atasan', 'nama atasan'], ['nipAtasan', 'NIP atasan']].filter(x => !a[x[0]]).map(x => x[1]);
+  const tanpa = r.hari.reduce((x, y) => x + y.tanpaPresensi.length, 0), berjalan = hariIni() < r.akhir && !m.penuh;
+  const masaDepan = S.tkBulan > hariIni().slice(0, 7);
+  main.innerHTML = `
+    <div class="card"><div class="row" style="justify-content:space-between;margin:0"><h2 style="margin:0">Laporan Tukin ${namaBulan(S.tkBulan)}</h2>
+        <input type="month" aria-label="Bulan laporan" value="${S.tkBulan}" style="max-width:170px" onchange="if(this.value){S.tkBulan=this.value;jalan(gTukin)}"></div>
+      <p class="muted small">Disusun otomatis dari jadwal mengajar, presensi, dan kegiatan rutin. Periksa isinya, ubah hari yang berbeda, lalu unduh.</p>
+      ${S.tk.lokal ? '<p class="small" style="color:var(--warn)">Pengaturan dan perubahan laporan baru tersimpan di perangkat ini, karena database belum diperbarui.</p>' : ''}
+      ${kurang.length ? `<p class="small" style="color:var(--bad)">Belum diisi: ${kurang.join(', ')}. <button class="lnk" onclick="aksiTukin.atur()">Isi sekarang</button></p>` : ''}
+      <div class="stats dua"><div class="s-pri"><b>${r.baris.length}</b><span>Hari berkegiatan</span></div><div class="s-ok"><b>${total}</b><span>Volume kegiatan</span></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn" onclick="aksiTukin.unduh()" ${r.baris.length ? '' : 'disabled'}>Unduh Excel</button>
+        <button class="btn sec" onclick="aksiTukin.atur()">Identitas &amp; kegiatan rutin</button></div></div>
+    ${r.rekap.length ? `<div class="card"><h3>Capaian bulanan</h3>${r.rekap.map(x => `<div class="baris"><div class="grow">${esc(x.nama)}</div><b>${x.volume}</b></div>`).join('')}</div>` : ''}
+    ${S.tk.bahan.jadwal.length ? '' : `<div class="card"><p class="muted" style="margin:0">Belum ada jadwal mengajar untuk semester ${esc(namaSemester_(semesterDari_(S.tkBulan + '-01')))}, jadi kelas yang diajar belum terisi. <button class="lnk" onclick="go('jadwal')">Atur jadwal</button></p></div>`}
+    <div class="card"><div class="item-head"><h3 style="margin:0">Kegiatan harian</h3><button class="btn sec sm" onclick="aksiTukin.libur()">Tandai libur</button></div>
+      ${tanpa ? `<p class="small muted">${tanpa} pertemuan diisi dari jadwal, tetapi presensinya belum dicatat. Pastikan kelas itu memang diajar.</p>` : ''}
+      ${r.hari.map(x => `<div class="baris"><div class="grow"><b>${esc(tglPendek(x.tanggal))}</b>${x.diubah ? ' <span class="badge info">Diubah</span>' : ''}
+        <div class="small${x.volume ? '' : ' muted'}">${esc(x.uraian || x.ket || 'Tidak ada kegiatan')}</div>
+        ${x.volume && x.libur ? `<div class="small muted">Hari libur: ${esc(x.libur)}</div>` : ''}
+        ${x.tanpaPresensi.length ? `<div class="small" style="color:var(--warn)">Belum ada presensi: ${esc(x.tanpaPresensi.join(', '))}</div>` : ''}</div>
+        ${x.volume ? `<span class="badge mute">${x.volume}</span>` : ''}<button class="btn sec sm" aria-label="Ubah kegiatan ${esc(tglHari(x.tanggal))}" onclick="aksiTukin.ubah('${x.tanggal}')">${x.volume ? 'Ubah' : 'Isi'}</button></div>`).join('')}
+      ${berjalan ? `<p class="small muted" style="margin-top:12px">${masaDepan ? 'Bulan ini belum dimulai.' : 'Hari berikutnya muncul setelah tanggalnya tiba.'} <button class="lnk" onclick="aksiTukin.penuh()">Isi sampai akhir bulan sekarang</button></p>` : ''}</div>`;
+}
+/** Beranda, tanggal 1–10: ingatkan laporan bulan lalu sampai diunduh. */
+async function ingatTukin_(){
+  const t = hariIni(), b = bulanGeser_(t.slice(0, 7), -1);
+  if (+t.slice(8) > 10) return;
+  try {
+    const d = await muatTukin_(b), el = $('#kTukin');
+    if (!el || d.bulan.unduh) return;
+    el.innerHTML = `<div class="card"><div class="judul-kartu">${ikon('tukin', 26)}Laporan Tukin ${namaBulan(b)}</div>
+      <p class="muted small">Laporan bulan lalu sudah tersusun dan tinggal diperiksa.</p>
+      <div class="row"><button class="btn sm" onclick="S.tkBulan='${b}';go('tukin')">Periksa dan unduh</button></div></div>`;
+  } catch(e){ /* pengingat tidak boleh mengganggu Beranda */ }
+}
+const aksiTukin = {
+  simpanBulan: async isi => { const m = Object.assign({}, S.tk.bulan, isi); await simpanTukin_(S.tkBulan, m); S.tk.bulan = m; renderTukin(); },
+  penuh: () => jalan(() => aksiTukin.simpanBulan({ penuh: true })),
+  ubah: tgl => jalan(async () => {
+    const x = hitungTukin_().hari.find(h => h.tanggal === tgl), ubah = Object.assign({}, S.tk.bulan.ubah);
+    let asli = false;
+    aksiTukin.kembalikan = () => { asli = true; $('#mOk').click(); };
+    const ok = await modal(tglHari(tgl), `<div class="form">
+      ${x.libur ? `<p class="small muted" style="margin:0">Hari libur: ${esc(x.libur)}</p>` : ''}
+      <div><b class="small">Kelas yang diajar</b><div class="pilih-kelas" style="margin-top:6px">${S.tk.bahan.kelas.map(k => `<label class="${x.ajar.includes(k.id) ? 'on' : ''}"><input type="checkbox" value="${k.id}" ${x.ajar.includes(k.id) ? 'checked' : ''} onchange="this.parentNode.classList.toggle('on',this.checked)">${esc(k.nama)}${k.mapel ? ' · ' + esc(k.mapel) : ''}</label>`).join('')}</div></div>
+      <label>Kegiatan lain, satu baris satu kegiatan<textarea id="tkLain" rows="3" maxlength="1500" placeholder="mis. Upacara HAB Kemenag RI">${esc(x.lain.join('\n'))}</textarea></label>
+      <label>Keterangan bila tidak ada kegiatan (tidak ikut dicetak)<input id="tkKet" maxlength="100" value="${esc(x.ket)}" placeholder="mis. Sakit"></label>
+      ${x.diubah ? '<button type="button" class="link" onclick="aksiTukin.kembalikan()">Kembalikan ke isi otomatis</button>' : ''}</div>`);
+    if (!ok) return;
+    if (asli) delete ubah[tgl];
+    else ubah[tgl] = { ajar: $$('#mIsi input:checked').map(i => i.value), lain: barisTeks_($('#tkLain').value, '\n'), ket: $('#tkKet').value.trim() };
+    await aksiTukin.simpanBulan({ ubah: ubah });
+    toast(asli ? 'Dikembalikan ke isi otomatis' : 'Kegiatan diperbarui');
+  }),
+  libur: () => jalan(async () => {
+    const awal = S.tkBulan + '-01', akhir = akhirBulan_(S.tkBulan);
+    const ok = await modal('Tandai libur', `<div class="form"><p class="small muted" style="margin:0">Untuk libur semester, cuti, atau sakit beberapa hari. Kegiatan di tanggal itu dikosongkan dari laporan.</p>
+      <div class="dua-kol"><label>Dari<input type="date" id="tkDari" min="${awal}" max="${akhir}" value="${awal}"></label><label>Sampai<input type="date" id="tkSampai" min="${awal}" max="${akhir}" value="${akhir}"></label></div>
+      <label>Keterangan<input id="tkKet" maxlength="100" value="Libur semester"></label></div>`, 'Tandai');
+    if (!ok) return;
+    const dari = $('#tkDari').value, sampai = $('#tkSampai').value;
+    if (!(dari >= awal && sampai <= akhir && dari <= sampai)) throw new Error('Pilih tanggal di bulan ini, dengan tanggal akhir setelah tanggal awal.');
+    const ubah = Object.assign({}, S.tk.bulan.ubah);
+    for (let i = +dari.slice(8); i <= +sampai.slice(8); i++) ubah[S.tkBulan + '-' + pad2_(i)] = { ajar: [], lain: [], ket: $('#tkKet').value.trim() || 'Libur' };
+    await aksiTukin.simpanBulan({ ubah: ubah });
+    toast('Libur ditandai');
+  }),
+  atur: () => jalan(async () => {
+    const a = aturTukin_(), kotak = (id, label, contoh) => `<label>${label}<input data-tk="${id}" maxlength="120" value="${esc(a[id])}" placeholder="${contoh || ''}"></label>`;
+    const ok = await modal('Identitas & kegiatan rutin', `<div class="form">
+      ${kotak('nama', 'Nama dan gelar', 'mis. Siti Aminah, S.Pd')}${kotak('nip', 'NIP')}
+      <label>Status pegawai<select data-tk="status">${['PPPK', 'PNS'].map(s => `<option ${a.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+      ${kotak('jabatan', 'Jabatan')}${kotak('unit', 'Unit kerja')}${kotak('atasan', 'Nama atasan langsung')}${kotak('nipAtasan', 'NIP atasan langsung')}${kotak('kota', 'Kota di tanda tangan')}
+      <div><b class="small">Kegiatan rutin tiap minggu</b><p class="small muted" style="margin:4px 0 0">Selain mengajar. Pisahkan dengan titik koma jika lebih dari satu.</p></div>
+      ${[1, 2, 3, 4, 5, 6].map(h => `<label>${NAMA_HARI_UI[h]}<input data-rutin="${h}" maxlength="200" value="${esc((a.rutin[h] || []).join('; '))}"></label>`).join('')}</div>`);
+    if (!ok) return;
+    const baru = { rutin: {} };
+    $$('#mIsi [data-tk]').forEach(i => { baru[i.dataset.tk] = i.value.trim(); });
+    $$('#mIsi [data-rutin]').forEach(i => { baru.rutin[i.dataset.rutin] = barisTeks_(i.value, ';'); });
+    await simpanTukin_('atur', baru);
+    S.tk.atur = baru; renderTukin(); toast('Identitas laporan tersimpan');
+  }),
+  unduh: () => jalan(async () => {
+    const a = aturTukin_(), r = hitungTukin_(), m = S.tk.bulan;
+    const kurang = [['nama', 'Nama'], ['nip', 'NIP'], ['jabatan', 'Jabatan'], ['atasan', 'Nama atasan'], ['nipAtasan', 'NIP atasan']].filter(x => !a[x[0]]).map(x => x[1]);
+    const ok = await modal('Unduh Laporan Tukin', `<div class="form"><label>Tanggal tanda tangan<input type="date" id="tkTtd" value="${m.ttd || tglTtdTukin_(S.tkBulan)}"></label>
+      ${kurang.length ? `<p class="small" style="margin:0;color:var(--bad)">Masih kosong: ${kurang.join(', ')}.</p>` : ''}
+      <p class="small muted" style="margin:0">Satu file Excel berisi Jurnal Harian dan Laporan Capaian Kinerja Bulanan.</p></div>`, 'Unduh Excel');
+    if (!ok) return;
+    const ttd = $('#tkTtd').value;
+    if (!ttd) throw new Error('Isi tanggal tanda tangan.');
+    unduhBlob_(dokumenTukin_(a, r, ttd), `Laporan Tukin ${namaBulan(S.tkBulan)} ${a.nama.replace(/,.*$/, '')}.xlsx`);
+    toast('File Excel diunduh');
+    // laporan yang diunduh saat bulan masih berjalan belum dianggap selesai
+    await aksiTukin.simpanBulan(Object.assign({ ttd: ttd }, m.penuh || hariIni() >= r.akhir ? { unduh: true } : {}));
+  })
+};
+/** Memecah teks menjadi daftar tanpa baris kosong dan pengulangan. */
+function barisTeks_(teks, pemisah){ return [...new Set(teks.split(pemisah).map(x => x.trim()).filter(Boolean))]; }
 
 /* ================= Kuis: guru ================= */
 const HURUF = 'ABCDEF';
