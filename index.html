@@ -1771,6 +1771,34 @@ function tabelSemester_(r, batas) {
 function tabelSemester(token, idKelas, sem, batas) { return tabelSemester_(rekapSemester(token, idKelas, sem), +batas || 80); }
 
 /* --- dasbor guru --- */
+/* --- laporan untuk orang tua: nilai, kehadiran, dan tugas yang belum dikumpulkan, per siswa --- */
+function laporanOrtu(token, idKelas, sem) {
+  const r = rekapNilai(token, idKelas), h = rekapSemester(token, idKelas, sem), sk = dataSikap(token, idKelas), now = new Date();
+  const hadir = {}, sikap = {}, kumpul = {};
+  h.siswa.forEach(function (x) { hadir[x.id] = x; });
+  sk.siswa.forEach(function (x) { sikap[x.id] = x.catatan; });
+  ST.rows('Kumpul').forEach(function (x) { if (x.namaFile || x.nilai !== '') kumpul[x.idTugas + '|' + x.idSiswa] = true; });
+  return {
+    kelas: r.kelas, kkm: r.setelan.kkm, semester: h.semester, namaSemester: h.namaSemester, pertemuan: h.pertemuan,
+    adaTugas: r.tugas.some(function (t) { return new Date(t.tenggat) < now; }),
+    siswa: r.siswa.map(function (s) {
+      const a = hadir[s.id];
+      // tugas "di kelas" hanya dihitung bila memang sudah bernilai 0; selain itu berarti guru belum mengisi nilainya
+      const belum = r.tugas.filter(function (t) {
+        const v = s.nilai[t.id];
+        return new Date(t.tenggat) < now && !kumpul[t.id + '|' + s.id] && v.r === '' && (t.jenis !== 'kelas' || v.ket === '0');
+      }).map(function (t) { return { judul: t.judul, tenggat: t.tenggat }; });
+      return {
+        id: s.id, nis: s.nis, nama: s.nama, akhir: s.akhir, predikat: s.predikat, tuntas: s.tuntas, rata: s.rata,
+        H: a.H, I: a.I, S: a.S, A: a.A, persen: a.persen, belum: belum, sikap: sikap[s.id],
+        nilai: r.tugas.map(function (t) { const v = s.nilai[t.id]; return { judul: t.judul, e: v.e, ket: v.ket, remedial: v.r !== '' }; })
+          .filter(function (v) { return v.e != null || v.ket === '?'; }),
+        perlu: s.tuntas === false || belum.length > 0 || a.A >= 2 || (a.persen != null && a.persen < 80)
+      };
+    })
+  };
+}
+
 function dasbor(token, hariIni) {
   const u = auth_(token, 'guru');
   hariIni = cekTanggal_(hariIni);
@@ -2698,6 +2726,7 @@ const API = {
   async tabelPresensi(t, k, b) { await snap(SEGAR); return tabelPresensi(t, k, b); },
   async rekapJurnal(t, k, p) { await snap(SEGAR); return rekapJurnal(t, k, p); },
   async rekapSemester(t, k, sem) { await snap(SEGAR); return rekapSemester(t, k, sem); },
+  async laporanOrtu(t, k, sem) { await snap(SEGAR); return laporanOrtu(t, k, sem); },
   async tabelSemester(t, k, sem, b) { await snap(SEGAR); return tabelSemester(t, k, sem, b); },
 
   async siswaData(t) { await snap(0); return siswaData(t); },
@@ -2824,7 +2853,7 @@ function load(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ 
 /* ================= Tampilan hidup ================= */
 const TENANG = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
 const WARNA_TAB = { beranda: '#3246b8', jadwal: '#2563eb', umum: '#b45309', tugas: '#c2317f', materi: '#0f766e', presensi: '#15803d',
-  game: '#7c3aed', nilai: '#3246b8', sikap: '#be123c', kelas: '#0e7490', wali: '#a21caf', akun: '#4b5a8c', tanya: '#9333ea' };
+  game: '#7c3aed', nilai: '#3246b8', sikap: '#be123c', laporan: '#15803d', kelas: '#0e7490', wali: '#a21caf', akun: '#4b5a8c', tanya: '#9333ea' };
 const WARNA_BUNGA = ['#f0569f', '#ffc83d', '#ff7a59', '#9b6bff', '#ffffff'];
 function faseHari_(){
   if (document.body.classList.contains('gelap')) return 'malam';
@@ -3289,6 +3318,7 @@ const IKON = {
   umum: '<path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
   materi: '<path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v18h5a2 2 0 0 1 2 2z"/>',
   sikap: '<path d="M12 21s-7-4.4-9.2-9A5 5 0 0 1 12 6a5 5 0 0 1 9.2 6C19 16.6 12 21 12 21z"/>',
+  laporan: '<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z"/><path d="M8 9.5h8M8 13h5"/>',
   wali: '<circle cx="12" cy="6.5" r="3.5"/><path d="M5 21v-3a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v3"/><path d="M12 13v3l-1.5 2.5L12 21l1.5-2.5L12 16"/>',
   cadang: '<path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z"/><path d="M4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   game: '<path d="M7 7h10a5 5 0 0 1 5 5.4l-.4 3.4a2.7 2.7 0 0 1-4.8 1.3L15 15H9l-1.8 2.1a2.7 2.7 0 0 1-4.8-1.3L2 12.4A5 5 0 0 1 7 7z"/><path d="M8 9.5v3M6.5 11h3M15.5 10h.01M17.5 12h.01"/>',
@@ -3319,7 +3349,7 @@ function masuk(u){
   $('#kakiPeran').textContent = u.role === 'guru' ? 'Masuk sebagai guru' : 'Siswa ' + (u.kelas || '') + ' · NISN ' + (u.nis || '');
   const menu = u.role === 'guru'
     ? [['beranda','Beranda','rumah'],['h','PEMBELAJARAN'],['jadwal','Jadwal Mengajar'],['materi','Bank Materi'],['tugas','Tugas & Kuis'],['tanya','Pertanyaan Siswa'],['game','Game Siswa'],
-       ['h','KELAS'],['kelas','Kelas & Siswa'],['presensi','Presensi & Jurnal'],['umum','Pengumuman'],['h','PENILAIAN'],['nilai','Nilai'],['sikap','Catatan Sikap'],['h','TUGAS TAMBAHAN'],['wali','Wali Kelas'],['h','AKUN'],['akun','Pengaturan','atur']]
+       ['h','KELAS'],['kelas','Kelas & Siswa'],['presensi','Presensi & Jurnal'],['umum','Pengumuman'],['h','PENILAIAN'],['nilai','Nilai'],['sikap','Catatan Sikap'],['laporan','Laporan Orang Tua'],['h','TUGAS TAMBAHAN'],['wali','Wali Kelas'],['h','AKUN'],['akun','Pengaturan','atur']]
     : [['beranda','Beranda'],['tugas','Tugas Saya'],['materi','Materi'],['game','Game Biologi'],['nilai','Nilai & Kehadiran'],['h','AKUN'],['akun','Akun']];
   S.label = {}; S.ikonTab = {};
   menu.forEach(m => { if (m[0] !== 'h') { S.label[m[0]] = m[1]; S.ikonTab[m[0]] = m[2] || m[0]; } });
@@ -3380,7 +3410,7 @@ function go(tab){
   setCrumb(S.label[tab]);
   window.scrollTo(0, 0);
   const r = S.user.role === 'guru'
-    ? {beranda: gBeranda, jadwal: gJadwal, umum: gUmum, tugas: gTugas, materi: gMateri, tanya: gTanya, presensi: gPresensi, game: gGame, nilai: gNilai, sikap: gSikap, wali: gWali, kelas: gKelas, akun: vAkun}
+    ? {beranda: gBeranda, jadwal: gJadwal, umum: gUmum, tugas: gTugas, materi: gMateri, tanya: gTanya, presensi: gPresensi, game: gGame, nilai: gNilai, sikap: gSikap, laporan: gLaporan, wali: gWali, kelas: gKelas, akun: vAkun}
     : {beranda: sBeranda, tugas: sTugas, materi: sMateri, game: sGame, nilai: sNilai, akun: vAkun};
   if (S.user.role === 'siswa' && S.user.wajibGanti) return tampilWajibGanti();
   S.tab = tab; S.game = null; document.body.classList.remove('main-game');
@@ -4630,6 +4660,73 @@ async function gSikap(idK){
         <div class="item-head"><div class="grow"><b class="small">${tglPendek(c.tanggal)}${c.aspek ? ' · ' + esc(c.aspek) : ''}</b><div>${esc(c.catatan)}</div></div>
         <div class="row" style="margin:0"><button class="btn sec sm" onclick="act.formSikap('${s.id}','${c.id}')">Edit</button><button class="btn danger sm" onclick="act.hapusSikap('${c.id}')">Hapus</button></div></div></div>`).join('')}</div>` : ''}
     </li>`).join('') || '<li class="muted">Belum ada siswa.</li>'}</ul></div>`;
+}
+
+/* ================= GURU: Laporan untuk orang tua ================= */
+const BAGIAN_LAPOR = [['nilai', 'Nilai'], ['rinci', 'Nilai tiap tugas'], ['hadir', 'Kehadiran'], ['belum', 'Tugas belum dikumpulkan'], ['sikap', 'Catatan sikap']];
+const LAPOR_AWAL = { nilai: true, rinci: false, hadir: true, belum: true, sikap: false,
+  pembuka: 'Assalamu’alaikum Wr. Wb.', penutup: 'Terima kasih atas perhatian dan kerja sama Bapak/Ibu.' };
+function aturLapor_(){ return Object.assign({}, LAPOR_AWAL, load('lapor_atur_' + S.user.id)); }
+function kunciLapor_(){ return 'lapor_' + S.lapor.kelas.id + '_' + S.lapor.semester; }
+function teksLaporan_(s){
+  const r = S.lapor, a = aturLapor_(), bag = [];
+  const hari = iso => new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+  const daftar = (list, fn) => list.slice(0, 10).map(fn).join('\n') + (list.length > 10 ? `\n…dan ${list.length - 10} lainnya` : '');
+  if (a.pembuka.trim()) bag.push(a.pembuka.trim());
+  bag.push(`Yth. Bapak/Ibu orang tua/wali dari *${s.nama}* (${r.kelas.nama}).\nBerikut laporan belajar ananda${r.kelas.mapel ? ` pada mata pelajaran ${r.kelas.mapel}` : ''}, semester ${r.namaSemester}, per ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}.`);
+  if (a.nilai) bag.push('*Nilai*\n' + (s.akhir == null ? 'Belum ada nilai.'
+    : `Nilai akhir sementara: *${angka(s.akhir)}* (${s.predikat}), ${s.tuntas ? 'sudah tuntas' : 'belum tuntas'}. KKM ${angka(r.kkm)}.\n`
+      + UI_KAT.filter(k => s.rata[k[0]] != null).map(k => `• Rata-rata ${k[1]}: ${angka(s.rata[k[0]])}`).join('\n')));
+  if (a.rinci && s.nilai.length) bag.push('*Nilai tiap tugas*\n' + s.nilai.map(v => `• ${v.judul}: ${v.e == null ? 'menunggu dinilai' : angka(v.e) + (v.remedial ? ' (remedial)' : v.ket === '0' ? ' (tidak mengumpulkan)' : '')}`).join('\n'));
+  if (a.hadir && r.pertemuan) bag.push(`*Kehadiran*\nHadir ${s.H} dari ${r.pertemuan} pertemuan (${s.persen}%).\nIzin ${s.I}, sakit ${s.S}, alpa ${s.A}.`);
+  if (a.belum && r.adaTugas) bag.push(s.belum.length ? `*Tugas belum dikumpulkan (${s.belum.length})*\n` + daftar(s.belum, (t, i) => `${i + 1}. ${t.judul} (tenggat ${hari(t.tenggat)})`)
+    : '*Tugas*\nTidak ada tugas yang tertunggak.');
+  if (a.sikap && s.sikap.length) bag.push('*Catatan sikap*\n' + daftar(s.sikap, c => `• ${c.jenis === 'positif' ? 'Positif' : 'Perlu perhatian'}${c.aspek ? ', ' + c.aspek : ''}${c.catatan ? ': ' + c.catatan : ''}`));
+  if (a.belum && s.belum.length) bag.push('Mohon bantuan Bapak/Ibu untuk mengingatkan ananda agar menyelesaikan tugas tersebut.');
+  bag.push([a.penutup.trim(), S.user.nama].filter(Boolean).join('\n\n'));
+  return bag.join('\n\n');
+}
+/* Nomor orang tua hanya ada untuk kelas perwalian (fitur Wali Kelas). Tanpa nomor, guru memilih kontak di WhatsApp. */
+const tautanWA_ = (teks, id) => {
+  const hp = ((S.biodataWali || {})[id] || {}).hpOrtu;
+  return (hp && linkWA_(hp, teks)) || 'https://wa.me/?text=' + encodeURIComponent(teks);
+};
+async function muatBiodataWali_(){
+  S.biodataWali = {};
+  try { S.biodataWali = (await call('dataWali', S.user.token)).biodata || {}; } catch(e){ /* SQL wali kelas belum dijalankan */ }
+}
+async function gLaporan(idK){
+  await pastikanGuru();
+  if (idK) S.laporKelas = idK;
+  const id = pilihKelas('laporKelas');
+  if (!id){ main.innerHTML = '<div class="card"><p class="muted">Belum ada kelas.</p></div>'; return; }
+  [S.lapor] = await Promise.all([call('laporanOrtu', S.user.token, id, SEMESTER_AKTIF), muatBiodataWali_()]);
+  renderLaporan();
+}
+function renderLaporan(){
+  const r = S.lapor, a = aturLapor_(), kirim = load(kunciLapor_()) || {}, f = S.laporFilter || 'semua';
+  const saring = { semua: () => true, perlu: s => s.perlu, belum: s => !kirim[s.id] };
+  const jumlah = k => r.siswa.filter(saring[k]).length;
+  const buka = $('#lpAtur') && $('#lpAtur').open;
+  const list = r.siswa.filter(saring[f]);
+  main.innerHTML = chipsKelas(r.kelas.id, 'gLaporan') + `
+    <div class="card"><h2>Laporan orang tua ${esc(r.kelas.nama)}</h2>
+      <p class="muted small">Ketuk <b>Kirim</b>, lalu pilih kontak orang tua di WhatsApp. Untuk kelas perwalian, nomor dari menu Wali Kelas dipakai otomatis. Pesan baru terkirim setelah Anda menekan kirim di sana.</p>
+      <details class="buat" id="lpAtur" ${buka ? 'open' : ''}><summary>Atur isi laporan</summary>
+        <div class="pilih-kelas" style="margin:0 0 12px">${BAGIAN_LAPOR.map(b => `<label class="${a[b[0]] ? 'on' : ''}"><input type="checkbox" ${a[b[0]] ? 'checked' : ''} onchange="act.aturLapor('${b[0]}',this.checked)">${b[1]}</label>`).join('')}</div>
+        <div class="form"><label>Kalimat pembuka<textarea rows="2" maxlength="300" onchange="act.aturLapor('pembuka',this.value)">${esc(a.pembuka)}</textarea></label>
+          <label>Kalimat penutup<textarea rows="2" maxlength="300" onchange="act.aturLapor('penutup',this.value)">${esc(a.penutup)}</textarea></label></div>
+      </details></div>
+    <div class="chips" style="margin-bottom:14px">${[['semua', 'Semua'], ['perlu', 'Perlu perhatian'], ['belum', 'Belum dikirim']].map(x => `<button class="chip ${f === x[0] ? 'on' : ''}" onclick="S.laporFilter='${x[0]}';renderLaporan()">${x[1]}<small>${jumlah(x[0])}</small></button>`).join('')}</div>
+    ${list.map(s => `<div class="card item"><b>${esc(s.nama)}</b>
+      <div class="badges">${s.akhir == null ? '<span class="badge mute">Belum ada nilai</span>' : `<span class="badge ${s.tuntas ? 'ok' : 'bad'}">Nilai ${angka(s.akhir)}</span>`}
+        ${s.persen == null ? '' : `<span class="badge ${s.persen < 80 ? 'bad' : 'ok'}">Hadir ${s.persen}%</span>`}
+        ${s.A >= 2 ? `<span class="badge bad">Alpa ${s.A}</span>` : ''}
+        ${s.belum.length ? `<span class="badge warn">${s.belum.length} tugas belum</span>` : ''}
+        ${kirim[s.id] ? `<span class="badge info">Dibuka di WA ${esc(tglPendek(kirim[s.id]))}</span>` : ''}</div>
+      <div class="row"><a class="btn ok sm" data-lapor="${s.id}" href="${esc(tautanWA_(teksLaporan_(s), s.id))}" target="_blank" rel="noopener" aria-label="Kirim laporan ${esc(s.nama)} lewat WhatsApp" onclick="act.tandaiLapor('${s.id}')">Kirim lewat WhatsApp</a>
+        <button class="btn sec sm" onclick="act.lihatLapor('${s.id}')">Lihat &amp; ubah</button></div></div>`).join('')
+      || `<div class="card"><p class="muted">${r.siswa.length ? 'Tidak ada siswa di daftar ini.' : 'Belum ada siswa di kelas ini.'}</p></div>`}`;
 }
 
 /* ================= Kuis: guru ================= */
@@ -6463,7 +6560,7 @@ const act = {
   resetDemo: () => jalan(async () => {
     if (!await tanya('Kembalikan semua data demo seperti semula? Perubahan yang dibuat di akun demo akan hilang.')) return;
     await call('resetDataDemo', S.user.token);
-    S.g = null; ['presKelas', 'nilaiKelas', 'sikapKelas', 'tugasFilter', 'umumFilter'].forEach(k => S[k] = '');
+    S.g = null; ['presKelas', 'nilaiKelas', 'sikapKelas', 'laporKelas', 'tugasFilter', 'umumFilter'].forEach(k => S[k] = '');
     toast('Data demo sudah direset'); go('beranda');
   }),
   ubahJenis(){
@@ -6717,6 +6814,23 @@ const act = {
     await call('hapusMateri', S.user.token, id); toast('Materi dihapus'); gMateri();
   }),
 
+  /* --- laporan orang tua --- */
+  aturLapor(k, v){ const a = aturLapor_(); a[k] = v; store('lapor_atur_' + S.user.id, a);
+    if (typeof v === 'boolean') return renderLaporan();
+    $$('[data-lapor]').forEach(el => { el.href = tautanWA_(teksLaporan_(S.lapor.siswa.find(s => s.id === el.dataset.lapor)), el.dataset.lapor); });
+  },
+  tandaiLapor(id){
+    const m = load(kunciLapor_()) || {}; m[id] = hariIni(); store(kunciLapor_(), m);
+    setTimeout(() => { if (S.tab === 'laporan') renderLaporan(); }, 400); // setelah tautan WhatsApp terbuka
+  },
+  lihatLapor: id => jalan(async () => {
+    const s = S.lapor.siswa.find(x => x.id === id);
+    const ok = await modal('Laporan · ' + s.nama, `<div class="form"><label>Isi pesan, bisa diubah<textarea id="lpTeks" rows="14">${esc(teksLaporan_(s))}</textarea></label></div>
+      <button class="btn sec sm" style="margin-top:10px" onclick="salin($('#lpTeks').value,'Laporan tersalin')">Salin teks</button>`, 'Kirim lewat WhatsApp', 'Tutup');
+    if (!ok) return;
+    window.open(tautanWA_($('#lpTeks').value, id), '_blank', 'noopener');
+    act.tandaiLapor(id);
+  }),
   /* --- catatan sikap --- */
   bukaRiwayat(id){ S.sikapBuka = S.sikapBuka === id ? '' : id; jalan(() => gSikap()); },
   formSikap: (idSiswa, idCatatan) => jalan(async () => {
