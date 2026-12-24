@@ -329,6 +329,11 @@ body.gelap .bintang{color:#fbbf24} body.gelap .bintang span{color:#475569}
 .rantai{display:flex;flex-direction:column;align-items:center;gap:2px}
 .rantai span{display:flex;align-items:center;gap:10px;width:min(100%,280px);min-height:46px;border:2px dashed var(--line);border-radius:12px;padding:4px 14px}
 .rantai span.ok{border:2px solid var(--ok);background:var(--ok-soft)}
+.rantai-baris{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 5px;font-size:14px;font-weight:600}
+.rantai-baris span{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:99px;padding:4px 10px 4px 7px} .rantai-baris em{font-style:normal;font-size:19px;line-height:1.1} .rantai-baris i{font-style:normal;color:var(--muted)}
+.rantai-opsi{display:grid;gap:8px;margin-top:12px} .rantai-opsi .btn{min-height:50px;white-space:normal;text-align:left;justify-content:flex-start;opacity:1}
+.rantai-opsi .btn.ok{background:#15803d;color:#fff} .rantai-opsi .btn.no{background:#b91c1c;color:#fff}
+.g-tebak.g-rantai .tts-materi .bar i,.g-rantai .tebak-maju i{background:#15803d} .g-tebak.g-rantai .tts-materi em{color:#166534;background:#dcfce7}
 .rantai em,.pilih-hewan em,.pl-benda em{font-style:normal;font-size:26px;line-height:1.1}
 .rantai small{margin-left:auto;color:var(--muted)} .rantai i{font-style:normal;line-height:1;color:var(--muted)}
 .pilih-hewan{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
@@ -413,7 +418,26 @@ body.main-game #toast,body.siswa.main-game #toast{bottom:auto;top:76px}
 .lr-soal div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
 .lr-soal span{color:#fff;border-radius:8px;padding:8px 2px;font-size:13px;font-weight:700;overflow-wrap:anywhere}
 .lr-soal span.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.g-sel .lr-soal{min-height:146px;font-size:15px;line-height:1.35}
 .lr-wadah{position:relative;border-radius:16px;overflow:hidden}
+.lr-materi{display:grid;gap:10px}
+.lr-materi>button{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font:inherit;text-align:left;padding:10px 14px;cursor:pointer}
+.lr-materi .ik{font-size:26px;width:34px;text-align:center;flex:none}
+.lr-materi b,.lr-materi small{display:block;line-height:1.3}
+.lr-materi small{font-size:13px;color:var(--muted)}
+.lr-materi .bar{display:block;height:5px;border-radius:9px;background:var(--mute-soft);margin-top:6px;overflow:hidden}
+.lr-materi .bar i{display:block;height:100%;border-radius:9px;background:#be123c}
+.lr-avatar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.lr-avatar button{border:2px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font:inherit;font-size:12px;font-weight:700;line-height:1.2;padding:6px 2px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.lr-avatar canvas{width:100%;max-width:84px;aspect-ratio:1;border-radius:12px}
+.lr-avatar .on,.lr-laju .on{border-color:#be123c;box-shadow:0 0 0 2px #be123c}
+.lr-info{display:flex;gap:12px;align-items:center;margin-top:12px}
+.lr-info canvas{width:92px;height:92px;flex:none;border-radius:16px}
+.lr-info p{margin:4px 0 0;font-size:14px}
+.lr-laju{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lr-laju button{min-height:60px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;padding:6px}
+.lr-laju small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.lr-materi>button:focus-visible,.lr-avatar button:focus-visible,.lr-laju button:focus-visible{outline:3px solid var(--pri);outline-offset:3px}
 .lr-wadah canvas{display:block;width:100%;touch-action:none}
 .lr-tutup{position:absolute;inset:0;background:rgba(30,5,15,.72);color:#fff;display:grid;place-items:center;text-align:center;padding:18px}
 .lr-tutup b{color:#fff} .lr-tutup>div>b{font-size:22px}
@@ -6649,7 +6673,8 @@ async function vPengaturan_(){
    ===================================================================== */
 const TOPIK_GAME = [['semua', 'Semua topik'], ['sel', 'Sel & jaringan'], ['ragam', 'Keanekaragaman hayati'], ['tubuh', 'Tubuh manusia'],
   ['tumbuhan', 'Tumbuhan'], ['eko', 'Ekosistem'], ['waris', 'Reproduksi & pewarisan sifat']];
-/* [pertanyaan, benar, salah, salah] — jawaban pendek agar terbaca sambil bermain */
+/* [pertanyaan, benar, salah, salah] — jawaban pendek agar terbaca sambil bermain. Dipakai Kartu Memori, Benar atau Salah,
+   Kebun Mini, dan Pertahanan Tubuh; soal Lari Sel sendiri ada di lari-soal.js. */
 const SOAL_LARI = {
   sel: [['Organel penghasil energi sel?', 'Mitokondria', 'Ribosom', 'Vakuola'], ['Pusat pengendali kegiatan sel?', 'Nukleus', 'Lisosom', 'Membran'],
     ['Hanya ada di sel tumbuhan?', 'Dinding sel', 'Ribosom', 'Nukleus'], ['Tempat pembuatan protein?', 'Ribosom', 'Vakuola', 'Kloroplas'],
@@ -6707,20 +6732,21 @@ function catatGame_(game, skor){
 }
 
 /* ---------- Halaman pilih game ---------- */
-/* Skor Tebak Kata (jumlah poin semua materi) dikirim dengan nama 'kata'. Nama lama 'tebak' dibatasi server 100 poin;
-   skor lamanya tetap diikutkan. */
-function gabungTebak_(skor){
-  if (!skor.tebak) return;
-  const a = skor.tebak, b = skor.kata;
-  skor.kata = b ? { terbaik: Math.max(a.terbaik, b.terbaik), kali: a.kali + b.kali, terakhir: a.terakhir > b.terakhir ? a.terakhir : b.terakhir } : a;
-  delete skor.tebak;
+/* Skor Tebak Kata dan Rantai Makanan (jumlah semua poin) dikirim dengan nama 'kata' dan 'ekosistem'. Nama lama 'tebak' dan
+   'rantai' dibatasi server 100 dan 150 poin; skor lamanya tetap diikutkan. */
+function gabungLama_(skor){
+  [['tebak', 'kata'], ['rantai', 'ekosistem']].forEach(([lama, baru]) => {
+    const a = skor[lama], b = skor[baru]; if (!a) return;
+    skor[baru] = b ? { terbaik: Math.max(a.terbaik, b.terbaik), kali: a.kali + b.kali, terakhir: a.terakhir > b.terakhir ? a.terakhir : b.terakhir } : a;
+    delete skor[lama];
+  });
 }
 async function muatGame_(){
   const lokal = load(kunciGame_());
-  if (lokal && lokal.tebak) { gabungTebak_(lokal); store(kunciGame_(), lokal); }
+  if (lokal && (lokal.tebak || lokal.rantai)) { gabungLama_(lokal); store(kunciGame_(), lokal); }
   if (!S.sdata) S.sdata = await call('siswaData', S.user.token);
   if (S.dgame && Date.now() - S.dgameW < 20000) return;
-  try { S.dgame = await call('dataGame', S.user.token); S.dgame.siswa.forEach(x => gabungTebak_(x.skor)); S.dgameW = Date.now(); }
+  try { S.dgame = await call('dataGame', S.user.token); S.dgame.siswa.forEach(x => gabungLama_(x.skor)); S.dgameW = Date.now(); }
   catch (e) { if (!S.user) throw e; S.dgame = { gagal: true, papan: true, soal: [], siswa: [] }; return; }
   // skor yang tercatat di HP tetapi belum sampai ke server (misalnya saat sinyal hilang)
   const saya = S.dgame.siswa.find(x => x.id === S.user.id), st = load(kunciGame_()) || {};
@@ -6733,10 +6759,10 @@ async function muatGame_(){
 const PETAK_GAME = [
   ['labirin', '#0e7490', 'Kumpulkan sayur, hindari parasit', '<path d="M8 10h104M8 70h104M8 10v26M112 44v26M32 10v22M32 48v22M56 28v24M56 28h24M80 50v20M96 28v18" stroke="#fb7185" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="44" cy="58" r="9" fill="#7dd3fc" stroke="#fff" stroke-width="2"/><circle cx="41" cy="56" r="2" fill="#0f172a"/><circle cx="47" cy="56" r="2" fill="#0f172a"/><text x="68" y="47" font-size="15" text-anchor="middle">🥕</text><circle cx="96" cy="58" r="7" fill="#c084fc"/>'],
   ['tts', '#0f766e', 'Latihan soal per materi', [[11, 31, 'S'], [31, 31, 'E'], [51, 31, 'L'], [71, 31, ''], [91, 31, ''], [31, 11, 'G'], [31, 51, 'N'], [71, 51, '']].map(k => `<rect x="${k[0]}" y="${k[1]}" width="18" height="18" rx="3" fill="#fff"/><text x="${k[0] + 9}" y="${k[1] + 14}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">${k[2]}</text>`).join('')],
-  ['lari', '#be123c', 'Lari, lompat, pilih jawaban', '<path d="M48 14 10 78h100L72 14z" fill="#fff" opacity=".22"/><path d="M56 14 44 78M64 14 76 78" stroke="#fff" stroke-width="1.5" opacity=".6"/><ellipse cx="60" cy="58" rx="17" ry="13" fill="#fb7185"/><ellipse cx="60" cy="54" rx="9" ry="4" fill="#e11d48"/><circle cx="54" cy="61" r="2.5" fill="#fff"/><circle cx="66" cy="61" r="2.5" fill="#fff"/><circle cx="33" cy="52" r="6" fill="#7dd3fc"/><circle cx="82" cy="36" r="5" fill="#86efac"/>'],
+  ['lari', '#be123c', 'Pilih materi, avatar, dan kecepatan', '<path d="M48 14 10 78h100L72 14z" fill="#fff" opacity=".22"/><path d="M56 14 44 78M64 14 76 78" stroke="#fff" stroke-width="1.5" opacity=".6"/><ellipse cx="60" cy="58" rx="17" ry="13" fill="#fb7185"/><ellipse cx="60" cy="54" rx="9" ry="4" fill="#e11d48"/><circle cx="54" cy="61" r="2.5" fill="#fff"/><circle cx="66" cy="61" r="2.5" fill="#fff"/><circle cx="33" cy="52" r="6" fill="#7dd3fc"/><circle cx="82" cy="36" r="5" fill="#86efac"/>'],
   ['kata', '#7c3aed', 'Pilih materi, kumpulkan poin', [0, 1, 2, 3, 4, 5].map(i => `<ellipse cx="60" cy="22" rx="8" ry="13" fill="#fde68a" transform="rotate(${i * 60} 60 40)"/>`).join('') + '<circle cx="60" cy="40" r="8" fill="#b45309"/>'],
   ['organ', '#0369a1', 'Letakkan nama di gambar', '<path d="M44 78c0-26-2-34 10-38v-6a11 11 0 1 1 12 0v6c12 4 10 12 10 38z" fill="#f8cfa8"/><path d="M62 52c6-3 9 3 6 8-2 3-4 5-6 6-3-2-6-5-5-9 1-3 3-5 5-5z" fill="#dc2626"/><path d="M66 58h24" stroke="#fff" stroke-width="2"/><rect x="88" y="51" width="24" height="14" rx="5" fill="#fff"/><path d="M50 26H32" stroke="#fff" stroke-width="2"/><rect x="8" y="19" width="24" height="14" rx="5" fill="#fff"/>'],
-  ['rantai', '#15803d', 'Susun siapa memakan siapa', '<g font-size="22" text-anchor="middle"><text x="18" y="48">🌾</text><text x="60" y="48">🐸</text><text x="102" y="48">🦅</text></g><path d="M33 40h10m-4-4 4 4-4 4M75 40h10m-4-4 4 4-4 4" stroke="#fff" stroke-width="2.5" fill="none"/>'],
+  ['ekosistem', '#15803d', '200 rantai, 1.000 soal', '<g font-size="22" text-anchor="middle"><text x="18" y="48">🌾</text><text x="60" y="48">🐸</text><text x="102" y="48">🦅</text></g><path d="M33 40h10m-4-4 4 4-4 4M75 40h10m-4-4 4 4-4 4" stroke="#fff" stroke-width="2.5" fill="none"/>'],
   ['memori', '#be185d', 'Cari pasangan kartu', [[22, 12], [50, 12], [78, 12], [22, 44], [50, 44], [78, 44]].map((p, i) => `<rect x="${p[0]}" y="${p[1]}" width="22" height="26" rx="4" fill="${i === 1 || i === 3 ? '#fde68a' : '#fff'}" opacity="${i === 1 || i === 3 ? 1 : .55}"/>`).join('')],
   ['kilat', '#c2410c', '60 detik, benar atau salah?', '<rect x="38" y="12" width="44" height="54" rx="7" fill="#fff" transform="rotate(8 60 40)"/><path d="m52 42 7 7 13-16" stroke="#16a34a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="m14 34 12 12m0-12L14 46" stroke="#fecaca" stroke-width="4" stroke-linecap="round"/><path d="m94 40 6 6 10-12" stroke="#bbf7d0" stroke-width="4" fill="none" stroke-linecap="round"/>'],
   ['pilah', '#4d7c0f', 'Masukkan ke kelompoknya', '<g font-size="24" text-anchor="middle"><text x="60" y="34">🦎</text></g><path d="M12 52h28l-4 20H16zM46 52h28l-4 20H50zM80 52h28l-4 20H84z" fill="#fff" opacity=".9"/>'],
@@ -6754,7 +6780,7 @@ async function sGame(){
       <p class="small muted">Belajar sambil bermain. Skor tidak masuk nilai.</p>
       <label for="gTopik" style="margin-top:0">Topik</label>
       <select id="gTopik" onchange="S.topikGame=this.value">${daftar.map(t => `<option value="${t[0]}" ${t[0] === topik ? 'selected' : ''}>${esc(t[1])}</option>`).join('')}</select>
-      <div class="small muted" style="margin-top:6px">Teka-teki silang dan Tebak Kata punya pilihan materi sendiri. Labirin Sel, Pasang Organ, Rantai Makanan, dan Pilah Makhluk Hidup memakai isi sendiri. Kebun Mini memakai soal campuran.</div></div>
+      <div class="small muted" style="margin-top:6px">Teka-teki silang, Lari Sel, dan Tebak Kata punya pilihan materi sendiri. Labirin Sel, Pasang Organ, Rantai Makanan, dan Pilah Makhluk Hidup memakai isi sendiri. Kebun Mini memakai soal campuran.</div></div>
     <div class="grid-game">${PETAK_GAME.map(([id, warna, ket, gbr]) => `<button class="petak" onclick="act.mainGame('${id}')"><span class="g-gambar" style="background:${warna}"><svg viewBox="0 0 120 80" aria-hidden="true">${gbr}</svg></span>
       <span class="g-isi"><b>${NAMA_GAME[id]}</b><small>${ket}</small>${st[id] && st[id].kali ? `<small>${gambarBintang_(bintang_(id, st[id].terbaik))} ${st[id].terbaik}</small>` : '<small class="muted">Belum dimainkan</small>'}</span></button>`).join('')}</div>
     <div class="card" style="margin-top:14px"><div class="item-head"><h2>Papan skor kelas</h2>${d.gagal || !d.papan ? '' : pilihPapan_(S.papanS || '', "S.papanS=this.value;$('#papanIsi').innerHTML=isiPapan_(S.dgame,this.value,S.user.id,10)")}</div>
@@ -6849,8 +6875,8 @@ function materiTTS_(){
 }
 const sudahTTS_ = (st, m) => { const s = (st.ttsSudah || {})[m.id] || []; return m.soal.filter(k => s.indexOf(k[0]) >= 0).map(k => k[0]); };
 /** memuat bank soal per materi; false = gagal dimuat atau siswa sudah pindah halaman */
-async function siapSoalMateri_(id, warna, berkas = BERKAS_TTS){
-  const tunggu = muatSkrip_(berkas, 'Soal belum bisa dimuat.');
+async function siapSoalMateri_(id, warna, berkas){
+  const tunggu = muatSkrip_(berkas || BERKAS_TTS, 'Soal belum bisa dimuat.');
   if (!tunggu) return true;
   main.innerHTML = MUAT_;
   const langkah = LANGKAH;
@@ -7028,18 +7054,124 @@ function renderTebak(){
     ${K.tutup ? '' : papanKetik_('act.tebakHuruf', status)}</div>`;
 }
 
-/* ---------- Lari Sel (tiga jalur) ---------- */
+/* ---------- Lari Sel (tiga jalur) ----------
+   Siswa memilih materi, lalu avatar dan kecepatan. Soal per materi ada di lari-soal.js.
+   Tersimpan di perangkat: lariAtur = avatar & kecepatan terakhir, lariSudah[materi] = sidik soal yang sudah dijawab benar,
+   lariTamat[materi] = berapa kali semua soal materi itu habis. */
+const BERKAS_LARI = 'lari-soal.js?v=2'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
 const WARNA_GERBANG = ['#2563eb', '#d97706', '#7c3aed'];
-function mulaiLari(){
-  const G = S.game = { jenis: 'lari', mulai: false, jeda: false, jalur: 0, x: 0, y: 0, vy: 0, v: 24, jarak: 0, nyawa: 3, skor: 0, o2: 0, benar: 0, beruntun: 0,
-    benda: [], baris: 30, kebal: 0, gerbang: null, soalDi: 70, antre: [], salah: [], pesan: null, t: 0 };
-  main.innerHTML = `<div class="g-lari">${kepalaGame_('Lari Sel', '', '#be123c', '<button id="lrJeda" aria-label="Jeda" onclick="act.lariJeda()">❚❚</button>')}
+/* warna: [latar atas, latar bawah, lintasan, cincin]; santapan: tulisan pada bola, atau emoji */
+const AVATAR_SEL = [
+  { id: 'eritrosit', nama: 'Sel darah merah', makan: 'oksigen', lompat: 'lemak', hindar: 'virus', tempat: 'pembuluh darah', tugas: 'Mengangkut oksigen ke seluruh tubuh.',
+    warna: ['#4c0519', '#9f1239', '#e11d48', '#fda4af'], genangan: ['#fde047', '#facc15'], musuh: ['#4ade80', '#16a34a'] },
+  { id: 'leukosit', nama: 'Sel darah putih', makan: 'bakteri', lompat: 'lemak', hindar: 'virus HIV', tempat: 'pembuluh limfe', tugas: 'Memakan bakteri untuk melindungi tubuh.',
+    warna: ['#082f49', '#0e7490', '#0891b2', '#a5f3fc'], genangan: ['#fde047', '#facc15'], musuh: ['#fb923c', '#c2410c'] },
+  { id: 'saraf', nama: 'Sel saraf', makan: 'vitamin dan mineral', lompat: 'plak', hindar: 'racun', tempat: 'jaringan otak', tugas: 'Menghantarkan rangsang ke seluruh tubuh.',
+    warna: ['#2e1065', '#5b21b6', '#7c3aed', '#ddd6fe'], genangan: ['#a8a29e', '#78716c'],
+    santapan: [['B1', '#fde047'], ['Ca', '#f8fafc'], ['B6', '#fdba74'], ['Na', '#bae6fd'], ['B12', '#fda4af'], ['K', '#bbf7d0'], ['Mg', '#fef08a']] },
+  { id: 'epitel', nama: 'Sel epitel', makan: 'makanan bergizi', lompat: 'luka', hindar: 'kuman', tempat: 'lapisan usus', tugas: 'Melapisi permukaan tubuh dan menyerap gizi.',
+    warna: ['#431407', '#9a3412', '#ea7a4d', '#fed7aa'], genangan: ['#7f1d1d', '#450a0a'], musuh: ['#a3e635', '#4d7c0f'],
+    santapan: ['🥕', ['A', '#fdba74'], '🥚', '🥦', ['C', '#fde047'], '🐟', '🍊', ['Zn', '#e2e8f0'], '🥛'] },
+  { id: 'daun', nama: 'Sel daun', makan: 'cahaya, air, dan CO₂', lompat: 'herbisida', hindar: 'ulat', tempat: 'daun', tugas: 'Membuat makanan lewat fotosintesis.',
+    warna: ['#052e16', '#166534', '#22a04f', '#bbf7d0'], genangan: ['#c084fc', '#9333ea'], santapan: ['☀️', '💧', ['CO₂', '#e2e8f0']] }
+];
+/* awal, maks: kecepatan lari; tambah: percepatan per detik; gerbang: kecepatan tertinggi saat soal tampil */
+const LAJU_LARI = {
+  lambat: { nama: 'Lambat', ket: 'Santai', awal: 14, maks: 22, tambah: .1, gerbang: 11 },
+  sedang: { nama: 'Sedang', ket: 'Pas', awal: 19, maks: 34, tambah: .22, gerbang: 15 },
+  cepat: { nama: 'Cepat', ket: 'Menantang', awal: 25, maks: 48, tambah: .35, gerbang: 19 }
+};
+function materiLari_(){
+  const guru = soalGuru_();
+  return (guru.length >= 3 ? [{ id: 'guru', nama: 'Dari guru', ikon: '👩‍🏫', soal: guru }] : []).concat(SOAL_MATERI);
+}
+const sidikSoal_ = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36); };
+const sudahLari_ = (st, m) => { const s = new Set((st.lariSudah || {})[m.id] || []); return m.soal.map(q => sidikSoal_(q[0])).filter(x => s.has(x)); };
+/** soal yang belum pernah dijawab benar didahulukan; diambil dari belakang */
+function antreLari_(id){
+  const m = materiLari_().find(x => x.id === id), s = new Set(sudahLari_(load(kunciGame_()) || {}, m)), sudah = q => s.has(sidikSoal_(q[0]));
+  return acak_(m.soal.filter(sudah)).concat(acak_(m.soal.filter(q => !sudah(q))));
+}
+function catatLari_(id, tanya){
+  const st = load(kunciGame_()) || {}, m = materiLari_().find(x => x.id === id);
+  let sudah = [...new Set(sudahLari_(st, m).concat(sidikSoal_(tanya)))];
+  const n = sudah.length, total = m.soal.length;
+  if (n >= total) { sudah = []; st.lariTamat = st.lariTamat || {}; st.lariTamat[id] = (st.lariTamat[id] || 0) + 1; }
+  st.lariSudah = st.lariSudah || {}; st.lariSudah[id] = sudah;
+  store(kunciGame_(), st);
+  return n >= total ? `Hebat! Semua ${total} soal ${esc(m.nama)} sudah kamu jawab benar.` : `${esc(m.nama)}: ${n} dari ${total} soal sudah kamu jawab benar.`;
+}
+function aturLari_(ubah){
+  const st = load(kunciGame_()) || {}, a = Object.assign({ avatar: 'eritrosit', laju: 'sedang' }, st.lariAtur, ubah);
+  if (!AVATAR_SEL.some(x => x.id === a.avatar)) a.avatar = 'eritrosit';
+  if (!LAJU_LARI[a.laju]) a.laju = 'sedang';
+  if (ubah) { st.lariAtur = a; store(kunciGame_(), st); }
+  return a;
+}
+async function pilihLari(){
+  S.game = null;
+  const tunggu = muatSkrip_(BERKAS_LARI, 'Soal Lari Sel belum bisa dimuat.');
+  if (tunggu) {
+    main.innerHTML = MUAT_;
+    const langkah = LANGKAH;
+    try { await tunggu; } catch (e) {
+      if (langkah === LANGKAH) main.innerHTML = `<div class="g-lari">${kepalaGame_('Lari Sel', '', '#be123c')}<div class="card"><p>${esc(e.message)} Periksa koneksi internet, lalu coba lagi.</p><button class="btn" onclick="act.mainGame('lari')">Coba lagi</button></div></div>`;
+      return;
+    }
+    if (langkah !== LANGKAH) return; // siswa sudah pindah halaman
+  }
+  const st = load(kunciGame_()) || {};
+  main.innerHTML = `<div class="g-lari">${kepalaGame_('Lari Sel', 'Langkah 1 dari 2: pilih materi', '#be123c')}
+    <div class="lr-materi">${materiLari_().map(m => {
+      const n = sudahLari_(st, m).length, tamat = (st.lariTamat || {})[m.id];
+      return `<button onclick="act.lariMateri('${m.id}')"><span class="ik" aria-hidden="true">${m.ikon}</span><span class="grow"><b>${esc(m.nama)}</b>
+        <small>${n ? n + ' dari ' + m.soal.length + ' soal dijawab benar' : m.soal.length + ' soal'}${tamat ? ' · tamat ' + tamat + '×' : ''}</small>
+        <i class="bar"><i style="width:${Math.round(n / m.soal.length * 100)}%"></i></i></span><span class="muted" aria-hidden="true">›</span></button>`;
+    }).join('')}</div></div>`;
+}
+function pilihAvatar(id){
+  const m = materiLari_().find(x => x.id === id);
+  if (!m) return pilihLari();
+  S.game = null;
+  main.innerHTML = `<div class="g-lari">${kepalaGame_(esc(m.nama), 'Langkah 2 dari 2: pilih avatar dan kecepatan', '#be123c', '', "act.mainGame('lari')")}
+    <div class="card"><h2>Pilih avatar</h2>
+      <div class="lr-avatar">${AVATAR_SEL.map(a => `<button data-av="${a.id}" onclick="act.lariAtur('avatar','${a.id}')"><canvas width="168" height="168" aria-hidden="true"></canvas>${a.nama}</button>`).join('')}</div>
+      <div class="lr-info" id="lrInfo" aria-live="polite"></div></div>
+    <div class="card"><h2>Pilih kecepatan</h2>
+      <div class="lr-laju">${Object.keys(LAJU_LARI).map(k => `<button data-laju="${k}" onclick="act.lariAtur('laju','${k}')">${LAJU_LARI[k].nama}<small>${LAJU_LARI[k].ket}</small></button>`).join('')}</div></div>
+    <button class="btn" style="width:100%;min-height:54px;border-radius:14px" onclick="act.lariMain('${m.id}')">Main</button></div>`;
+  AVATAR_SEL.forEach(a => potretSel_($(`[data-av="${a.id}"] canvas`), a));
+  segarAvatar_();
+}
+function potretSel_(cv, a){
+  const c = cv.getContext('2d'), n = cv.width, lat = c.createLinearGradient(0, 0, 0, n);
+  lat.addColorStop(0, a.warna[0]); lat.addColorStop(1, a.warna[2]);
+  c.fillStyle = lat; c.fillRect(0, 0, n, n);
+  gambarSel_(c, a.id, n / 2, n * .5, n * .28, 0, false);
+}
+function segarAvatar_(){
+  const p = aturLari_(), a = AVATAR_SEL.find(x => x.id === p.avatar);
+  $$('[data-av]').forEach(b => { b.classList.toggle('on', b.dataset.av === p.avatar); b.setAttribute('aria-pressed', b.dataset.av === p.avatar); });
+  $$('[data-laju]').forEach(b => { b.classList.toggle('on', b.dataset.laju === p.laju); b.setAttribute('aria-pressed', b.dataset.laju === p.laju); });
+  $('#lrInfo').innerHTML = `<canvas width="184" height="184" aria-hidden="true"></canvas><div><b>${a.nama}</b><p>${a.tugas}</p><p><b>Makan:</b> ${a.makan}<br><b>Lompati:</b> ${a.lompat} · <b>Hindari:</b> ${a.hindar}</p></div>`;
+  const cv = $('#lrInfo canvas'), c = cv.getContext('2d'), lat = c.createLinearGradient(0, 0, 0, 184);
+  lat.addColorStop(0, a.warna[0]); lat.addColorStop(1, a.warna[2]); c.fillStyle = lat; c.fillRect(0, 0, 184, 184);
+  [[48, 0], [136, 1], [48, 2]].slice(0, 2).forEach(([x, i]) => gambarMakanan_(c, a, x, 84, 24, 0, i));
+  gambarLompat_(c, a, 48, 150, 24); gambarHindar_(c, a, 136, 160, 22, 0);
+}
+function mulaiLari(id){
+  const m = materiLari_().find(x => x.id === id);
+  if (!m) return pilihLari();
+  const p = aturLari_(), A = AVATAR_SEL.find(x => x.id === p.avatar), L = LAJU_LARI[p.laju];
+  const G = S.game = { jenis: 'lari', materi: id, avatar: A, laju: L, mulai: false, jeda: false, jalur: 0, x: 0, y: 0, vy: 0, v: L.awal, jarak: 0, nyawa: 3, skor: 0, makan: 0, benar: 0, beruntun: 0,
+    benda: [], baris: 30, kebal: 0, gerbang: null, soalDi: 70, antre: [], salah: [], maju: '', pesan: null, t: 0 };
+  main.innerHTML = `<div class="g-lari g-sel">${kepalaGame_(esc(m.nama), '', '#be123c', '<button id="lrJeda" aria-label="Jeda" onclick="act.lariJeda()">❚❚</button>', `act.lariMateri('${id}')`)}
     <div class="lr-soal" id="lrSoal" aria-live="assertive"></div>
     <div class="lr-wadah"><canvas id="lrKanvas" aria-label="Arena Lari Sel"></canvas>
       <div class="lr-tutup" id="lrTutup"></div></div>
     <div class="lr-tombol"><button aria-label="Ke kiri" onclick="act.lariGerak('kiri')">◀</button><button onclick="act.lariGerak('lompat')">▲ Lompat</button><button aria-label="Ke kanan" onclick="act.lariGerak('kanan')">▶</button></div></div>`;
   const cv = $('#lrKanvas'), wadah = cv.parentNode;
-  G.W = wadah.clientWidth; G.H = Math.max(250, Math.min(620, window.innerHeight - 330));
+  G.W = wadah.clientWidth; G.H = Math.max(240, Math.min(620, window.innerHeight - 384));
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = G.W * dpr; cv.height = G.H * dpr; cv.style.height = G.H + 'px';
   G.c = cv.getContext('2d'); G.c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -7052,8 +7184,109 @@ function mulaiLari(){
     else if (Math.abs(dx) > Math.abs(dy)) act.lariGerak(dx < 0 ? 'kiri' : 'kanan');
     else if (dy < 0) act.lariGerak('lompat');
   };
-  tutupLari_('Lari Sel', 'Kamu adalah sel darah merah. Geser kiri/kanan untuk pindah jalur, geser ke atas untuk melompat.<br><br>Kumpulkan <b>oksigen</b>, lompati <b>lemak</b>, dan hindari <b>virus</b>. Saat soal muncul, masuk ke jalur dengan jawaban yang benar.' + (window.innerWidth >= 900 ? '<br><br>Di komputer: tombol panah, P untuk jeda.' : ''), 'Mulai');
+  tutupLari_(A.nama, `Kamu berlari di ${A.tempat}. Geser kiri/kanan untuk pindah jalur, geser ke atas untuk melompat.<br><br>Kumpulkan <b>${A.makan}</b>, lompati <b>${A.lompat}</b>, dan hindari <b>${A.hindar}</b>. Saat soal muncul, masuk ke jalur dengan jawaban yang benar.` + (window.innerWidth >= 900 ? '<br><br>Di komputer: tombol panah, P untuk jeda.' : ''), 'Mulai');
   soalLari_(); gambarLari_();
+}
+/** jawaban panjang dibagi dua baris supaya terbaca di gerbang */
+function barisGerbang_(t){
+  if (t.length < 11 || t.indexOf(' ') < 0) return [t];
+  let p = -1; for (let i = 0; i < t.length; i++) if (t[i] === ' ' && Math.abs(i - t.length / 2) < Math.abs(p - t.length / 2)) p = i;
+  return [t.slice(0, p), t.slice(p + 1)];
+}
+function gambarMakanan_(c, A, x, dasar, r, t, rupa){
+  const y = dasar - r * 1.5, tulis = (isi, warna, besar) => { c.fillStyle = warna; c.font = '800 ' + r * besar + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(isi, x, y); };
+  if (A.id === 'eritrosit') {
+    c.fillStyle = '#7dd3fc'; c.beginPath(); c.arc(x - r * .28, y, r * .5, 0, 7); c.arc(x + r * .28, y, r * .5, 0, 7); c.fill();
+    if (r > 14) tulis('O₂', '#075985', .6);
+    return;
+  }
+  if (A.id === 'leukosit') { // bakteri berbentuk batang dengan flagela
+    c.save(); c.translate(x, y); c.rotate(rupa % 2 ? .5 : -.5); c.lineCap = 'round';
+    c.strokeStyle = '#f9a8d4'; c.lineWidth = Math.max(1, r * .1); c.beginPath(); c.moveTo(r * .6, 0); c.quadraticCurveTo(r, -r * .5, r * 1.15, 0); c.quadraticCurveTo(r * 1.3, r * .4, r * 1.5, 0); c.stroke();
+    c.strokeStyle = '#ec4899'; c.lineWidth = r * .8; c.beginPath(); c.moveTo(-r * .5, 0); c.lineTo(r * .4, 0); c.stroke();
+    c.fillStyle = '#831843'; c.beginPath(); c.arc(-r * .5, -r * .08, r * .11, 0, 7); c.arc(-r * .12, -r * .08, r * .11, 0, 7); c.fill();
+    c.restore(); return;
+  }
+  const s = A.santapan[rupa % A.santapan.length];
+  if (typeof s === 'string') { tulis(s, '#fff', 1.3); return; }
+  c.fillStyle = s[1]; c.beginPath(); c.arc(x, y, r * .72, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,.9)'; c.lineWidth = Math.max(1, r * .09); c.stroke();
+  if (r > 12) tulis(s[0], '#1e293b', s[0].length > 2 ? .55 : .75);
+}
+function gambarLompat_(c, A, x, y, r){
+  c.fillStyle = A.genangan[0]; c.beginPath(); c.ellipse(x, y - r * .3, r * 1.25, r * .5, 0, 0, 7); c.fill();
+  c.fillStyle = A.genangan[1]; c.beginPath();
+  if (A.id === 'epitel') c.ellipse(x, y - r * .26, r, r * .32, 0, 0, 7);
+  else { c.arc(x - r * .5, y - r * .5, r * .38, 0, 7); c.arc(x + r * .4, y - r * .55, r * .45, 0, 7); }
+  c.fill();
+}
+function gambarHindar_(c, A, x, dasar, r, t){
+  const y = dasar - r * 1.5;
+  if (A.id === 'daun') { // ulat
+    for (let k = 4; k >= 0; k--) { const g = Math.sin(t * 8 + k) * r * .12; c.fillStyle = k % 2 ? '#facc15' : '#f97316'; c.beginPath(); c.arc(x + (k - 2) * r * .5, y + r * .6 + g, r * .46, 0, 7); c.fill(); }
+    const kx = x - r * 1.1, ky = y + r * .3 + Math.sin(t * 8) * r * .12;
+    c.fillStyle = '#7c2d12'; c.beginPath(); c.arc(kx, ky, r * .55, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(kx - r * .18, ky - r * .08, r * .16, 0, 7); c.arc(kx + r * .2, ky - r * .08, r * .16, 0, 7); c.fill();
+    c.fillStyle = '#111'; c.beginPath(); c.arc(kx - r * .16, ky - r * .05, r * .07, 0, 7); c.arc(kx + r * .22, ky - r * .05, r * .07, 0, 7); c.fill();
+    return;
+  }
+  if (A.id === 'saraf') { // racun: tengkorak
+    c.fillStyle = '#111827'; c.beginPath(); c.arc(x, y, r * 1.25, 0, 7); c.fill();
+    c.strokeStyle = '#4ade80'; c.lineWidth = Math.max(1, r * .14); c.stroke();
+    c.fillStyle = '#f1f5f9'; c.beginPath(); c.arc(x, y - r * .15, r * .72, 0, 7); c.fill(); c.fillRect(x - r * .4, y + r * .3, r * .8, r * .5);
+    c.fillStyle = '#111827'; c.beginPath(); c.arc(x - r * .28, y - r * .1, r * .2, 0, 7); c.arc(x + r * .28, y - r * .1, r * .2, 0, 7); c.fill();
+    [-.14, .1].forEach(k => c.fillRect(x + r * k, y + r * .5, r * .06, r * .3));
+    return;
+  }
+  c.strokeStyle = c.fillStyle = A.musuh[0]; c.lineWidth = Math.max(1, r * .16);
+  for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 + t, qx = x + Math.cos(a) * r * 1.4, qy = y + Math.sin(a) * r * 1.4; c.beginPath(); c.moveTo(x, y); c.lineTo(qx, qy); c.stroke(); c.beginPath(); c.arc(qx, qy, r * .16, 0, 7); c.fill(); }
+  c.fillStyle = A.musuh[1]; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(x - r * .35, y - r * .1, r * .22, 0, 7); c.arc(x + r * .35, y - r * .1, r * .22, 0, 7); c.fill();
+  c.fillStyle = '#052e16'; c.beginPath(); c.arc(x - r * .32, y - r * .06, r * .1, 0, 7); c.arc(x + r * .32, y - r * .06, r * .1, 0, 7); c.fill();
+}
+/** menggambar avatar; (x, y) pusat badan, r jari-jarinya */
+function gambarSel_(c, id, x, y, r, t, lompat){
+  const kaki = { eritrosit: '#fda4af', leukosit: '#cbd5e1', saraf: '#fcd34d', epitel: '#fdba74', daun: '#86efac' }[id], tinta = { eritrosit: '#4c0519', leukosit: '#1e293b', saraf: '#451a03', epitel: '#431407', daun: '#052e16' }[id];
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  c.strokeStyle = kaki; c.lineWidth = r * .17;
+  [-1, 1].forEach(k => { const l = lompat ? .2 : Math.sin(t * 14) * k * .28; c.beginPath(); c.moveTo(x + k * r * .35, y + r * .6); c.lineTo(x + k * r * (.38 + l * .2), y + r * (1 - Math.max(0, l))); c.stroke(); });
+  let my = y + r * .15; // tinggi mata
+  if (id === 'eritrosit') {
+    c.fillStyle = '#fb7185'; c.beginPath(); c.ellipse(x, y, r, r * .8, 0, 0, 7); c.fill();
+    c.fillStyle = '#f43f5e'; c.beginPath(); c.ellipse(x, y - r * .25, r * .52, r * .24, 0, 0, 7); c.fill();
+  } else if (id === 'leukosit') { // permukaan bergelombang, inti berlobus
+    c.fillStyle = '#f1f5f9'; c.strokeStyle = '#94a3b8'; c.lineWidth = r * .05; c.beginPath();
+    for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 2, R = r * (.9 + .07 * Math.sin(a * 9 + t * 4)), px = x + Math.cos(a) * R, py = y + Math.sin(a) * R * .92; i ? c.lineTo(px, py) : c.moveTo(px, py); }
+    c.fill(); c.stroke();
+    c.fillStyle = '#a78bfa'; c.beginPath(); c.arc(x - r * .36, y - r * .36, r * .23, 0, 7); c.fill(); c.beginPath(); c.arc(x, y - r * .5, r * .25, 0, 7); c.fill(); c.beginPath(); c.arc(x + r * .36, y - r * .36, r * .23, 0, 7); c.fill();
+  } else if (id === 'saraf') { // dendrit di atas, akson bermielin di belakang
+    c.strokeStyle = '#fbbf24'; c.lineWidth = r * .13;
+    [-2.7, -2.1, -1.57, -1.04, -.44].forEach((a, i) => {
+      const g = Math.sin(t * 6 + i) * .06, ux = x + Math.cos(a + g) * r * 1.12, uy = y + Math.sin(a + g) * r * 1.12;
+      c.beginPath(); c.moveTo(x, y); c.lineTo(ux, uy); c.stroke();
+      [-.5, .5].forEach(d => { c.beginPath(); c.moveTo(ux, uy); c.lineTo(ux + Math.cos(a + d) * r * .28, uy + Math.sin(a + d) * r * .28); c.stroke(); });
+    });
+    c.beginPath(); c.moveTo(x + r * .5, y + r * .3); c.quadraticCurveTo(x + r * 1.1, y + r * .3, x + r * 1.35, y + r * .75); c.stroke();
+    c.strokeStyle = '#fef3c7'; c.lineWidth = r * .26; c.setLineDash([r * .22, r * .34]); c.beginPath(); c.moveTo(x + r * .8, y + r * .34); c.quadraticCurveTo(x + r * 1.15, y + r * .42, x + r * 1.33, y + r * .72); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#fcd34d'; c.beginPath(); c.arc(x, y + r * .05, r * .74, 0, 7); c.fill();
+    c.fillStyle = '#d97706'; c.beginPath(); c.arc(x, y - r * .32, r * .2, 0, 7); c.fill();
+  } else if (id === 'epitel') { // sel silindris dengan mikrovili
+    c.strokeStyle = '#fed7aa'; c.lineWidth = r * .13;
+    for (let i = -3; i <= 3; i++) { c.beginPath(); c.moveTo(x + i * r * .2, y - r * .8); c.lineTo(x + i * r * .2 + Math.sin(t * 6 + i) * r * .05, y - r * 1.12); c.stroke(); }
+    c.fillStyle = '#fdba74'; kotakBulat_(c, x - r * .74, y - r * .88, r * 1.48, r * 1.66, r * .26); c.fill();
+    c.fillStyle = '#c2410c'; c.beginPath(); c.ellipse(x, y - r * .42, r * .34, r * .22, 0, 0, 7); c.fill();
+  } else { // sel daun: dinding sel dan kloroplas
+    c.fillStyle = '#bef264'; c.strokeStyle = '#3f6212'; c.lineWidth = r * .13; kotakBulat_(c, x - r * .82, y - r * .84, r * 1.64, r * 1.6, r * .3); c.fill(); c.stroke();
+    c.fillStyle = '#16a34a'; [[-.42, -.48, .5], [.04, -.56, -.2], [.46, -.42, -.6], [-.56, .46, -.4], [.56, .46, .4]].forEach(k => { c.beginPath(); c.ellipse(x + k[0] * r, y + k[1] * r, r * .2, r * .12, k[2], 0, 7); c.fill(); });
+  }
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(x - r * .3, my, r * .17, 0, 7); c.arc(x + r * .3, my, r * .17, 0, 7); c.fill();
+  if (id === 'leukosit') { c.strokeStyle = tinta; c.lineWidth = r * .04; [-.3, .3].forEach(k => { c.beginPath(); c.arc(x + k * r, my, r * .17, 0, 7); c.stroke(); }); }
+  c.fillStyle = tinta; c.beginPath(); c.arc(x - r * .28, my + r * .02, r * .08, 0, 7); c.arc(x + r * .32, my + r * .02, r * .08, 0, 7); c.fill();
+  c.strokeStyle = tinta; c.lineWidth = r * .07; c.beginPath(); c.arc(x, my + r * .18, r * .16, .2, 2.9); c.stroke();
+  c.restore();
+}
+function kotakBulat_(c, x, y, w, h, r){
+  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 }
 function tutupLari_(judul, isi, tombol){
   const t = $('#lrTutup'); t.hidden = false;
@@ -7064,7 +7297,7 @@ function soalLari_(){
   $('#gKet').innerHTML = `<span aria-label="${G.nyawa} nyawa">${'♥'.repeat(G.nyawa)}<span style="opacity:.35">${'♥'.repeat(3 - G.nyawa)}</span></span> · ${Math.floor(G.skor)} poin`;
   const g = G.gerbang;
   const isi = g ? `<b>${esc(g.tanya)}</b><div>${g.pilihan.map((p, i) => `<span class="${G.jalur === i - 1 ? 'on' : ''}" style="background:${WARNA_GERBANG[i]}">${esc(p)}</span>`).join('')}</div>`
-    : `<p>${G.pesan && G.pesan.sampai > G.t ? G.pesan.teks : 'Kumpulkan oksigen (O₂) sambil menunggu soal berikutnya'}</p>`;
+    : `<p>${G.pesan && G.pesan.sampai > G.t ? G.pesan.teks : 'Kumpulkan ' + G.avatar.makan + ' sambil menunggu soal berikutnya'}</p>`;
   if (el.dataset.isi !== isi) { el.dataset.isi = isi; el.innerHTML = isi; }
 }
 function putaranLari_(w){
@@ -7072,8 +7305,8 @@ function putaranLari_(w){
   if (!G || G.jenis !== 'lari' || !$('#lrKanvas')) return; // sudah pindah halaman
   if (G.jeda || !G.mulai) return;
   const dt = Math.min(.05, (w - (G.w || w)) / 1000); G.w = w; G.t += dt;
-  const v = G.gerbang ? Math.min(G.v, 19) : G.v;
-  G.v = Math.min(48, G.v + dt * .35);
+  const L = G.laju, v = G.gerbang ? Math.min(G.v, L.gerbang) : G.v;
+  G.v = Math.min(L.maks, G.v + dt * L.tambah);
   G.jarak += v * dt; G.skor += v * dt * .1; G.kebal = Math.max(0, G.kebal - dt);
   G.x += (G.jalur - G.x) * Math.min(1, dt * 14);
   if (G.y > 0 || G.vy > 0) { G.vy -= 34 * dt; G.y = Math.max(0, G.y + G.vy * dt); if (!G.y) G.vy = 0; }
@@ -7081,10 +7314,10 @@ function putaranLari_(w){
   // tabrakan
   G.benda.forEach(b => {
     if (b.kena || b.z > 1.2 || b.z < -1.2 || Math.abs(b.jalur - G.x) > .45) return;
-    if (b.jenis === 'o2') { if (G.y < 1.6) { b.kena = true; G.o2++; G.skor += 5; } return; }
-    if (b.jenis === 'lemak' && G.y > .7) return;
+    if (b.jenis === 'makan') { if (G.y < 1.6) { b.kena = true; G.makan++; G.skor += 5; } return; }
+    if (b.jenis === 'lompat' && G.y > .7) return;
     if (G.kebal) return;
-    b.kena = true; lukaLari_(b.jenis === 'virus' ? 'Kena virus! Pindah jalur untuk menghindar.' : 'Tersandung lemak! Lompat atau pindah jalur.');
+    b.kena = true; lukaLari_(b.jenis === 'hindar' ? `Kena ${G.avatar.hindar}! Pindah jalur untuk menghindar.` : `Kena ${G.avatar.lompat}! Lompat atau pindah jalur.`);
   });
   G.benda = G.benda.filter(b => !b.kena && b.z > -4);
   // gerbang soal
@@ -7093,21 +7326,21 @@ function putaranLari_(w){
     if (G.gerbang.z <= 0) {
       const g = G.gerbang, i = Math.round(G.x) + 1; G.gerbang = null; G.soalDi = G.jarak + 95; G.baris = 40;
       if (i === g.benar) {
-        G.benar++; G.beruntun++; G.skor += 50;
+        G.benar++; G.beruntun++; G.skor += 50; G.maju = catatLari_(G.materi, g.tanya);
         const tambah = G.beruntun % 3 === 0 && G.nyawa < 3; if (tambah) G.nyawa++;
         pesanLari_('<b style="color:var(--ok)">Benar! +50</b>' + (tambah ? ' · bonus 1 nyawa' : ''));
       } else { G.beruntun = 0; G.salah.push([g.pilihan[g.benar], g.tanya]); lukaLari_('Jawaban yang benar: ' + g.pilihan[g.benar]); }
     }
   } else if (G.jarak >= G.soalDi) {
-    if (!G.antre.length) G.antre = acak_(bankSoal_(S.topikGame));
+    if (!G.antre.length) G.antre = antreLari_(G.materi);
     const q = G.antre.pop(), pil = acak_(q.slice(1));
     G.gerbang = { z: 125, tanya: q[0], pilihan: pil, benar: pil.indexOf(q[1]) };
   } else if ((G.baris -= v * dt) <= 0) {
     G.baris = 17 + Math.random() * 9;
     const j = acak_([-1, 0, 1]), n = Math.random() < .35 + G.v / 150 ? 2 : 1;
     for (let k = 0; k < 3; k++) {
-      if (k < n) G.benda.push({ jenis: Math.random() < .5 ? 'virus' : 'lemak', jalur: j[k], z: 105 });
-      else if (Math.random() < .75) [0, 4, 8].forEach(d => G.benda.push({ jenis: 'o2', jalur: j[k], z: 101 + d }));
+      if (k < n) G.benda.push({ jenis: Math.random() < .5 ? 'hindar' : 'lompat', jalur: j[k], z: 105 });
+      else if (Math.random() < .75) [0, 4, 8].forEach(d => G.benda.push({ jenis: 'makan', rupa: Math.floor(Math.random() * 99), jalur: j[k], z: 101 + d }));
     }
   }
   if (S.game !== G) return;
@@ -7120,24 +7353,28 @@ function lukaLari_(teks){
   G.nyawa--; G.kebal = 1.6; pesanLari_(`<b style="color:var(--bad)">${esc(teks)}</b>`);
   if (G.nyawa > 0) return;
   const salah = G.salah.slice(), skor = Math.floor(G.skor);
-  setTimeout(() => { if (S.game === G) layarSelesai_('lari', 'Permainan selesai', skor, `${G.benar} soal benar · ${G.o2} oksigen terkumpul`, daftarIstilah_('Pelajari lagi', salah)); }, 0);
+  setTimeout(() => { if (S.game === G) layarSelesai_('lari', 'Permainan selesai', skor, `${G.benar} soal benar · ${G.makan} ${G.avatar.makan} terkumpul`,
+    (G.maju ? `<p class="small" style="text-align:center">${G.maju}</p>` : '') + daftarIstilah_('Pelajari lagi', salah),
+    `<button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.lariMain('${G.materi}')">Main lagi</button>
+    <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="act.lariMateri('${G.materi}')">Ganti avatar atau kecepatan</button>
+    <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="act.mainGame('lari')">Ganti materi</button>`); }, 0);
   G.jeda = true;
 }
 function gambarLari_(){
-  const G = S.game, c = G.c, W = G.W, H = G.H, hz = H * .2, dasar = H * .86, lj = Math.min(W * .29, 150);
+  const G = S.game, A = G.avatar, c = G.c, W = G.W, H = G.H, hz = H * .2, dasar = H * .86, lj = Math.min(W * .29, 150);
   const pr = (j, z, y) => { const s = 9 / (9 + Math.max(-4, z)); return { s: s, x: W / 2 + j * lj * s, y: hz + (dasar - hz) * s - (y || 0) * lj * .42 * s }; };
-  const lat = c.createLinearGradient(0, 0, 0, H); lat.addColorStop(0, '#4c0519'); lat.addColorStop(1, '#9f1239');
+  const lat = c.createLinearGradient(0, 0, 0, H); lat.addColorStop(0, A.warna[0]); lat.addColorStop(1, A.warna[1]);
   c.fillStyle = lat; c.fillRect(0, 0, W, H);
-  // dinding pembuluh: cincin bergerak
+  // dinding saluran: cincin bergerak
   c.lineWidth = 2;
   for (let i = 12; i >= 0; i--) {
     const z = i * 9 - (G.jarak % 9), p = pr(0, z); if (z < -3) continue;
-    c.strokeStyle = `rgba(253,164,175,${Math.min(.5, p.s * .7)})`;
-    c.beginPath(); c.ellipse(W / 2, p.y - lj * 1.1 * p.s, lj * 2.5 * p.s, lj * 1.75 * p.s, 0, 0, 7); c.stroke();
+    c.strokeStyle = A.warna[3]; c.globalAlpha = Math.min(.5, p.s * .7);
+    c.beginPath(); c.ellipse(W / 2, p.y - lj * 1.1 * p.s, lj * 2.5 * p.s, lj * 1.75 * p.s, 0, 0, 7); c.stroke(); c.globalAlpha = 1;
   }
   // lintasan
   const jauh = pr(1.55, 130), dekat = pr(1.55, -4), jx = jauh.x - W / 2, dx = dekat.x - W / 2;
-  c.fillStyle = '#e11d48'; c.beginPath(); c.moveTo(W / 2 - jx, jauh.y); c.lineTo(W / 2 + jx, jauh.y); c.lineTo(W / 2 + dx, dekat.y); c.lineTo(W / 2 - dx, dekat.y); c.fill();
+  c.fillStyle = A.warna[2]; c.beginPath(); c.moveTo(W / 2 - jx, jauh.y); c.lineTo(W / 2 + jx, jauh.y); c.lineTo(W / 2 + dx, dekat.y); c.lineTo(W / 2 - dx, dekat.y); c.fill();
   c.fillStyle = 'rgba(255,255,255,.10)';
   for (let i = 14; i >= 0; i--) {
     const z = i * 10 - (G.jarak % 10), a = pr(1.55, z + 5), b = pr(1.55, z), ax = a.x - W / 2, bx = b.x - W / 2;
@@ -7151,42 +7388,24 @@ function gambarLari_(){
     const p = pr(j, g.z), w = lj * .9 * p.s, h = lj * 1.15 * p.s;
     c.globalAlpha = .88; c.fillStyle = WARNA_GERBANG[i]; c.fillRect(p.x - w / 2, p.y - h, w, h); c.globalAlpha = 1;
     c.strokeStyle = '#fff'; c.lineWidth = Math.max(1, 4 * p.s); c.strokeRect(p.x - w / 2, p.y - h, w, h);
-    let f = Math.max(6, 24 * p.s); c.font = '700 ' + f + 'px system-ui,sans-serif';
-    const tw = c.measureText(g.pilihan[i]).width; if (tw > w * .92) { f *= w * .92 / tw; c.font = '700 ' + f + 'px system-ui,sans-serif'; }
-    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(g.pilihan[i], p.x, p.y - h / 2);
+    const baris = barisGerbang_(g.pilihan[i]); let f = Math.max(6, 24 * p.s); c.font = '700 ' + f + 'px system-ui,sans-serif';
+    const tw = Math.max(...baris.map(t => c.measureText(t).width)); if (tw > w * .92) { f *= w * .92 / tw; c.font = '700 ' + f + 'px system-ui,sans-serif'; }
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    baris.forEach((t, k) => c.fillText(t, p.x, p.y - h / 2 + (k - (baris.length - 1) / 2) * f * 1.15));
   });
   let sudah = !g;
   G.benda.slice().sort((a, b) => b.z - a.z).forEach(b => {
     if (!sudah && g.z > b.z) { gbGerbang(); sudah = true; }
     if (b.z < -3) return;
     const p = pr(b.jalur, b.z), r = lj * .3 * p.s;
-    if (b.jenis === 'o2') {
-      const y = p.y - r * 1.5; c.fillStyle = '#7dd3fc'; c.beginPath(); c.arc(p.x - r * .28, y, r * .5, 0, 7); c.arc(p.x + r * .28, y, r * .5, 0, 7); c.fill();
-      if (r > 14) { c.fillStyle = '#075985'; c.font = '800 ' + r * .6 + 'px system-ui,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('O₂', p.x, y); }
-    } else if (b.jenis === 'lemak') {
-      c.fillStyle = '#fde047'; c.beginPath(); c.ellipse(p.x, p.y - r * .3, r * 1.25, r * .5, 0, 0, 7); c.fill();
-      c.fillStyle = '#facc15'; c.beginPath(); c.arc(p.x - r * .5, p.y - r * .5, r * .38, 0, 7); c.arc(p.x + r * .4, p.y - r * .55, r * .45, 0, 7); c.fill();
-    } else {
-      const y = p.y - r * 1.5; c.strokeStyle = '#4ade80'; c.lineWidth = Math.max(1, r * .16); c.fillStyle = '#4ade80';
-      for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 + G.t, qx = p.x + Math.cos(a) * r * 1.4, qy = y + Math.sin(a) * r * 1.4; c.beginPath(); c.moveTo(p.x, y); c.lineTo(qx, qy); c.stroke(); c.beginPath(); c.arc(qx, qy, r * .16, 0, 7); c.fill(); }
-      c.fillStyle = '#16a34a'; c.beginPath(); c.arc(p.x, y, r, 0, 7); c.fill();
-      c.fillStyle = '#fff'; c.beginPath(); c.arc(p.x - r * .35, y - r * .1, r * .22, 0, 7); c.arc(p.x + r * .35, y - r * .1, r * .22, 0, 7); c.fill();
-      c.fillStyle = '#052e16'; c.beginPath(); c.arc(p.x - r * .32, y - r * .06, r * .1, 0, 7); c.arc(p.x + r * .32, y - r * .06, r * .1, 0, 7); c.fill();
-    }
+    (b.jenis === 'makan' ? gambarMakanan_ : b.jenis === 'lompat' ? gambarLompat_ : gambarHindar_)(c, A, p.x, p.y, r, G.t, b.rupa);
   });
   if (!sudah) gbGerbang();
-  // pemain: sel darah merah
+  // pemain
   const p = pr(G.x, 0, G.y), b = pr(G.x, 0), r = lj * .34, ay = G.y ? 0 : Math.sin(G.t * 14) * r * .07;
   c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(b.x, b.y + 4, r * .9, r * .22, 0, 0, 7); c.fill();
   if (G.kebal && Math.floor(G.t * 12) % 2) return;
-  const y = p.y - r * .95 + ay;
-  c.strokeStyle = '#fda4af'; c.lineWidth = r * .17; c.lineCap = 'round';
-  [-1, 1].forEach(k => { const l = G.y ? .2 : Math.sin(G.t * 14) * k * .28; c.beginPath(); c.moveTo(p.x + k * r * .35, y + r * .6); c.lineTo(p.x + k * r * (.38 + l * .2), y + r * (1 - Math.max(0, l))); c.stroke(); });
-  c.fillStyle = '#fb7185'; c.beginPath(); c.ellipse(p.x, y, r, r * .8, 0, 0, 7); c.fill();
-  c.fillStyle = '#f43f5e'; c.beginPath(); c.ellipse(p.x, y - r * .25, r * .52, r * .24, 0, 0, 7); c.fill();
-  c.fillStyle = '#fff'; c.beginPath(); c.arc(p.x - r * .3, y + r * .15, r * .17, 0, 7); c.arc(p.x + r * .3, y + r * .15, r * .17, 0, 7); c.fill();
-  c.fillStyle = '#4c0519'; c.beginPath(); c.arc(p.x - r * .28, y + r * .17, r * .08, 0, 7); c.arc(p.x + r * .32, y + r * .17, r * .08, 0, 7); c.fill();
-  c.strokeStyle = '#4c0519'; c.lineWidth = r * .07; c.beginPath(); c.arc(p.x, y + r * .33, r * .16, .2, 2.9); c.stroke();
+  gambarSel_(c, A.id, p.x, p.y - r * .95 + ay, r, G.t, G.y > 0);
 }
 
 /* ---------- Kendali ---------- */
@@ -7194,7 +7413,7 @@ const aksiGame = {
   mainGame(id){
     S.gameMin = id === 'memori' ? 6 : 3; 
     setCrumb('Game'); jejak_('game/'); document.body.classList.add('main-game'); window.scrollTo(0, 0);
-    ({ tts: pilihTTS, lari: mulaiLari, kata: pilihTebak, organ: mulaiOrgan, rantai: mulaiRantai, memori: mulaiMemori, kilat: mulaiKilat, pilah: mulaiPilah, kebun: mulaiKebun, imun: mulaiImun, labirin: mulaiLabirin })[id]();
+    ({ tts: pilihTTS, lari: pilihLari, kata: pilihTebak, organ: mulaiOrgan, ekosistem: pilihRantai, memori: mulaiMemori, kilat: mulaiKilat, pilah: mulaiPilah, kebun: mulaiKebun, imun: mulaiImun, labirin: mulaiLabirin })[id]();
   },
   ttsBaru: () => jalan(async () => {
     if (!await tanya('Buat teka-teki baru? Isian yang sekarang akan hilang.')) return;
@@ -7241,6 +7460,9 @@ const aksiGame = {
     } else if (K.salah >= 6) { K.tutup = true; D.gagal = D.gagal.filter(w => w !== K.kata).concat(K.kata); B.gagal.push(K.kata); B.n++; }
     simpanTebak_(); renderTebak();
   },
+  lariMateri(id){ setCrumb('Game'); document.body.classList.add('main-game'); window.scrollTo(0, 0); pilihAvatar(id); },
+  lariAtur(apa, nilai){ aturLari_({ [apa]: nilai }); segarAvatar_(); },
+  lariMain(id){ document.body.classList.add('main-game'); window.scrollTo(0, 0); mulaiLari(id); },
   tebakLanjut(){ if (!S.game.D.kini.tutup) return; kataTebak_(); window.scrollTo(0, 0); lanjutTebak_(); },
   lariMulai(){ const G = S.game; if (G.mulai && !G.jeda) return; G.mulai = true; G.jeda = false; G.w = 0; $('#lrTutup').hidden = true; requestAnimationFrame(putaranLari_); },
   lariJeda(){ const G = S.game; if (!G || G.jenis !== 'lari' || !G.mulai || G.jeda) return; G.jeda = true; tutupLari_('Jeda', 'Permainan dihentikan sementara.', 'Lanjutkan'); },
@@ -7313,35 +7535,90 @@ function renderOrgan(){
 }
 
 /* ---------- Rantai Makanan ---------- */
-const RANTAI = [
-  ['Sawah', [['Padi', '🌾'], ['Belalang', '🦗'], ['Katak', '🐸'], ['Ular', '🐍'], ['Elang', '🦅']]],
-  ['Laut', [['Fitoplankton', '🌱'], ['Udang kecil', '🦐'], ['Ikan teri', '🐟'], ['Cumi-cumi', '🦑'], ['Hiu', '🦈']]],
-  ['Hutan', [['Rumput', '🌿'], ['Rusa', '🦌'], ['Harimau', '🐅']]],
-  ['Kebun', [['Daun', '🍃'], ['Ulat', '🐛'], ['Ayam', '🐔'], ['Rubah', '🦊']]],
-  ['Gudang padi', [['Padi', '🌾'], ['Tikus', '🐀'], ['Ular', '🐍'], ['Elang', '🦅']]],
-  ['Kutub utara', [['Fitoplankton', '🌱'], ['Udang kecil', '🦐'], ['Ikan', '🐟'], ['Anjing laut', '🦭'], ['Beruang kutub', '🐻']]],
-  ['Padang rumput', [['Rumput', '🌿'], ['Zebra', '🦓'], ['Singa', '🦁']]]
-];
-function mulaiRantai(){ S.game = { jenis: 'rantai', ronde: acak_(RANTAI).slice(0, 5), i: 0, skor: 0 }; siapkanRantai_(); }
-function siapkanRantai_(){
-  const G = S.game, r = G.ronde[G.i][1];
-  Object.assign(G, { susun: 0, salah: 0, pilihan: acak_(r.map((_, i) => i)), pesan: '', tanya: null, jawab: null });
-  // pertanyaan dampak: satu hewan (bukan produsen) punah
-  const x = 1 + Math.floor(Math.random() * (r.length - 1)), atas = x < r.length - 1 && Math.random() < .5;
-  G.soal = { punah: r[x][0], akibat: r[atas ? x + 1 : x - 1][0], benar: atas ? 'Berkurang' : 'Bertambah',
-    alasan: atas ? `karena ${r[x + 1][0].toLowerCase()} kehilangan makanannya` : `karena tidak ada lagi yang memakannya` };
-  renderRantai();
+/* 200 rantai dan soalnya ada di rantai-soal.js. Satu ronde = menyusun satu rantai, lalu menjawab 5 soalnya.
+   Tersimpan di perangkat, rantaiMain = {
+     poin: poin terbaik tiap rantai, selesai: rantai yang sudah dimainkan pada putaran ini,
+     kini[tempat]: ronde yang belum selesai { id, acak, susun, salah, q, opsi, jawab, dapat }, babak[tempat]: { n, benar, poin, salah } } */
+const BERKAS_RANTAI = 'rantai-soal.js?v=1'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+const BABAK_RANTAI = 5, WARNA_RANTAI = '#15803d';
+const dataRantai_ = st => Object.assign({ poin: {}, selesai: [], kini: {}, babak: {} }, st.rantaiMain);
+const totalRantai_ = D => Object.values(D.poin).reduce((a, b) => a + b, 0);
+const rantaiDi_ = id => SEMUA_RANTAI.filter(x => id === 'semua' || x.tempat.id === id);
+const selesaiDi_ = (D, id) => rantaiDi_(id).filter(x => D.selesai.indexOf(x.id) >= 0).length;
+const skorRantai_ = n => `<span class="g-skor" style="text-align:center;line-height:1.1">${n}<small style="display:block;font-size:12px;font-weight:600">poin</small></span>`;
+async function pilihRantai(){
+  S.game = null;
+  if (!await siapSoalMateri_('ekosistem', WARNA_RANTAI, BERKAS_RANTAI)) return;
+  const D = dataRantai_(load(kunciGame_()) || {});
+  main.innerHTML = `<div class="g-tebak g-rantai">${kepalaGame_('Rantai Makanan', 'Pilih tempat yang ingin kamu jelajahi', WARNA_RANTAI, skorRantai_(totalRantai_(D)))}
+    <div class="tts-materi">${[{ id: 'semua', nama: 'Semua tempat', ikon: '🌏' }].concat(TEMPAT_RANTAI).map(T => {
+      const isi = rantaiDi_(T.id), n = selesaiDi_(D, T.id), poin = isi.reduce((a, x) => a + (D.poin[x.id] || 0), 0);
+      return `<button onclick="act.rantaiTempat('${T.id}')"><span class="ik" aria-hidden="true">${T.ikon}</span><span class="grow"><b>${esc(T.nama)}</b>
+        <small>${n ? n + ' dari ' : ''}${isi.length} rantai${n ? '' : ' · ' + (isi.length * 5).toLocaleString('id-ID') + ' soal'}${poin ? ' · ' + poin + ' poin' : ''}</small>
+        <i class="bar"><i style="width:${Math.round(n / isi.length * 100)}%"></i></i></span>${D.kini[T.id] ? '<em>Lanjutkan</em>' : '<span class="muted" aria-hidden="true">›</span>'}</button>`;
+    }).join('')}</div></div>`;
+}
+function mulaiRantai(id){
+  if (!rantaiDi_(id).length) return pilihRantai();
+  const D = dataRantai_(load(kunciGame_()) || {});
+  // semua rantai di tempat ini sudah dimainkan: mulai putaran baru, poin terbaiknya tetap
+  if (!D.kini[id] && !D.babak[id] && selesaiDi_(D, id) === rantaiDi_(id).length) { const ini = rantaiDi_(id).map(x => x.id); D.selesai = D.selesai.filter(x => ini.indexOf(x) < 0); }
+  S.game = { jenis: 'rantai', tempat: id, D: D, pesan: '' };
+  lanjutRantai_();
+}
+/** ronde berikutnya, atau hasil setelah 5 ronde atau setelah semua rantai di tempat ini selesai */
+function lanjutRantai_(){
+  const G = S.game, { D, tempat } = G, K = D.kini[tempat];
+  if (K && !SEMUA_RANTAI.some(x => x.id === K.id)) delete D.kini[tempat];
+  const B = D.babak[tempat] = D.babak[tempat] || { n: 0, benar: 0, poin: 0, salah: [] };
+  if (!D.kini[tempat]) {
+    const sisa = rantaiDi_(tempat).filter(x => D.selesai.indexOf(x.id) < 0);
+    if (!sisa.length || B.n >= BABAK_RANTAI) return selesaiRantai_(!sisa.length);
+    const x = acak_(sisa)[0];
+    D.kini[tempat] = { id: x.id, acak: acak_(x.r.map((_, i) => i)), susun: 0, salah: 0, q: -1, opsi: [], jawab: null, dapat: 0 };
+  }
+  simpanRantai_(); renderRantai();
+}
+function simpanRantai_(){
+  const st = load(kunciGame_()) || {}, D = S.game.D, x = st.ekosistem || { kali: 0, terbaik: 0 }, total = totalRantai_(D);
+  st.rantaiMain = D;
+  // skor yang bertambah di tengah permainan ikut terkirim saat halaman Game dibuka (muatGame_)
+  if (total > x.terbaik) { st.ekosistem = { kali: Math.max(1, x.kali), terbaik: total }; S.dgameW = 0; }
+  store(kunciGame_(), st);
+  return total;
+}
+function poinRantai_(n){
+  const { D, tempat } = S.game, K = D.kini[tempat];
+  K.dapat += n; D.babak[tempat].poin += n; D.poin[K.id] = Math.max(D.poin[K.id] || 0, K.dapat);
+}
+function soalBaruRantai_(){
+  const G = S.game, K = G.D.kini[G.tempat], s = SEMUA_RANTAI.find(x => x.id === K.id).soal[++K.q];
+  K.jawab = null; K.opsi = acak_(s.slice(1, 4));
+}
+function selesaiRantai_(tamat){
+  const { D, tempat } = S.game, B = D.babak[tempat], n = selesaiDi_(D, tempat), semua = rantaiDi_(tempat).length;
+  delete D.babak[tempat];
+  const total = simpanRantai_(), target = BINTANG.ekosistem.find(b => total < b), nama = tempat === 'semua' ? 'Semua tempat' : TEMPAT_RANTAI.find(T => T.id === tempat).nama;
+  layarSelesai_('ekosistem', tamat ? 'Semua rantai di sini selesai!' : B.benar >= B.n * 4 ? 'Ekosistem seimbang!' : B.benar >= B.n * 2.5 ? 'Bagus!' : 'Ayo terus berlatih!', total,
+    `total poin Rantai Makanan<br><b>${esc(nama)}</b><br><span class="small muted">${B.n} rantai tersusun, ${B.benar} dari ${B.n * 5} soal benar, +${B.poin} poin<br>${n} dari ${semua} rantai sudah dimainkan${target ? `<br>${target - total} poin lagi untuk bintang berikutnya` : ''}</span>`,
+    daftarIstilah_('Pelajari lagi', B.salah),
+    `<button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.rantaiTempat('${tempat}')">${tamat ? 'Ulangi dari awal' : 'Lanjut ke ronde berikutnya'}</button>
+    <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="act.mainGame('ekosistem')">Pilih tempat lain</button>`);
 }
 function renderRantai(){
-  const G = S.game, [tempat, r] = G.ronde[G.i], lengkap = G.susun === r.length, q = G.soal;
-  main.innerHTML = `<div class="g-tebak">${kepalaGame_('Rantai Makanan', `Ronde ${G.i + 1} dari ${G.ronde.length}: ${tempat}`, '#15803d', `<span class="g-skor">${G.skor}</span>`)}
-    <div class="card"><p class="small muted" style="margin-bottom:10px">Susun dari <b>produsen</b> sampai <b>konsumen puncak</b>.</p>
-      <div class="rantai">${r.map((x, i) => `${i ? '<i aria-hidden="true">↓</i>' : ''}<span class="${i < G.susun ? 'ok' : ''}">${i < G.susun ? `<em>${x[1]}</em><b>${x[0]}</b><small>${i ? 'Konsumen ' + i : 'Produsen'}</small>` : `<b class="muted">${i + 1}</b>`}</span>`).join('')}</div></div>
+  const G = S.game, { D, tempat } = G, K = D.kini[tempat], R = SEMUA_RANTAI.find(x => x.id === K.id), r = R.r, semua = rantaiDi_(tempat).length, n = selesaiDi_(D, tempat);
+  const tutup = K.q === 4 && K.jawab !== null, s = R.soal[K.q], benar = s && K.jawab === s[1];
+  const isi = K.q < 0 ? `<div class="card"><p class="small muted" style="margin-bottom:10px">Susun dari <b>produsen</b> sampai <b>konsumen puncak</b>.</p>
+      <div class="rantai">${r.map((x, i) => `${i ? '<i aria-hidden="true">↓</i>' : ''}<span class="${i < K.susun ? 'ok' : ''}">${i < K.susun ? `<em>${x[1]}</em><b>${x[0]}</b><small>${TINGKAT_[i]}</small>` : `<b class="muted">${i + 1}</b>`}</span>`).join('')}</div></div>
     ${G.pesan ? `<div class="umpan no" style="margin-bottom:10px">${G.pesan}</div>` : ''}
-    ${!lengkap ? `<div class="pilih-hewan">${G.pilihan.filter(i => i >= G.susun).map(i => `<button onclick="act.rantaiPilih(${i})"><em>${r[i][1]}</em>${r[i][0]}</button>`).join('')}</div>`
-      : `<div class="card"><p style="font-weight:600">Jika semua <b>${q.punah.toLowerCase()}</b> punah, jumlah <b>${q.akibat.toLowerCase()}</b> mula-mula akan…</p>
-        ${G.jawab ? `<div class="umpan ${G.jawab === q.benar ? 'ok' : 'no'}">${G.jawab === q.benar ? 'Benar! ' : 'Belum tepat. '}${q.akibat} ${q.benar.toLowerCase()} ${q.alasan}.</div><button class="btn" style="width:100%;min-height:50px;margin-top:10px" onclick="act.rantaiLanjut()">${G.i === G.ronde.length - 1 ? 'Lihat hasil' : 'Ronde berikutnya'}</button>`
-          : `<div class="berdua">${['Bertambah', 'Berkurang'].map(j => `<button class="btn sec" style="min-height:50px" onclick="act.rantaiJawab('${j}')">${j}</button>`).join('')}</div>`}</div>`}</div>`;
+    <div class="pilih-hewan">${K.acak.filter(i => i >= K.susun).map(i => `<button onclick="act.rantaiPilih(${i})"><em>${r[i][1]}</em>${r[i][0]}</button>`).join('')}</div>`
+    : `<div class="card"><div class="rantai-baris">${r.map((x, i) => `${i ? '<i aria-label="dimakan">→</i>' : ''}<span><em>${x[1]}</em>${x[0]}</span>`).join('')}</div></div>
+    <div class="card"><div class="small muted">Soal ${K.q + 1} dari 5</div><p style="font-size:16px;font-weight:600;margin:6px 0 0">${esc(s[0])}</p>
+      <div class="rantai-opsi">${K.opsi.map((o, i) => `<button class="btn sec ${K.jawab === null ? '' : o === s[1] ? 'ok' : o === K.jawab ? 'no' : ''}" ${K.jawab === null ? '' : 'disabled'} onclick="act.rantaiJawab(${i})">${esc(o)}</button>`).join('')}</div>
+      ${K.jawab === null ? '' : `<div class="umpan ${benar ? 'ok' : 'no'}" style="margin-top:12px" role="status">${benar ? 'Benar! +10 poin. ' : 'Belum tepat. '}${esc(s[4])}</div>
+        <button class="btn" id="rtLanjut" style="width:100%;min-height:50px;margin-top:10px" onclick="act.rantaiLanjut()">${!tutup ? 'Soal berikutnya' : D.babak[tempat].n >= BABAK_RANTAI || n >= semua ? 'Lihat hasil' : 'Ronde berikutnya'}</button>`}</div>`;
+  main.innerHTML = `<div class="g-tebak g-rantai">${kepalaGame_('Rantai Makanan', `Ronde ${tutup ? n : Math.min(n + 1, semua)} dari ${semua}: ${esc(R.tempat.nama)}`, WARNA_RANTAI, skorRantai_(totalRantai_(D)), "act.mainGame('ekosistem')")}
+    <div class="tebak-maju"><i style="width:${n / semua * 100}%"></i></div>${isi}</div>`;
 }
 
 /* ---------- Kartu Memori ---------- */
@@ -7767,14 +8044,28 @@ Object.assign(aksiGame, {
     G.pilih = ''; renderOrgan();
   },
   organLanjut(){ const G = S.game; if (++G.i >= G.papan.length) return layarSelesai_('organ', G.salah ? 'Semua terpasang!' : 'Sempurna!', G.skor, G.salah ? G.salah + ' kali salah pasang' : 'Tanpa satu pun kesalahan'); siapkanOrgan_(); },
+  rantaiTempat(id){ mulaiRantai(id); window.scrollTo(0, 0); },
   rantaiPilih(i){
-    const G = S.game, r = G.ronde[G.i][1];
-    if (i === G.susun) { G.susun++; G.pesan = ''; if (G.susun === r.length) G.skor += Math.max(5, 20 - G.salah * 5); }
-    else { G.salah++; G.pesan = G.susun ? `Bukan ${r[i][0].toLowerCase()}. Siapa yang memakan ${r[G.susun - 1][0].toLowerCase()}?` : 'Mulai dari produsen, yaitu yang membuat makanannya sendiri.'; }
-    renderRantai();
+    const G = S.game, K = G.D.kini[G.tempat], r = SEMUA_RANTAI.find(x => x.id === K.id).r;
+    if (i === K.susun) { K.susun++; G.pesan = ''; if (K.susun === r.length) { poinRantai_(Math.max(5, 20 - K.salah * 5)); soalBaruRantai_(); window.scrollTo(0, 0); } }
+    else { K.salah++; G.pesan = K.susun ? `Bukan ${r[i][0].toLowerCase()}. Siapa yang memakan ${r[K.susun - 1][0].toLowerCase()}?` : 'Mulai dari produsen, yaitu yang membuat makanannya sendiri.'; }
+    simpanRantai_(); renderRantai();
   },
-  rantaiJawab(j){ const G = S.game; G.jawab = j; if (j === G.soal.benar) G.skor += 10; renderRantai(); },
-  rantaiLanjut(){ const G = S.game; if (++G.i >= G.ronde.length) return layarSelesai_('rantai', 'Ekosistem seimbang!', G.skor, G.ronde.length + ' rantai makanan tersusun'); siapkanRantai_(); },
+  rantaiJawab(i){
+    const G = S.game, { D, tempat } = G, K = D.kini[tempat], B = D.babak[tempat], s = SEMUA_RANTAI.find(x => x.id === K.id).soal[K.q];
+    if (K.jawab !== null) return;
+    K.jawab = K.opsi[i];
+    if (K.jawab === s[1]) { poinRantai_(10); B.benar++; } else B.salah.push([s[0], s[1] + '. ' + s[4]]);
+    if (K.q === 4) { B.n++; if (D.selesai.indexOf(K.id) < 0) D.selesai.push(K.id); }
+    simpanRantai_(); renderRantai();
+    const t = $('#rtLanjut'); if (t) t.scrollIntoView({ block: 'nearest' });
+  },
+  rantaiLanjut(){
+    const G = S.game, K = G.D.kini[G.tempat];
+    window.scrollTo(0, 0);
+    if (K.q === 4) { delete G.D.kini[G.tempat]; return lanjutRantai_(); }
+    soalBaruRantai_(); simpanRantai_(); renderRantai();
+  },
   memoriBuka(i){
     const G = S.game; if (G.buka.length > 1) G.buka = [];
     if (G.buka.includes(i)) return;
@@ -7852,8 +8143,8 @@ Object.assign(aksiGame, {
 });
 
 /* ---------- Papan skor kelas ---------- */
-const NAMA_GAME = { tts: 'Teka-teki silang', lari: 'Lari Sel', kata: 'Tebak Kata', organ: 'Pasang Organ', rantai: 'Rantai Makanan', memori: 'Kartu Memori', kilat: 'Benar atau Salah', pilah: 'Pilah Makhluk Hidup', kebun: 'Kebun Mini', imun: 'Pertahanan Tubuh', labirin: 'Labirin Sel' };
-const BINTANG = { tts: [50, 75, 95], lari: [150, 350, 700], kata: [50, 300, 1000], organ: [120, 200, 250], rantai: [60, 100, 140], memori: [40, 65, 85], kilat: [60, 140, 220], pilah: [100, 220, 400], kebun: [3, 10, 25], imun: [250, 500, 700], labirin: [150, 400, 800] };
+const NAMA_GAME = { tts: 'Teka-teki silang', lari: 'Lari Sel', kata: 'Tebak Kata', organ: 'Pasang Organ', ekosistem: 'Rantai Makanan', memori: 'Kartu Memori', kilat: 'Benar atau Salah', pilah: 'Pilah Makhluk Hidup', kebun: 'Kebun Mini', imun: 'Pertahanan Tubuh', labirin: 'Labirin Sel' };
+const BINTANG = { tts: [50, 75, 95], lari: [150, 350, 700], kata: [50, 300, 1000], organ: [120, 200, 250], ekosistem: [60, 500, 2000], memori: [40, 65, 85], kilat: [60, 140, 220], pilah: [100, 220, 400], kebun: [3, 10, 25], imun: [250, 500, 700], labirin: [150, 400, 800] };
 const bintang_ = (g, skor) => BINTANG[g].filter(b => skor >= b).length;
 const jumlahBintang_ = skor => Object.keys(skor || {}).reduce((a, g) => a + (BINTANG[g] ? bintang_(g, skor[g].terbaik) : 0), 0);
 const jumlahMain_ = skor => Object.keys(skor || {}).reduce((a, g) => a + (NAMA_GAME[g] ? skor[g].kali : 0), 0); // nilai Lab Virtual (pk…) tidak dihitung
@@ -7888,13 +8179,13 @@ async function gGame(idK){
   if (idK) S.gameKelas = idK;
   const id = pilihKelas('gameKelas');
   if (!id) { main.innerHTML = '<div class="card"><p class="muted">Belum ada kelas.</p></div>'; return; }
-  const d = S.dgameG = await call('dataGame', S.user.token, id); d.siswa.forEach(x => gabungTebak_(x.skor));
+  const d = S.dgameG = await call('dataGame', S.user.token, id); d.siswa.forEach(x => gabungLama_(x.skor));
   const main_ = d.siswa.filter(s => jumlahMain_(s.skor)), belum = d.siswa.filter(s => !jumlahMain_(s.skor));
   const gameSaja = s => Object.keys(s.skor).filter(g => NAMA_GAME[g]), akhir = s => gameSaja(s).map(g => s.skor[g].terakhir).sort().pop();
   const kelas = S.g.kelas;
   main.innerHTML = chipsKelas(id, 'gGame') + `
     <div class="card"><h2>Soal game dari guru</h2>
-      <p class="small muted">Soal ini muncul di <b>Lari Sel</b>, juga di Kartu Memori, Benar atau Salah, Kebun Mini, dan Pertahanan Tubuh. Siswa bisa memilih topik <b>Dari guru</b> untuk bermain dengan soal ini saja (minimal 3 soal, Kartu Memori minimal 6).</p>
+      <p class="small muted">Soal ini muncul di Kartu Memori, Benar atau Salah, Kebun Mini, dan Pertahanan Tubuh. Di <b>Lari Sel</b>, soal ini menjadi materi tersendiri bernama Dari guru. Siswa bisa memilih topik <b>Dari guru</b> untuk bermain dengan soal ini saja (minimal 3 soal, Kartu Memori minimal 6).</p>
       <label for="sgTeks">Satu soal per baris: <b>pertanyaan = jawaban benar / jawaban salah / jawaban salah</b></label>
       <textarea id="sgTeks" rows="7" placeholder="Organ pemompa darah? = Jantung / Ginjal / Hati&#10;Zat hijau daun? = Klorofil / Selulosa / Glukosa">${esc(teksSoalGame(d.soal))}</textarea>
       ${kelas.length > 1 ? `<label>Simpan untuk kelas</label><div class="pilih-kelas" id="sgKelas">${kelas.map(k => `<label class="${k.id === id ? 'on' : ''}"><input type="checkbox" value="${k.id}" ${k.id === id ? 'checked' : ''} onchange="this.parentNode.classList.toggle('on', this.checked)">${esc(k.nama)}</label>`).join('')}</div>` : ''}
