@@ -632,7 +632,7 @@ input,select,textarea{border-radius:14px;border:2px solid var(--line)}
 .brand .logo{overflow:hidden;background:#a9c8ef;border-radius:14px}.brand .logo img{width:100%;height:100%;object-fit:cover}
 #nav{padding:4px 10px 24px}#nav button{border-radius:14px;padding:11px 14px;font-weight:600;transition:background .15s,transform .2s var(--pegas)}
 #nav button.on{background:var(--aksen)}#nav button:active{transform:scale(.97)}
-.nav-h{padding:20px 14px 6px;color:#a9b7e6;font-size:13px;letter-spacing:0;text-transform:capitalize}
+.nav-h{padding:20px 14px 6px;color:var(--nav-judul,#a9b7e6);font-size:13px;letter-spacing:0;text-transform:capitalize}
 .pita{background:var(--bintang);border-radius:99px 0 0 99px;box-shadow:none}
 
 /* kepala halaman pengganti remah roti */
@@ -680,7 +680,7 @@ input,select,textarea{border-radius:14px;border:2px solid var(--line)}
 @keyframes tumbuh{from{transform:scale(.2,0)}}
 @keyframes goyang{50%{transform:rotate(4deg)}}
 @media(min-width:700px){.panggung{height:300px}.pg-guru{width:190px;right:40px;bottom:10px}.pg-teks{left:32px;top:26px}.pg-teks h2{font-size:42px}
-  .pg-teks{right:32px}.pg-teks h2.panjang{font-size:42px}.pg-ucap{position:absolute;right:210px;top:52px;max-width:260px}.pg-surya{right:270px}.pg-taman{left:32px;right:250px}.tanam{max-width:56px}}
+  .pg-teks{right:32px}.pg-teks h2.panjang{font-size:42px}.pg-ucap{position:absolute;right:210px;top:80px;max-width:260px}.pg-surya{right:270px}.pg-taman{left:32px;right:250px}.tanam{max-width:56px}}
 .s-hero{padding:0}
 .s-progres,.angka3{position:relative;z-index:2;margin:0 10px 18px!important;box-shadow:0 8px 22px rgba(35,47,102,.16)}
 .s-progres .bar{height:14px}.s-progres .bar span{background:var(--daun)}
@@ -796,6 +796,7 @@ body.gelap .angka3 button{background:var(--mute-soft)!important;color:var(--ink)
 
 /* ===== pilihan tema (body[data-tema], diatur terapkanTampilan) =====
    Tanpa data-tema = Taman Bu Eka. Warna panggung ada di TEMA_ (JavaScript). */
+body[data-tema]{--nav-judul:var(--side-ink)}
 body[data-tema=hutan]{--bg:#d3e6bd;--ink:#1c2f1e;--muted:#4b604c;--line:#d3e0c5;--pri:#1f6b3a;--pri-tua:#124524;--pri-soft:#dff0d8;--side:#17402a;--side-tua:#0f2e1d;--side-ink:#cfe5cf;--hijau:#17402a;
   --aksen:#b8441c;--aksen-soft:#fde6da;--bintang:#ffb938;--mute-soft:#eff5e6;--bayang:#b5d6ab;--seg:#b3d199;--seg-ink:#2c4a30;--trek:#dfead3;--redup:#4b604c;--garis-drop:#8dbb86}
 body[data-tema=laut]{--bg:#bfe8ea;--ink:#0c2f3d;--muted:#41606b;--line:#cde4e8;--pri:#0b6a8a;--pri-tua:#06475e;--pri-soft:#d9f1f6;--side:#083d55;--side-tua:#052b3d;--side-ink:#c5e6ee;--hijau:#083d55;
@@ -819,11 +820,49 @@ body.gelap[data-tema=lab]{--bg:#161c22;--card:#242e38;--ink:#f3f1e8;--muted:#b4b
 .apung{animation:apung 6s infinite ease-in-out}@keyframes apung{50%{transform:translateY(-9px) rotate(5deg)}}
 .gelembung{border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.18);aspect-ratio:1;animation:naik 9s infinite linear}
 @keyframes naik{0%{transform:translateY(90px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateY(-190px);opacity:0}}
-.renang{animation:renang 26s infinite linear}@keyframes renang{from{transform:translateX(-90px)}to{transform:translateX(min(100vw,1200px))}}
 .kupu .sy{transform-origin:20px 16px;animation:kepak .5s infinite alternate ease-in-out}@keyframes kepak{to{transform:scaleX(.45)}}
 .kunang{width:6px;height:6px;border-radius:50%;background:#ffe77a;animation:kedip 2.6s infinite}
 .geser{animation:geser 14s infinite linear}@keyframes geser{to{transform:translateX(-120px)}}
 .login .pola.bawah{bottom:0}.login .panggung>.pg-bukit.meja{height:22vh}
+
+/* Hutan Kalimantan: enggang dan talawang */
+body.gelap #nav button.on{background:var(--isi)}
+.enggang{right:-2px;top:6px;width:98px}
+.enggang .kepala{transform-origin:60px 44px;animation:tengok 7s infinite ease-in-out}@keyframes tengok{0%,55%,100%{transform:none}62%,78%{transform:rotate(-9deg)}70%{transform:rotate(5deg)}}
+.enggang-terbang{left:0;top:57%;width:50px;animation:terbang 20s -4s infinite linear}@keyframes terbang{from{transform:translateX(-140px)}to{transform:translateX(min(100vw,1200px))}}
+/* enggang melintas di depan tanaman, di belakang Bu Eka dan balon ucapan */
+.enggang-terbang,body[data-tema=hutan] .pg-guru{z-index:1}
+.enggang-terbang .sayap{transform-origin:66px 44px;animation:kibas 1.1s infinite alternate ease-in-out}@keyframes kibas{to{transform:scaleY(-.55)}}
+.kupu{left:52%;top:40%;width:30px}
+.talawang{display:none}
+@media(min-width:700px){.mito1{top:63%!important}.enggang{width:112px;right:-4px;top:4px}
+  .enggang-terbang{top:54%;width:112px}
+  .kupu{left:auto;right:262px;top:14%;width:20px}
+  .talawang{display:block;right:7px;bottom:34px;width:44px}
+  .login .talawang{right:7%;bottom:9vh;width:84px}.login .enggang-terbang{top:30%}}
+.tm-gambar .enggang-terbang,.tm-gambar .talawang{display:none}
+@media (prefers-reduced-motion:reduce){.enggang-terbang{left:45%}}
+
+/* Terumbu Karang: hewan yang datang bergantian (rombonganBiota_) */
+.biota{position:absolute;inset:0;pointer-events:none}.biota.dekat,body[data-tema=laut] .pg-guru{z-index:1}
+.bio{position:absolute;will-change:transform;animation:lintas 20s linear both}
+@keyframes lintas{from{transform:translate(var(--dari),0)}to{transform:translate(var(--ke),var(--geser))}}
+.bio svg{display:block;width:100%;height:auto;overflow:visible}
+.bio.jauh{opacity:.6}
+.bio .gaya{animation:ayun 4.5s infinite ease-in-out}@keyframes ayun{50%{transform:translateY(-7px) rotate(-1.5deg)}}
+.c-lompat .gaya{animation:lompat 3.2s infinite ease-in-out}@keyframes lompat{0%,100%{transform:translateY(8px) rotate(4deg)}50%{transform:translateY(-16px) rotate(-5deg)}}
+.c-sentak .gaya{animation:sentak 1.8s infinite ease-in-out}@keyframes sentak{40%{transform:translateX(9px) scale(1.06,.94)}}
+.c-jalan{bottom:44px}.c-jalan .gaya{animation:jalan .5s infinite ease-in-out}@keyframes jalan{50%{transform:translateY(-2px) rotate(2deg)}}
+.c-diam{bottom:42px;animation-name:singgah}@keyframes singgah{0%,100%{opacity:0;transform:translateY(16px) scale(.6)}7%,93%{opacity:1;transform:none}}.c-diam .gaya{animation:none}
+.login .c-jalan,.login .c-diam{bottom:8px}
+.bio .ekor{transform-box:fill-box;transform-origin:100% 50%;animation:ekor 1.2s infinite alternate ease-in-out}@keyframes ekor{from{transform:scaleY(1.08) rotate(5deg)}to{transform:scaleY(.8) rotate(-5deg)}}
+.b-paus .ekor{animation-duration:2.2s}
+.bio .sayap2{transform-origin:70px 48px;animation:sayap2 1.5s infinite alternate ease-in-out}@keyframes sayap2{to{transform:scaleY(.68)}}
+.bio .dayung{transform-origin:76px 50px;animation:dayung 1.6s infinite alternate ease-in-out}@keyframes dayung{to{transform:rotate(38deg)}}
+.bio .kaki2{transform-box:fill-box;transform-origin:100% 40%;animation:kaki2 .9s infinite alternate ease-in-out}@keyframes kaki2{to{transform:scaleY(.72)}}
+.bio .kaki3{transform-origin:35px 40px;animation:kaki3 1.7s infinite alternate ease-in-out}@keyframes kaki3{to{transform:scaleY(.86) skewX(5deg)}}
+.bio .cangkang{transform-origin:12px 42px;animation:cangkang 5s infinite ease-in-out}@keyframes cangkang{0%,30%,100%{transform:none}45%,80%{transform:rotate(-24deg)}}
+.renang{display:none}.tm-gambar .renang{display:block}
 
 /* pemilih tema */
 #bTampilan{scroll-margin-top:76px}
@@ -835,8 +874,8 @@ body.gelap[data-tema=lab]{--bg:#161c22;--card:#242e38;--ink:#f3f1e8;--muted:#b4b
 .tm-gambar{position:relative;display:block;height:92px;border-radius:14px;overflow:hidden;margin-bottom:7px;background:linear-gradient(var(--atas),var(--bawah))}
 .tm-gambar *{animation:none!important}.tm-gambar .pg-bukit{position:absolute;height:52px}
 .tm-gambar .pg-taman{position:absolute;left:12px;right:12px;bottom:8px;justify-content:center}.tm-gambar .tanam{flex:0 0 28px}
-.tm-gambar .hs{scale:.5;transform-origin:100% 0}.tm-gambar .kupu,.tm-gambar .renang+.renang{display:none}.tm-gambar .renang{left:4px!important;top:10px!important;scale:.62;transform-origin:0 0}.tm-gambar .pola{zoom:.5}.tm-gambar .pg-surya{position:absolute;right:12px;top:10px;width:24px;height:24px}.tm-gambar .pg-surya::before{inset:-5px}
-@media (prefers-reduced-motion:reduce){.gelembung{transform:none;opacity:1}.renang{left:30%!important}}
+.tm-gambar .hs{scale:.62;transform-origin:100% 0}.tm-gambar .kupu{display:none}.tm-gambar .renang{left:4px!important;top:10px!important;scale:.62;transform-origin:0 0}.tm-gambar .pola{zoom:.5}.tm-gambar .pg-surya{position:absolute;right:12px;top:10px;width:24px;height:24px}.tm-gambar .pg-surya::before{inset:-5px}
+@media (prefers-reduced-motion:reduce){.gelembung{transform:none;opacity:1}.bio.c-diam{opacity:1}}
 </style>
 </head>
 <body>
@@ -2629,7 +2668,95 @@ const lapis_ = (d, n, kls) => `<svg class="pg-bukit ${kls || ''}" viewBox="0 0 4
 const titik_ = (list, r, w) => list.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${w}"/>`).join('');
 const DAUN_BESAR = svg_(120, 120, '<path d="M120 0C70 4 26 30 14 86c10-6 18-6 24 0c2-10 10-16 20-14c0-10 8-18 20-16c0-10 10-18 22-16c0-8 8-14 20-14z" fill="#2f7a3a"/><path d="M120 0C84 18 44 46 14 86" stroke="#8cc66a" stroke-width="3" fill="none"/><path d="M120 34C96 44 82 66 84 100c8-6 14-6 20-2c2-8 8-12 16-10z" fill="#1d5c2e"/>');
 const KUPU = svg_(40, 32, '<g class="sy"><path d="M20 16C14 0 0 0 2 10c1 6 8 8 18 6zM20 16C10 18 6 24 10 29c4 3 9-4 10-13z" fill="#ff8a3d"/><path d="M20 16C26 0 40 0 38 10c-1 6-8 8-18 6zM20 16c10 2 14 8 10 13c-4 3-9-4-10-13z" fill="#ffb03a"/></g><path d="M20 9v15" stroke="#3a2413" stroke-width="3" stroke-linecap="round"/>');
+/* enggang cula (Buceros rhinoceros): bertengger dan terbang, keduanya menghadap kiri */
+const PARUH = '<path d="M50 30C32 24 14 32 5 54c14-9 28-11 44-9z" fill="#ffc53d"/><path d="M8 50c13-7 27-9 41-8" stroke="#b86a08" stroke-width="2" fill="none"/><path d="M54 25C40 28 28 24 23 8c-8 12-2 27 14 27l15-1z" fill="#e2452b"/><path d="M23 8c-1 10 5 18 16 20" stroke="#ffc53d" stroke-width="3" fill="none" stroke-linecap="round"/>';
+const MATA_ENGGANG = '<circle cx="54" cy="35" r="4.5" fill="#fff"/><circle cx="53.5" cy="35" r="2.6" fill="#b3201a"/><circle cx="53" cy="35" r="1.2" fill="#120c0a"/>';
+const ENGGANG = svg_(130, 150, `<path d="M130 98C100 92 60 104 22 98" stroke="#6b3f1d" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M126 94C100 89 64 100 30 95" stroke="#9a6332" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M34 98c-12-2-18 6-20 15c10 1 18-5 20-15zM106 95c-2 12 4 19 13 21c1-10-4-18-13-21z" fill="#58ad3f"/>
+  <path d="M80 92l12 52 10 3 9-6-11-54z" fill="#fff"/><path d="M87 122l3 12 19-5-3-12z" fill="#1b1e24"/>
+  <path d="M52 34C76 30 102 54 104 86c0 14-14 20-28 15C58 94 48 70 52 34z" fill="#1b1e24"/><path d="M68 98c10 6 26 4 34-4c-10-2-24-4-34 4z" fill="#fff"/>
+  <path d="M72 52c22 6 32 24 31 46c-16-6-30-22-31-46z" fill="#3a414c"/><path d="M80 64c10 6 16 15 18 25M76 72c6 8 12 14 20 19" stroke="#596270" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <g class="kepala"><circle cx="57" cy="38" r="15" fill="#1b1e24"/>${PARUH}${MATA_ENGGANG}</g>
+  <path d="M70 100v5M76 101v5M84 99v5" stroke="#ffc53d" stroke-width="4" stroke-linecap="round"/>`);
+const ENGGANG_TERBANG = svg_(150, 90, `<path d="M92 46l50 2 6 8-5 9-52-5z" fill="#fff"/><path d="M118 48l12 .6-1 15-12-1z" fill="#1b1e24"/><path d="M44 36c22-6 48 0 60 14c-8 14-42 16-60-2z" fill="#1b1e24"/><path d="M66 58c12 6 28 5 36-6c-12-3-26-2-36 6z" fill="#fff"/><g transform="translate(-6 5)"><circle cx="54" cy="37" r="13" fill="#1b1e24"/>${PARUH}${MATA_ENGGANG}</g>
+  <g class="sayap"><path d="M58 44C62 20 82 4 112 2c-2 6-4 8-7 10c4 0 6 1 8 2c-3 5-7 7-11 8c3 1 5 2 6 4c-8 8-14 16-20 22z" fill="#3a414c"/><path d="M112 2c-2 6-4 8-7 10c4 0 6 1 8 2c-3 5-7 7-11 8c3 1 5 2 6 4" stroke="#fff" stroke-width="3" fill="none" stroke-linejoin="round"/></g>`);
+/* talawang, perisai Dayak */
+const TALAWANG = (() => {
+  const sisi = '<path d="M30 34c-12-2-18 6-14 13c4 5 12 2 10-4c-1-3-5-2-5 0M30 62c-14-2-20 8-15 16c4 6 13 3 11-4c-1-4-6-3-6 0M30 104c-12 2-17-6-13-12c4-5 11-1 9 4" stroke="#fff3d6" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="21" cy="55" r="4.5" fill="#ffb938"/><circle cx="21" cy="55" r="1.8" fill="#2b1409"/>';
+  return svg_(60, 140, `<path d="M30 2L56 26v88L30 138 4 114V26z" fill="#2b1409"/><path d="M30 9L51 28v84L30 131 9 112V28z" fill="#b5321f"/><path d="M30 9v122" stroke="#ffb938" stroke-width="3"/>${sisi}<g transform="translate(60 0) scale(-1 1)">${sisi}</g><path d="M30 14l6 7-6 7-6-7zM30 112l6 7-6 7-6-7z" fill="#ffb938"/>`);
+})();
 const ikan_ = (a, b) => svg_(60, 36, `<path d="M44 18L59 6v24z" fill="${b}"/><ellipse cx="26" cy="18" rx="24" ry="14" fill="${a}"/><path d="M20 5c5 8 5 18 0 26l8 .8c5-9 5-19 0-27.600z" fill="#fff"/><path d="M26 4c4-6 10-5 13 2z" fill="${b}"/><circle cx="11" cy="15" r="3.5" fill="#fff"/><circle cx="10.5" cy="15" r="1.8" fill="#16222e"/>`);
+/* ----- penghuni Terumbu Karang: semua digambar menghadap kanan ----- */
+const mt_ = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x + r * .25}" cy="${y}" r="${r * .6}" fill="#14202c"/>`;
+const ikanKecil_ = (x, y, a, b) => `<g transform="translate(${x} ${y})"><path d="M7 7L0 1v12z" fill="${b}"/><ellipse cx="16" cy="7" rx="11" ry="6" fill="${a}"/><path d="M14 1.5c2 3 2 8 0 11" stroke="#fff" stroke-width="2" fill="none"/>${mt_(22, 6, 1.8)}</g>`;
+/* [nama, lebar dasar (px), skala terbesar saat di depan, kecepatan (px/detik), tempat, gambar] */
+const BIOTA_ = [
+  ['paus', 200, 1.3, 26, 'air', svg_(200, 96, '<g class="ekor"><path d="M30 46C14 42 3 32 1 14c16 1 28 10 33 26zM30 46C15 49 5 60 5 76c15-2 25-12 30-26z" fill="#2f5f8c"/></g><path d="M22 44C44 46 54 38 72 27C104 8 158 8 188 28c12 8 12 22 0 32C160 88 96 88 62 62C48 54 36 52 24 52z" fill="#3f78a8"/><path d="M194 48C180 76 126 84 84 72C118 74 162 68 194 48z" fill="#d6e8f2"/><path d="M182 60c-20 12-54 17-84 14M174 66c-20 9-42 12-62 11" stroke="#9fc0d4" stroke-width="2" fill="none"/><path d="M130 64c-4 14-16 24-32 27c0-13 8-23 18-30z" fill="#2f5f8c"/><path d="M194 46c-14 6-26 7-38 5" stroke="#234a6e" stroke-width="2.5" fill="none" stroke-linecap="round"/>' + mt_(152, 42, 4))],
+  ['hiu', 150, 1.4, 46, 'air', svg_(160, 72, '<g class="ekor"><path d="M24 40C14 30 6 18 4 3c14 7 25 19 32 33zM24 41C16 48 10 58 9 70c12-4 21-13 27-25z" fill="#566c80"/></g><path d="M90 20C86 9 78 3 66 1c4 8 4 15 1 23z" fill="#566c80"/><path d="M158 38C142 22 110 16 80 20C52 24 32 32 18 39C36 50 62 58 92 58C122 58 146 50 158 38z" fill="#71889c"/><path d="M155 40C130 47 82 49 34 45C54 54 72 58 92 58C120 58 143 51 155 40z" fill="#eef3f6"/><path d="M106 50c-5 12-14 19-28 22c2-10 7-18 14-24z" fill="#566c80"/><path d="M108 32c-3 5-3 9 0 14M115 32c-3 5-3 9 0 13M122 32c-2 4-2 8 0 12" stroke="#4c6173" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M150 43c-6 3-12 4-18 3" stroke="#4c6173" stroke-width="2" fill="none" stroke-linecap="round"/>' + mt_(138, 33, 3.5))],
+  ['pari', 130, 1.5, 30, 'air', svg_(140, 96, '<path d="M50 48C34 46 18 52 2 48" stroke="#34506e" stroke-width="3.5" fill="none" stroke-linecap="round"/><g class="sayap2"><path d="M132 48C120 38 110 35 102 32C88 14 66 3 44 1C52 18 52 32 46 48C52 64 52 78 44 95C66 93 88 82 102 64C110 61 120 58 132 48z" fill="#4b7196"/><path d="M96 34C84 20 68 11 54 8C62 22 62 34 58 48C62 62 62 74 54 88C68 85 84 76 96 62z" fill="#6690b5"/><g fill="#d3e5f1"><circle cx="74" cy="30" r="3.5"/><circle cx="86" cy="42" r="2.8"/><circle cx="72" cy="50" r="3"/><circle cx="82" cy="62" r="3.5"/><circle cx="68" cy="70" r="2.5"/></g></g><path d="M120 40c8-3 12-2 16 1M120 56c8 3 12 2 16-1" stroke="#34506e" stroke-width="5" fill="none" stroke-linecap="round"/>' + mt_(112, 39, 3) + mt_(112, 57, 3))],
+  ['lumba', 130, 1.5, 62, 'lompat', svg_(140, 76, '<g class="ekor"><path d="M20 52C9 49 2 41 0 31c11 0 21 7 26 17zM20 52C13 57 11 65 13 74c9-4 15-13 15-22z" fill="#4579a6"/></g><path d="M78 20C74 10 66 4 55 3c4 7 5 14 3 21z" fill="#4579a6"/><path d="M139 43C133 38 127 37 121 36C108 20 86 14 64 20C42 26 28 40 16 52C34 50 48 52 62 56C86 62 108 58 122 48C129 49 135 48 139 43z" fill="#5e98c7"/><path d="M122 48C104 50 76 48 46 52C74 63 106 60 122 48z" fill="#e8f3f9"/><path d="M92 52c-2 10-9 17-20 20c0-9 4-16 10-21z" fill="#4579a6"/><path d="M138 43c-8 2-14 2-20-1" stroke="#34638d" stroke-width="2" fill="none" stroke-linecap="round"/>' + mt_(112, 35, 3))],
+  ['penyu', 100, 1.5, 24, 'air', svg_(120, 80, '<g class="dayung"><path d="M80 48c10 8 12 18 6 30C70 74 62 64 62 52z" fill="#5fa05a"/></g><path d="M30 46C18 50 10 58 8 68c12 0 22-6 30-14z" fill="#5fa05a"/><path d="M92 40c4-10 14-14 22-8c6 5 5 14-3 18c-7 3-15 1-21-2z" fill="#79b96c"/><path d="M22 48C26 22 50 10 72 18C88 24 96 36 96 48C76 58 42 58 22 48z" fill="#8a5a2b"/><path d="M50 22l14-2 8 14-8 14H48l-8-13zM74 23l10 9-4 14-7 2-7-14zM36 32l-8 14 14 4 4-3-7-12z" fill="#b98443"/><path d="M22 48C42 58 76 58 96 48C94 56 76 62 58 61C42 61 28 56 22 48z" fill="#e8d59a"/>' + mt_(107, 37, 2.8))],
+  ['cumi', 110, 1.5, 40, 'sentak', svg_(130, 54, '<g class="kaki2" fill="none" stroke-linecap="round" stroke-width="4.5"><path d="M42 20C28 12 16 22 2 14M42 25C28 22 16 32 4 26M42 30C28 32 18 40 4 38M42 34C32 40 22 48 10 50" stroke="#e0719a"/></g><path d="M124 27C116 8 100 1 86 3l6 24-6 24c14 2 30-5 38-24z" fill="#e0719a"/><path d="M128 27C112 13 86 9 60 13v28C86 45 112 41 128 27z" fill="#f59ab9"/><rect x="38" y="14" width="26" height="26" rx="11" fill="#f59ab9"/><g fill="#d4577f"><circle cx="78" cy="22" r="2.5"/><circle cx="90" cy="31" r="3"/><circle cx="100" cy="22" r="2.2"/><circle cx="74" cy="34" r="2"/></g>' + mt_(51, 25, 5))],
+  ['ubur', 58, 1.6, 14, 'air', svg_(70, 100, '<g class="kaki3" fill="none" stroke-linecap="round" stroke-width="3.5"><path d="M16 40c-5 12 5 22-1 38M28 42c-5 14 6 26 0 48M42 42c5 14-6 26 0 50M54 40c5 12-5 22 1 36" stroke="#e7b6f2"/></g><path d="M5 40C5 16 18 3 35 3s30 13 30 37c-5 6-9 6-13 1c-4 6-8 6-12 1c-4 5-7 5-11 0c-4 5-8 5-12-1c-4 5-8 5-12-1z" fill="#c77fe0" fill-opacity=".9"/><path d="M16 28c2-9 7-15 14-17" stroke="#fff" stroke-opacity=".7" stroke-width="4" fill="none" stroke-linecap="round"/>' + mt_(27, 30, 3) + mt_(43, 30, 3))],
+  ['gurita', 86, 1.5, 20, 'sentak', svg_(100, 84, '<g class="kaki2" fill="none" stroke-linecap="round" stroke-width="8" stroke="#d9573f"><path d="M58 50C44 54 34 46 22 54M58 56C46 64 34 58 20 68M62 60C54 70 42 70 34 80M70 60c0 10-8 14-10 22"/></g><path d="M48 44C44 20 58 4 76 6c18 2 26 20 18 38c-4 10-10 18-20 19c-12 1-24-7-26-19z" fill="#f0745a"/><g fill="#ffb29e"><circle cx="64" cy="20" r="3.5"/><circle cx="74" cy="14" r="2.5"/><circle cx="60" cy="31" r="2.5"/></g><path d="M76 50c4 2 8 1 11-2" stroke="#a63a26" stroke-width="2.5" fill="none" stroke-linecap="round"/>' + mt_(74, 38, 5) + mt_(88, 36, 4.5))],
+  ['badut', 48, 1.7, 34, 'air', '<div style="transform:scaleX(-1)">' + ikan_('#ff7a45', '#d9481c') + '</div>'],
+  ['kawanan', 110, 1.2, 44, 'air', svg_(130, 72, ikanKecil_(58, 4, '#ffd23f', '#e59a12') + ikanKecil_(98, 22, '#ffd23f', '#e59a12') + ikanKecil_(28, 24, '#ffb01f', '#cf8200') + ikanKecil_(66, 32, '#ffd23f', '#e59a12') + ikanKecil_(2, 48, '#ffd23f', '#e59a12') + ikanKecil_(44, 56, '#ffb01f', '#cf8200'))],
+  ['kepiting', 62, 1.4, 16, 'jalan', svg_(90, 58, '<g class="kaki4" stroke="#c23b22" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M26 40L12 43 8 54M30 46L20 49 18 57M64 40l14 3 4 11M60 46l10 3 2 8"/></g><path d="M24 34C14 32 10 26 12 20M66 34c10-2 14-8 12-14" stroke="#c23b22" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M12 24C2 20 1 8 10 3c0 5 2 7 5 8c1-4 3-6 7-7c4 9 0 18-10 20zM78 24c10-4 11-16 2-21c0 5-2 7-5 8c-1-4-3-6-7-7c-4 9 0 18 10 20z" fill="#e85a3c"/><path d="M38 24v-9M52 24v-9" stroke="#c23b22" stroke-width="3.5"/><ellipse cx="45" cy="37" rx="25" ry="16" fill="#e85a3c"/><path d="M36 42c5 5 13 5 18 0" stroke="#8f2512" stroke-width="2.5" fill="none" stroke-linecap="round"/>' + mt_(38, 13, 5) + mt_(52, 13, 5))],
+  ['tiram', 54, 1.4, 0, 'diam', svg_(80, 60, '<path d="M8 40C10 54 26 59 42 59s30-6 32-19z" fill="#8d7fa8"/><path d="M12 41h58c-4 8-16 11-29 11s-26-3-29-11z" fill="#fbe3ec"/><circle cx="42" cy="37" r="7" fill="#fff"/><circle cx="40" cy="35" r="2.5" fill="#ffe9c9"/><g class="cangkang"><path d="M8 40C6 20 22 6 41 6s35 14 33 34C56 46 26 46 8 40z" fill="#a596c4"/><path d="M41 9v33M26 13c-4 8-6 17-6 28M56 13c4 8 6 17 6 28" stroke="#7c6d9c" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>')],
+  ['bintang', 46, 1.4, 0, 'diam', svg_(64, 62, '<path d="M32 3c5 0 7 14 11 18s18 3 19 8-12 11-14 17 4 14 0 16-11-8-16-8-12 11-16 8 2-10 0-16S1 34 2 29s15-4 19-8S27 3 32 3z" fill="#ff9d3c"/><g fill="#ffd9a3"><circle cx="32" cy="13" r="2"/><circle cx="32" cy="21" r="2"/><circle cx="50" cy="29" r="2"/><circle cx="14" cy="29" r="2"/><circle cx="42" cy="51" r="2"/><circle cx="22" cy="51" r="2"/></g><path d="M28 39c2 3 6 3 8 0" stroke="#a85208" stroke-width="2.2" fill="none" stroke-linecap="round"/>' + mt_(27, 32, 3) + mt_(37, 32, 3))]
+];
+let antreBiota_ = [];
+const antara_ = (a, b) => a + Math.random() * (b - a);
+/** Ambil n jenis berbeda yang tidak sedang tampil; semua jenis mendapat giliran sebelum ada yang terulang. */
+function giliranBiota_(n, tampil){
+  if (antreBiota_.length < n + tampil.length) antreBiota_ = antreBiota_.concat(BIOTA_.filter(b => antreBiota_.indexOf(b) < 0).sort(() => Math.random() - .5));
+  const ambil = antreBiota_.filter(b => tampil.indexOf(b[0]) < 0).slice(0, n);
+  antreBiota_ = antreBiota_.filter(b => ambil.indexOf(b) < 0);
+  return ambil;
+}
+/** Datangkan hewan sampai ada 5-6 (jadi selalu 4-6 yang tampil), paling banyak dua yang dekat. awal = sebagian sudah di tengah layar. */
+function rombonganBiota_(wadah, awal){
+  const [jauh, dekat] = wadah, L = dekat.clientWidth, T = dekat.clientHeight, login = !!dekat.closest('.login');
+  const f = Math.max(.6, Math.min(1.1, L / 760)), diam = TENANG && TENANG.matches, ada = [...jauh.children, ...dekat.children];
+  const n = 5 + Math.floor(Math.random() * 2) - ada.length;
+  let dekatNya = ada.filter(e => e.classList.contains('depan')).length;
+  giliranBiota_(n, ada.map(e => e.dataset.nama)).forEach(([nama, lebar, besar, laju, cara, gambar], i) => {
+    const dasar = cara === 'jalan' || cara === 'diam';
+    let r = Math.random();
+    if (dasar) r = .4 + r * .6;
+    if (r > .68 && dekatNya > 1) r = .5;
+    const lapis = r < .36 ? 'jauh' : r > .68 ? 'depan' : 'tengah';
+    if (lapis === 'depan') dekatNya++;
+    const w = lebar * f * (lapis === 'jauh' ? antara_(.34, .5) : lapis === 'depan' ? antara_(besar * .85, besar) : antara_(.68, .9));
+    const el = document.createElement('div'), kiri = Math.random() < .5, jarak = L + w * 2;
+    el.dataset.nama = nama;
+    el.className = `bio ${lapis} c-${cara} b-${nama}`;
+    // hewan dekat berenang di bawah teks salam; yang jauh boleh sedikit lebih tinggi
+    const t = w * .62, atas = login ? T * .08 : T * (lapis === 'jauh' ? .15 : .44), bawah = login ? T * .8 : T - 58;
+    const y = dasar ? '' : `top:${antara_(atas, Math.max(atas + 4, bawah - t)).toFixed(0)}px;`;
+    const lama = laju ? Math.max(9, Math.min(36, jarak / (laju * (lapis === 'jauh' ? .6 : lapis === 'depan' ? 1.25 : 1) * Math.max(.75, f)))) : antara_(13, 18);
+    const tunda = awal ? (i < 5 && laju ? -lama * antara_(.12, .7) : i * .4) : i * antara_(.6, 2);
+    const x = !laju || diam ? `left:${antara_(4, login ? 88 : 46).toFixed(0)}%;` : 'left:0;';
+    el.style.cssText = `${y}${x}width:${w.toFixed(0)}px;--dari:${(kiri ? -w : L + w * .1).toFixed(0)}px;--ke:${(kiri ? L + w * .1 : -w * 1.1).toFixed(0)}px;--geser:${dasar ? 0 : antara_(-22, 22).toFixed(0)}px;animation-duration:${lama.toFixed(1)}s;animation-delay:${tunda.toFixed(1)}s`;
+    el.innerHTML = `<div class="gaya"><div${kiri ? '' : ' style="transform:scaleX(-1)"'}>${gambar}</div></div>`;
+    el.addEventListener('animationend', e => { if (e.target === el) el.remove(); });
+    (lapis === 'jauh' ? jauh : dekat).appendChild(el);
+  });
+}
+let jamBiota_ = 0;
+/** Hewan baru datang saat yang tersisa kurang dari lima. Hanya berjalan pada tema Terumbu Karang. */
+function aturBiota_(nyala){
+  clearInterval(jamBiota_); jamBiota_ = 0;
+  if (!nyala) return;
+  jamBiota_ = setInterval(() => {
+    if (document.hidden) return;
+    $$('.panggung').forEach(p => {
+      const wadah = p.querySelectorAll('.biota');
+      if (wadah.length !== 2 || !p.clientWidth || p.querySelectorAll('.bio').length > 4 || (TENANG && TENANG.matches && p.dataset.biota)) return;
+      rombonganBiota_(wadah, !p.dataset.biota); p.dataset.biota = '1';
+    });
+  }, 700);
+}
 const INTI_SEL = svg_(100, 100, '<circle cx="50" cy="50" r="48" fill="#a35bc9"/><circle cx="50" cy="50" r="41" fill="#c78be3"/><circle cx="60" cy="56" r="17" fill="#7a2fa6"/><circle cx="55" cy="50" r="5" fill="#a35bc9"/><path d="M20 40c8-8 12 4 20-4M24 62c8-6 10 6 16 2M44 22c6 6 12-4 18 2" stroke="#7a2fa6" stroke-width="4" fill="none" stroke-linecap="round"/>');
 const MITO = svg_(80, 42, '<rect x="1" y="1" width="78" height="40" rx="20" fill="#d9572f"/><rect x="6" y="6" width="68" height="30" rx="15" fill="#ffb184"/><path d="M16 9v14c0 6 7 6 7 0v-4c0-6 7-6 7 0v10c0 6 7 6 7 0V15c0-6 7-6 7 0v12c0 6 7 6 7 0v-8c0-6 7-6 7 0v13" stroke="#d9572f" stroke-width="3.5" fill="none" stroke-linecap="round"/>');
 const LENSA = svg_(100, 100, '<circle cx="50" cy="50" r="47" fill="#26333f"/><circle cx="50" cy="50" r="40" fill="#d8f1ea"/><g fill="#2f8a5b"><rect x="24" y="34" width="28" height="12" rx="6" transform="rotate(-24 38 40)"/><rect x="54" y="52" width="26" height="12" rx="6" transform="rotate(30 67 58)"/></g><g fill="#c9361d"><circle cx="64" cy="32" r="6"/><circle cx="73" cy="37" r="6"/><circle cx="36" cy="66" r="6"/><circle cx="45" cy="71" r="6"/><circle cx="35" cy="76" r="6"/></g><path d="M20 40c4-10 12-16 20-18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>');
@@ -2649,17 +2776,17 @@ const TEMA_ = {
   taman: { nama: 'Taman Bu Eka', ket: 'Tampilan awal', bar: ['#232f66', '#0c1230'],
     w: ['#8cc4f7', '#cfe9ff', '#1b2550', '#8cc66a', '#5fa83b'],
     siswa: 'Tiap tugas menumbuhkan satu tanaman. Bunganya mekar setelah dinilai.', kosong: 'Tamanmu akan tumbuh dari sini.', guru: 'tinggi tanaman di taman' },
-  hutan: { nama: 'Hutan Kalimantan', ket: 'Kantong semar', bar: ['#17402a', '#08150d'],
+  hutan: { nama: 'Hutan Kalimantan', ket: 'Enggang dan talawang', bar: ['#17402a', '#08150d'],
     w: ['#a9dba0', '#f3f5c4', '#14301b', '#5f9f57', '#2f6b35'], m: ['#0c2a22', '#2b6150', '#f2fbe9', '#1d4a36', '#10301f'],
     siswa: 'Tiap tugas menumbuhkan satu pakis. Setelah dinilai, tumbuh kantong semar.', kosong: 'Hutanmu akan tumbuh dari sini.', guru: 'tinggi tumbuhan di hutan',
     latar: malam => lapis_('M0 128V40c10-22 30-22 40-4c8-26 36-26 44 2c10-18 32-16 40 4c10-30 44-28 52 0c10-16 28-14 36 4c12-30 44-28 52 2c10-18 30-18 38 2c10-24 38-22 46 2c10-16 30-18 52-4v80z', 1)
-      + hias_('right:-6px;top:-8px;width:104px', DAUN_BESAR)
+      + hias_('right:-6px;top:-8px;width:104px', DAUN_BESAR, 'daun-besar') + hias_('', '<div style="transform:scaleX(-1)">' + ENGGANG_TERBANG + '</div>', 'enggang-terbang') + hias_('', ENGGANG, 'enggang') + hias_('', TALAWANG, 'talawang')
       + (malam ? [[12, 62], [30, 46], [44, 66], [56, 38], [70, 52], [86, 60], [22, 74]].map((p, i) => hias_(`left:${p[0]}%;top:${p[1]}%;animation-delay:${i * .37}s`, '', 'kunang')).join('')
-        : hias_('left:52%;top:40%;width:30px', KUPU, 'kupu apung') + hias_('left:80%;top:30%;width:22px;animation-delay:-3s', KUPU, 'kupu apung')),
+        : hias_('', KUPU, 'kupu apung')),
     tanah: lapis_('M0 74C40 58 70 84 120 76S210 60 260 78S360 66 400 74V128H0z', 2),
     benda(tahap, tinggi, i){
       const w = ['#b5321f', '#d9772a', '#8f2f5b', '#a8b53a', '#c9502f'][i % 5];
-      if (!tahap) return '<path d="M22 90V70c0-12 14-12 13-3c-1 6-9 5-8 0" stroke="#2f7a2b" stroke-width="4.5" fill="none" stroke-linecap="round"/>';
+      if (!tahap) return '<path d="M22 90V70c0-12 14-12 13-3c-1 6-9 5-8 0" stroke="#b4e06a" stroke-width="4.5" fill="none" stroke-linecap="round"/>';
       const p = (y, s, l) => `<path d="M22 ${y}c${s * 4}-6 ${s * (l - 6)}-8 ${s * l}-4c-${s > 0 ? 3 : -3} 7-${s > 0 ? 12 : -12} 9-${s > 0 ? l : -l} 4z" fill="${s > 0 ? '#3f9434' : '#58ad3f'}"/>`;
       if (tahap === 1) return '<path d="M22 90V44" stroke="#2f7a2b" stroke-width="3.5" stroke-linecap="round"/>' + [[84, 19], [74, 17], [64, 14], [55, 10], [48, 7]].map(x => p(x[0], -1, x[1]) + p(x[0], 1, x[1])).join('');
       const y = 48 - 34 * tinggi;
@@ -2667,12 +2794,13 @@ const TEMA_ = {
         <path d="M10 ${y + 10}c0 12-3 18 2 26c5 8 18 8 22 0c4-8 1-14 1-26z" fill="${w}"/><path d="M14 ${y + 14}c0 10-2 15 2 21" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/>
         <ellipse cx="22.5" cy="${y + 10}" rx="14" ry="5.5" fill="#f4d35e"/><ellipse cx="22.5" cy="${y + 10}" rx="9.5" ry="3" fill="#4a1a12"/><path d="M10 ${y + 7}C8 ${y - 8} 28 ${y - 12} 35 ${y - 2}C28 ${y + 1} 18 ${y + 1} 10 ${y + 7}z" fill="#6cab3d"/>`;
     } },
-  laut: { nama: 'Terumbu Karang', ket: 'Ikan dan karang', bar: ['#083d55', '#031722'],
+  laut: { nama: 'Terumbu Karang', ket: 'Paus, pari, dan karang', bar: ['#083d55', '#031722'],
     w: ['#8fe3e6', '#2fa3c4', '#06303f', '#1f7f9e', '#f0d79a'], m: ['#0b4562', '#06263a', '#eafaff', '#0a3a52', '#7d7a63'],
     siswa: 'Tiap tugas menumbuhkan satu karang. Karangnya mekar penuh setelah dinilai.', kosong: 'Terumbumu akan tumbuh dari sini.', guru: 'tinggi karang di terumbu',
     latar: () => `<svg class="pg-bukit" style="height:100%" viewBox="0 0 400 338" preserveAspectRatio="none" aria-hidden="true"><path d="M60 0h50L40 338h-90zM190 0h36l-20 338h-80zM300 0h60l60 338H320z" fill="#fff" fill-opacity=".14"/></svg>`
+      + '<div class="biota jauh"></div>'
       + lapis_('M0 128V60c14-20 34-10 44-22c12-14 34-8 42 10c14 8 30 0 44 8c20 10 40 2 60-6c16-22 40-20 52-4c14-8 30-6 38 8c20 0 30-28 56-26c22 0 34 12 64 6V128z', 1)
-      + hias_('left:0;top:43%;width:46px', '<div style="transform:scaleX(-1)">' + ikan_('#ff7a45', '#d9481c') + '</div>', 'renang') + hias_('left:0;top:60%;width:32px;animation-duration:38s;animation-delay:-17s', '<div style="transform:scaleX(-1)">' + ikan_('#ffd23f', '#e59a12') + '</div>', 'renang')
+      + '<div class="biota dekat"></div>' + hias_('width:46px', '<div style="transform:scaleX(-1)">' + ikan_('#ff7a45', '#d9481c') + '</div>', 'renang')
       + [[50, 60, 12], [57, 52, 8], [72, 34, 14], [88, 24, 9], [93, 46, 12], [30, 66, 7]].map((b, i) => hias_(`left:${b[0]}%;top:${b[1]}%;width:${b[2]}px;animation-delay:-${i * 1.7}s`, '', 'gelembung')).join(''),
     tanah: lapis_('M0 84C70 70 130 94 210 84S340 74 400 82V128H0z', 2),
     benda(tahap, tinggi, i){
@@ -2687,7 +2815,7 @@ const TEMA_ = {
     w: ['#f7c9e4', '#e3c4f7', '#35194a', '#f3dcff', '#9d5bc4'], m: ['#2b1040', '#5b2a7d', '#fbefff', '#8a55ab', '#43205c'],
     siswa: 'Tiap tugas adalah satu sel. Selnya membelah saat dikirim dan berkembang setelah dinilai.', kosong: 'Sel pertamamu akan muncul di sini.', guru: 'tinggi kumpulan sel',
     latar: (malam, id = 'pl' + ++noPola_) => hias_('right:10px;top:14px;width:78px', INTI_SEL, 'apung')
-      + hias_('left:47%;top:51%;width:66px;rotate:-18deg', MITO, 'apung') + hias_('left:4%;top:57%;width:48px;rotate:24deg;animation-delay:-3s', MITO, 'apung')
+      + hias_('left:47%;top:51%;width:66px;rotate:-18deg', MITO, 'apung mito1') + hias_('left:4%;top:57%;width:48px;rotate:24deg;animation-delay:-3s', MITO, 'apung')
       + `<svg class="pola" style="top:40%" height="60%" aria-hidden="true"><defs><pattern id="${id}" width="150" height="130" patternUnits="userSpaceOnUse">${titik_([[14, 100], [22, 104], [96, 18], [104, 23], [130, 84], [60, 122], [67, 118]], 3.5, malam ? '#7fe0d6' : '#0e8a80')}</pattern></defs><rect width="100%" height="100%" fill="url(#${id})" opacity=".55"/></svg>`,
     tanah: () => membran_(),
     benda(tahap, tinggi, i){
@@ -3888,6 +4016,7 @@ function terapkanTampilan(){
   document.body.classList.toggle('gelap', !!gelap);
   const id = idTema_();
   if (id === 'taman') document.body.removeAttribute('data-tema'); else document.body.dataset.tema = id;
+  aturBiota_(id === 'laut');
   const u = UKURAN_HURUF.find(x => x[0] === t.huruf) || UKURAN_HURUF[1];
   document.body.style.zoom = u[2] === 1 ? '' : String(u[2]);
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = TEMA_[id].bar[gelap ? 1 : 0];
