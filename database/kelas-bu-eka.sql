@@ -203,6 +203,15 @@ create table if not exists public.soal_game (
 alter table public.kelas add column if not exists papan_skor boolean not null default true;
 alter table public.skor_game enable row level security;
 alter table public.soal_game enable row level security;
+-- pekerjaan Lab Virtual (data, jawaban, kesimpulan) per siswa; ubah = waktu simpan terakhir dalam milidetik
+create table if not exists public.lab_kerja (
+  id_siswa  uuid not null references public.siswa(id) on delete cascade,
+  praktikum text not null,
+  isi       jsonb not null,
+  ubah      bigint not null,
+  primary key (id_siswa, praktikum)
+);
+alter table public.lab_kerja enable row level security;
 revoke all on public.skor_game, public.soal_game from public, anon, authenticated;
 revoke all on public.guru, public.kelas, public.siswa, public.tugas, public.kumpul,
               public.pertemuan, public.absen, public.sesi, public.jadwal, public.pengumuman,
@@ -390,7 +399,10 @@ declare g public.guru; s public.siswa; k public.kelas; t text; ok boolean := fal
 begin
   delete from public.sesi where kadaluarsa < now();
   if p_peran = 'guru' then
-    select * into g from public.guru where username = trim(coalesce(p_user, '')); v_id := g.id;
+    -- huruf besar dan kecil dianggap sama; ejaan yang persis didahulukan bila ada dua akun yang mirip
+    select * into g from public.guru where lower(username) = lower(trim(coalesce(p_user, '')))
+     order by username = trim(p_user) desc, username limit 1;
+    v_id := g.id;
   else
     select * into s from public.siswa where nis = trim(coalesce(p_user, '')); v_id := s.id;
   end if;
@@ -463,10 +475,26 @@ begin
   perform public._tolak_demo(s);
   if v_user = '' or v_nama = '' then raise exception 'Username dan nama wajib diisi.'; end if;
   if length(coalesce(p_data->>'sandi', '')) < 6 then raise exception 'Sandi minimal 6 karakter.'; end if;
-  if exists (select 1 from public.guru where username = v_user) then raise exception 'Username sudah dipakai.'; end if;
+  if exists (select 1 from public.guru where lower(username) = lower(v_user)) then raise exception 'Username sudah dipakai.'; end if;
   insert into public.guru (username, nama, email, hash)
   values (v_user, v_nama, trim(coalesce(p_data->>'email', '')), public._hash(p_data->>'sandi'));
   return true;
+end $$;
+
+-- Guru lupa kata sandi: hanya bisa dijalankan dari SQL Editor (lihat database/pulihkan-sandi-guru.sql)
+create or replace function public._pulihkan_guru(p_username text, p_sandi text)
+returns text language plpgsql security definer set search_path = public, extensions as $$
+declare g public.guru; v_user text := trim(coalesce(p_username, ''));
+begin
+  if length(coalesce(p_sandi, '')) < 6 or p_sandi = 'SANDI-BARU' then raise exception 'Tulis dulu kata sandi baru, minimal 6 karakter.'; end if;
+  select * into g from public.guru where lower(username) = lower(v_user) order by username = v_user desc, username limit 1;
+  if g.id is null then
+    raise exception 'Username "%" tidak ada. Yang terdaftar: %', v_user, (select string_agg(username, ', ' order by username) from public.guru where not demo);
+  end if;
+  update public.guru set hash = public._hash(p_sandi) where id = g.id;
+  delete from public.sesi where id_user = g.id;
+  delete from public.gagal_login where left(kunci || ':', length(g.username) + 6) = 'guru:' || lower(g.username) || ':';
+  return 'Selesai. Masuk dengan username ' || g.username || ' dan kata sandi yang baru.';
 end $$;
 
 create or replace function public.simpan_komentar(p_token text, p_list jsonb)
@@ -1280,7 +1308,7 @@ declare v jsonb := '{}'::jsonb; isi jsonb; n text;
 begin
   foreach n in array array['guru', 'kelas', 'siswa', 'tugas', 'soal', 'kumpul', 'pertemuan', 'absen',
     'jadwal', 'pengumuman', 'materi', 'sikap', 'skor_game', 'soal_game', 'wali_kelas', 'wali_biodata',
-    'wali_harian', 'wali_catatan', 'tanya', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'pelanggaran',
+    'wali_harian', 'wali_catatan', 'tanya', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'lab_kerja', 'pelanggaran',
     'pelanggaran_jenis'] loop
     continue when to_regclass('public.' || n) is null;
     execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]''::jsonb) from public.%I x', n) into isi;
@@ -1422,7 +1450,7 @@ begin
   if v_user <> g.username then
     if v_user !~ '^\S{3,40}$' then raise exception 'Username harus 3 sampai 40 karakter, tanpa spasi.'; end if;
     if not public._cocok(coalesce(p_data->>'sandi', ''), g.hash) then raise exception 'Kata sandi salah. Username belum diubah.'; end if;
-    if exists (select 1 from public.guru where username = v_user) then raise exception 'Username sudah dipakai.'; end if;
+    if exists (select 1 from public.guru where lower(username) = lower(v_user) and id <> s.id_user) then raise exception 'Username sudah dipakai.'; end if;
   end if;
   for m in select key::uuid as id, trim(value) as mapel from jsonb_each_text(coalesce(p_data->'mapel', '{}'::jsonb)) loop
     perform public._cek_kelas(s.id_user, m.id);
@@ -1448,19 +1476,22 @@ end $$;
 -- ---------------------------------------------------------------------
 create or replace function public.kirim_skor(p_token text, p_game text, p_skor int)
 returns boolean language plpgsql security definer set search_path = public, extensions as $$
-declare s public.sesi := public._sesi(p_token, 'siswa');
+declare s public.sesi := public._sesi(p_token, 'siswa'); v_maks int;
 begin
   -- nama game bebas (game baru tidak perlu mengubah database), tetapi jumlahnya dibatasi
   if coalesce(p_game, '') !~ '^[a-z]{2,12}$' or (select count(*) from public.skor_game where id_siswa = s.id_user and game <> p_game) >= 40 then
     raise exception 'Game tidak dikenal.';
   end if;
-  if p_skor is null or p_skor < 0 or p_skor > 99999 then raise exception 'Skor tidak valid.'; end if;
+  -- nilai tertinggi yang mungkin dicapai; permainan tanpa akhir diberi batas longgar
+  v_maks := case when p_game like 'pk%' then 100 else coalesce((jsonb_build_object('tts', 100, 'tebak', 100, 'memori', 100, 'rantai', 150,
+    'organ', 300, 'imun', 1500, 'kebun', 2000, 'kilat', 2500, 'lari', 30000, 'pilah', 30000, 'labirin', 30000) ->> p_game)::int, 99999) end;
+  if p_skor is null or p_skor < 0 or p_skor > v_maks then raise exception 'Skor tidak valid.'; end if;
   insert into public.skor_game as g (id_siswa, game, terbaik, kali, terakhir) values (s.id_user, p_game, p_skor, 1, now())
   on conflict (id_siswa, game) do update set terbaik = greatest(g.terbaik, excluded.terbaik), kali = g.kali + 1, terakhir = now();
   return true;
 end $$;
 
--- siswa: kelasnya sendiri (hanya teman yang sudah bermain); guru: kelas miliknya (semua siswa)
+-- siswa: kelasnya sendiri (hanya teman yang sudah bermain, tanpa nilai praktikumnya); guru: kelas miliknya (semua siswa)
 create or replace function public.data_game(p_token text, p_kelas uuid default null)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
 declare s public.sesi := public._sesi(p_token); v uuid := p_kelas; k public.kelas;
@@ -1472,10 +1503,40 @@ begin
     'soal', coalesce((select g.soal from public.soal_game g where g.id_kelas = v), '[]'::jsonb),
     'siswa', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'nama', x.nama, 'avatar', x.avatar,
         'skor', (select coalesce(jsonb_object_agg(g.game, jsonb_build_object('terbaik', g.terbaik, 'kali', g.kali, 'terakhir', public._iso(g.terakhir))), '{}'::jsonb)
-                   from public.skor_game g where g.id_siswa = x.id)) order by x.nama), '[]'::jsonb)
+                   from public.skor_game g where g.id_siswa = x.id
+                    and (s.peran = 'guru' or x.id = s.id_user or g.game not like 'pk%'))) order by x.nama), '[]'::jsonb)
       from public.siswa x where x.id_kelas = v
        and (s.peran = 'guru' or x.id = s.id_user
-            or (k.papan_skor and exists (select 1 from public.skor_game g where g.id_siswa = x.id)))));
+            or (k.papan_skor and exists (select 1 from public.skor_game g where g.id_siswa = x.id and g.game not like 'pk%')))));
+end $$;
+
+-- Lab Virtual: pekerjaan milik siswa yang sedang masuk, supaya bisa dilanjutkan di perangkat lain
+create or replace function public.data_lab(p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+declare s public.sesi := public._sesi(p_token, 'siswa');
+begin
+  return jsonb_build_object(
+    'kerja', (select coalesce(jsonb_object_agg(l.praktikum, jsonb_build_object('isi', l.isi, 'ubah', l.ubah)), '{}'::jsonb) from public.lab_kerja l where l.id_siswa = s.id_user),
+    'skor', (select coalesce(jsonb_object_agg(substr(g.game, 3), g.terbaik), '{}'::jsonb) from public.skor_game g where g.id_siswa = s.id_user and g.game like 'pk%'));
+end $$;
+
+-- p_srv = nilai ubah yang terakhir dilihat perangkat. Bila server sudah lebih baru, tidak ditimpa dan isi server dikembalikan.
+create or replace function public.simpan_lab(p_token text, p_id text, p_isi jsonb, p_srv bigint)
+returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+declare s public.sesi := public._sesi(p_token, 'siswa'); v_ubah bigint := floor(extract(epoch from clock_timestamp()) * 1000); l public.lab_kerja;
+begin
+  if coalesce(p_id, '') !~ '^[a-z]{2,10}$' or jsonb_typeof(p_isi) is distinct from 'object'
+     or (select count(*) from public.lab_kerja where id_siswa = s.id_user and praktikum <> p_id) >= 40 then
+    raise exception 'Data praktikum tidak valid.';
+  end if;
+  if length(p_isi::text) > 60000 then raise exception 'Data praktikum terlalu banyak.'; end if;
+  insert into public.lab_kerja as k (id_siswa, praktikum, isi, ubah) values (s.id_user, p_id, p_isi, v_ubah)
+  on conflict (id_siswa, praktikum) do update set isi = excluded.isi, ubah = greatest(excluded.ubah, k.ubah + 1)
+   where k.ubah <= coalesce(p_srv, 0)
+  returning * into l;
+  if l.id_siswa is not null then return jsonb_build_object('ubah', l.ubah); end if;
+  select * into l from public.lab_kerja where id_siswa = s.id_user and praktikum = p_id;
+  return jsonb_build_object('beda', true, 'isi', l.isi, 'ubah', l.ubah);
 end $$;
 
 create or replace function public.simpan_soal_game(p_token text, p_kelas jsonb, p_soal jsonb)
@@ -1954,6 +2015,9 @@ begin
     'Skor Game', (select coalesce(jsonb_agg(jsonb_build_object('kelas', k.nama, 'nis', x.nis, 'nama', x.nama, 'game', z.game, 'terbaik', z.terbaik,
         'kali', z.kali, 'terakhir', public._iso(z.terakhir)) order by k.nama, x.nama, z.game), '[]'::jsonb)
       from public.skor_game z join public.siswa x on x.id = z.id_siswa join public.kelas k on k.id = x.id_kelas where k.id_guru = g),
+    'Lab Virtual', (select coalesce(jsonb_agg(jsonb_build_object('kelas', k.nama, 'nis', x.nis, 'nama', x.nama, 'praktikum', l.praktikum, 'selesai', l.isi->>'selesai',
+        'kesimpulan', l.isi->>'simpul', 'jawaban', l.isi->'jwb', 'data', l.isi->'data', 'diubah', public._iso(to_timestamp(l.ubah / 1000.0))) order by k.nama, x.nama, l.praktikum), '[]'::jsonb)
+      from public.lab_kerja l join public.siswa x on x.id = l.id_siswa join public.kelas k on k.id = x.id_kelas where k.id_guru = g),
     'Soal Game', (select coalesce(jsonb_agg(jsonb_build_object('kelas', k.nama, 'pertanyaan', e->>0, 'benar', e->>1, 'salah1', e->>2, 'salah2', e->>3) order by k.nama), '[]'::jsonb)
       from public.soal_game z join public.kelas k on k.id = z.id_kelas cross join lateral jsonb_array_elements(z.soal) e where k.id_guru = g),
     'Deskripsi Rapor', (select coalesce(jsonb_agg(jsonb_build_object('semester', d.semester, 'nis', x.nis, 'nama', x.nama, 'teks', d.teks) order by d.semester, x.nama), '[]'::jsonb)
@@ -2078,7 +2142,7 @@ declare f record;
 begin
   for f in select format('public.%I', c.relname) t from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and c.relname in (
       'guru', 'kelas', 'siswa', 'tugas', 'soal', 'kumpul', 'pertemuan', 'absen', 'jadwal', 'pengumuman', 'materi', 'sikap', 'sesi', 'gagal_login', 'perangkat',
-      'skor_game', 'soal_game', 'wali_kelas', 'wali_biodata', 'wali_harian', 'wali_catatan', 'tanya', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'aktif_siswa') loop
+      'skor_game', 'soal_game', 'lab_kerja', 'wali_kelas', 'wali_biodata', 'wali_harian', 'wali_catatan', 'tanya', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'aktif_siswa') loop
     execute format('alter table %s enable row level security', f.t);
     execute format('revoke all on %s from public, anon, authenticated', f.t);
   end loop;
@@ -2089,7 +2153,7 @@ begin
               'buat_tugas', 'ubah_tugas', 'salin_tugas', 'hapus_tugas', 'simpan_nilai', 'simpan_remedial',
               'simpan_presensi', 'hapus_presensi', 'simpan_jadwal', 'hapus_jadwal', 'salin_jadwal', 'simpan_soal', 'kirim_kuis', 'data_susulan', 'atur_susulan',
               'simpan_pengumuman', 'hapus_pengumuman', 'simpan_materi', 'hapus_materi', 'simpan_sikap', 'hapus_sikap',
-              'simpan_profil', 'ubah_profil_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'simpan_soal_game', 'atur_papan_skor',
+              'simpan_profil', 'ubah_profil_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'data_lab', 'simpan_lab', 'simpan_soal_game', 'atur_papan_skor',
               'data_deskripsi', 'simpan_deskripsi', 'data_wali', 'atur_wali', 'simpan_info_wali', 'simpan_biodata', 'simpan_harian_wali', 'hapus_harian_wali',
               'simpan_catatan_wali', 'hapus_catatan_wali', 'data_tanya', 'kirim_tanya', 'jawab_tanya', 'hapus_tanya', 'detak_siswa', 'siswa_online',
               'data_tukin', 'simpan_tukin', 'cadangan_guru', 'reset_data_demo', 'reset_demo',
