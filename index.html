@@ -6783,7 +6783,7 @@ const PETAK_GAME = [
   ['tts', '#0f766e', 'Latihan soal per materi', [[11, 31, 'S'], [31, 31, 'E'], [51, 31, 'L'], [71, 31, ''], [91, 31, ''], [31, 11, 'G'], [31, 51, 'N'], [71, 51, '']].map(k => `<rect x="${k[0]}" y="${k[1]}" width="18" height="18" rx="3" fill="#fff"/><text x="${k[0] + 9}" y="${k[1] + 14}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">${k[2]}</text>`).join('')],
   ['lari', '#be123c', 'Pilih materi, avatar, dan kecepatan', '<path d="M48 14 10 78h100L72 14z" fill="#fff" opacity=".22"/><path d="M56 14 44 78M64 14 76 78" stroke="#fff" stroke-width="1.5" opacity=".6"/><ellipse cx="60" cy="58" rx="17" ry="13" fill="#fb7185"/><ellipse cx="60" cy="54" rx="9" ry="4" fill="#e11d48"/><circle cx="54" cy="61" r="2.5" fill="#fff"/><circle cx="66" cy="61" r="2.5" fill="#fff"/><circle cx="33" cy="52" r="6" fill="#7dd3fc"/><circle cx="82" cy="36" r="5" fill="#86efac"/>'],
   ['kata', '#7c3aed', 'Pilih materi, kumpulkan poin', [0, 1, 2, 3, 4, 5].map(i => `<ellipse cx="60" cy="22" rx="8" ry="13" fill="#fde68a" transform="rotate(${i * 60} 60 40)"/>`).join('') + '<circle cx="60" cy="40" r="8" fill="#b45309"/>'],
-  ['organ', '#0369a1', '40 level gambar biologi', '<path d="M44 78c0-26-2-34 10-38v-6a11 11 0 1 1 12 0v6c12 4 10 12 10 38z" fill="#f8cfa8"/><path d="M62 52c6-3 9 3 6 8-2 3-4 5-6 6-3-2-6-5-5-9 1-3 3-5 5-5z" fill="#dc2626"/><path d="M66 58h24" stroke="#fff" stroke-width="2"/><rect x="88" y="51" width="24" height="14" rx="5" fill="#fff"/><path d="M50 26H32" stroke="#fff" stroke-width="2"/><rect x="8" y="19" width="24" height="14" rx="5" fill="#fff"/>'],
+  ['organ', '#0369a1', '100 level gambar biologi', '<path d="M44 78c0-26-2-34 10-38v-6a11 11 0 1 1 12 0v6c12 4 10 12 10 38z" fill="#f8cfa8"/><path d="M62 52c6-3 9 3 6 8-2 3-4 5-6 6-3-2-6-5-5-9 1-3 3-5 5-5z" fill="#dc2626"/><path d="M66 58h24" stroke="#fff" stroke-width="2"/><rect x="88" y="51" width="24" height="14" rx="5" fill="#fff"/><path d="M50 26H32" stroke="#fff" stroke-width="2"/><rect x="8" y="19" width="24" height="14" rx="5" fill="#fff"/>'],
   ['ekosistem', '#15803d', '200 rantai, 1.000 soal', '<g font-size="22" text-anchor="middle"><text x="18" y="48">🌾</text><text x="60" y="48">🐸</text><text x="102" y="48">🦅</text></g><path d="M33 40h10m-4-4 4 4-4 4M75 40h10m-4-4 4 4-4 4" stroke="#fff" stroke-width="2.5" fill="none"/>'],
   ['memori', '#be185d', 'Cari pasangan kartu', [[22, 12], [50, 12], [78, 12], [22, 44], [50, 44], [78, 44]].map((p, i) => `<rect x="${p[0]}" y="${p[1]}" width="22" height="26" rx="4" fill="${i === 1 || i === 3 ? '#fde68a' : '#fff'}" opacity="${i === 1 || i === 3 ? 1 : .55}"/>`).join('')],
   ['kilat', '#c2410c', '60 detik, benar atau salah?', '<rect x="38" y="12" width="44" height="54" rx="7" fill="#fff" transform="rotate(8 60 40)"/><path d="m52 42 7 7 13-16" stroke="#16a34a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="m14 34 12 12m0-12L14 46" stroke="#fecaca" stroke-width="4" stroke-linecap="round"/><path d="m94 40 6 6 10-12" stroke="#bbf7d0" stroke-width="4" fill="none" stroke-linecap="round"/>'],
@@ -7516,10 +7516,10 @@ document.addEventListener('keydown', e => {
 /* ---------- Pasang Organ ---------- */
 /* Gambar tiap level ada di organ.js. Tersimpan di perangkat: organLevel[nomor level] = { poin, bintang } (hasil terbaik).
    Skor game = jumlah poin terbaik semua level. */
-const BERKAS_ORGAN = 'organ.js?v=1'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+const BERKAS_ORGAN = 'organ.js?v=2'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
 const NYAWA_ORGAN = 5;
 const NAMA_TAMPIL = 6; // nama yang tampil sekaligus, supaya gambar dan pilihannya muat di satu layar HP
-const nilaiOrgan_ = n => 8 + n * 2; // poin tiap bagian yang benar; makin tinggi levelnya makin besar
+const nilaiOrgan_ = n => 9 + n; // poin tiap bagian yang benar; makin tinggi levelnya makin besar
 const bonusOrgan_ = n => nilaiOrgan_(n) * 2; // bila tanpa salah
 const totalOrgan_ = st => Object.values(st.organLevel || {}).reduce((a, x) => a + x.poin, 0);
 /** level tertinggi yang boleh dimainkan. Di perangkat baru dihitung dari skor di server: skor sebesar itu
@@ -8028,7 +8028,7 @@ Object.assign(aksiGame, {
 
 /* ---------- Papan skor kelas ---------- */
 const NAMA_GAME = { tts: 'Teka-teki silang', lari: 'Lari Sel', kata: 'Tebak Kata', organ: 'Pasang Organ', ekosistem: 'Rantai Makanan', memori: 'Kartu Memori', kilat: 'Benar atau Salah', pilah: 'Pilah Makhluk Hidup', kebun: 'Kebun Mini', imun: 'Pertahanan Tubuh', labirin: 'Labirin Sel' };
-const BINTANG = { tts: [50, 75, 95], lari: [150, 350, 700], kata: [50, 300, 1000], organ: [200, 3000, 10000], ekosistem: [60, 500, 2000], memori: [40, 65, 85], kilat: [60, 140, 220], pilah: [100, 220, 400], kebun: [3, 10, 25], imun: [250, 500, 700], labirin: [150, 400, 800] };
+const BINTANG = { tts: [50, 75, 95], lari: [150, 350, 700], kata: [50, 300, 1000], organ: [300, 8000, 30000], ekosistem: [60, 500, 2000], memori: [40, 65, 85], kilat: [60, 140, 220], pilah: [100, 220, 400], kebun: [3, 10, 25], imun: [250, 500, 700], labirin: [150, 400, 800] };
 const bintang_ = (g, skor) => BINTANG[g].filter(b => skor >= b).length;
 const jumlahBintang_ = skor => Object.keys(skor || {}).reduce((a, g) => a + (BINTANG[g] ? bintang_(g, skor[g].terbaik) : 0), 0);
 const jumlahMain_ = skor => Object.keys(skor || {}).reduce((a, g) => a + (NAMA_GAME[g] ? skor[g].kali : 0), 0); // nilai Lab Virtual (pk…) tidak dihitung
