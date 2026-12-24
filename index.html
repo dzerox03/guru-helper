@@ -1012,7 +1012,6 @@ body[data-tema=sel] .pg-guru{z-index:1}
 /* ===== game: panggung bergambar memenuhi layar ===== */
 .petak .g-gambar{overflow:hidden;height:auto;aspect-ratio:200/125}.petak .g-gambar svg{width:100%;height:100%}
 .grid-game{grid-template-columns:repeat(auto-fill,minmax(155px,1fr))}
-.ikon-penuh{vertical-align:-4px}.ikon-penuh .tutup,body.penuh .ikon-penuh .buka{display:none}body.penuh .ikon-penuh .tutup{display:inline}
 #latarGame{display:none}
 body.layar-game{overflow-x:hidden}body.layar-game #vApp{min-height:0}
 body.layar-game #latarGame{display:block;position:fixed;inset:0;z-index:0}
@@ -4281,7 +4280,7 @@ function keluar(diam, yakin){
   SNAP = null; SNAP_PROSES = null; S.luring = 0; tampilLuring_(); LANGKAH++;
   if (!DEMO) simpanan_.kosongkan();
   $('#vApp').hidden = true; $('#vLogin').hidden = false; main.innerHTML = '';
-  document.body.classList.remove('siswa', 'guru'); tutupMenuProfil(); tutupPanggung_(); keluarPenuh_();
+  document.body.classList.remove('siswa', 'guru'); tutupMenuProfil(); tutupPanggung_();
 }
 function go(tab, yakin, mundur){
   if (!yakin && adaUbah_()) return pindah_(() => go(tab, true));
@@ -4295,7 +4294,7 @@ function go(tab, yakin, mundur){
     ? {beranda: gBeranda, jadwal: gJadwal, umum: gUmum, tugas: gTugas, materi: gMateri, tanya: gTanya, presensi: gPresensi, lab: vLab, game: gGame, nilai: gNilai, sikap: gSikap, laporan: gLaporan, wali: gWali, tukin: gTukin, kelas: gKelas, akun: vAkun}
     : {beranda: sBeranda, tugas: sTugas, materi: sMateri, lab: vLab, game: sGame, nilai: sNilai, akun: vAkun};
   if (S.user.role === 'siswa' && S.user.wajibGanti) return tampilWajibGanti();
-  S.tab = tab; S.game = null; S.lab = null; LANGKAH++; jejak_(tab, mundur); tutupPanggung_(); if (tab !== 'game') keluarPenuh_();
+  S.tab = tab; S.game = null; S.lab = null; LANGKAH++; jejak_(tab, mundur); tutupPanggung_();
   main.classList.remove('diam'); main.innerHTML = MUAT_;
   r[tab]().then(() => setTimeout(() => { if (S.tab === tab) main.classList.add('diam'); }, 900), e => {
     if (S.user && S.tab === tab && $('#main > .muat')) main.innerHTML = kartuGagal_(e); else toast(e.message, true);
@@ -6984,7 +6983,7 @@ async function sGame(){
   const daftar = TOPIK_GAME.concat(guru ? [['guru', 'Dari guru']] : []);
   const total = Object.keys(NAMA_GAME).reduce((a, g) => a + (st[g] ? bintang_(g, st[g].terbaik) : 0), 0);
   main.innerHTML = `<div class="card"><div class="item-head"><h2>Pilih permainan</h2><b style="white-space:nowrap">${total}/${Object.keys(NAMA_GAME).length * 3} <span style="color:#d97706">★</span></b></div>
-      <p class="small muted">Belajar sambil bermain. Skor tidak masuk nilai.${bisaPenuh_() ? ' Tekan ' + IKON_PENUH + ' saat bermain untuk layar penuh.' : ''}</p>
+      <p class="small muted">Belajar sambil bermain. Skor tidak masuk nilai.</p>
       <label for="gTopik" style="margin-top:0">Topik</label>
       <select id="gTopik" onchange="S.topikGame=this.value">${daftar.map(t => `<option value="${t[0]}" ${t[0] === topik ? 'selected' : ''}>${esc(t[1])}</option>`).join('')}</select>
       <div class="small muted" style="margin-top:6px">Teka-teki silang, Lari Sel, Tebak Kata, Kartu Memori, dan Benar atau Salah punya pilihan materi sendiri. Labirin Sel, Pasang Organ, Rantai Makanan, dan Pilah Makhluk Hidup memakai isi sendiri. Kebun Mini memakai soal campuran.</div></div>
@@ -6998,7 +6997,7 @@ function papanKetik_(aksi, status, hapus){
   return `<div class="ketik">${['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((b, i) => `<div>${b.split('').map(h =>
     `<button class="${status[h] || ''}" ${status[h] ? 'disabled' : ''} onclick="${aksi}('${h}')">${h}</button>`).join('')}${i === 2 && hapus ? `<button class="hps" aria-label="Hapus huruf" onclick="${aksi}('HAPUS')">⌫</button>` : ''}</div>`).join('')}</div>`;
 }
-/* ---------- Panggung game: latar bergambar memenuhi layar, dan mode layar penuh ---------- */
+/* ---------- Panggung game: latar bergambar memenuhi layar ---------- */
 /** membuka panggung satu game; tempat = lanskap khusus Rantai Makanan */
 function bukaPanggung_(id, tempat){
   const el = $('#latarGame'), k = id + (tempat || '');
@@ -7035,32 +7034,9 @@ function siapKanvas_(cv, W, H){
   cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
   const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); return c;
 }
-/* Safari di iPhone tidak menyediakan mode ini untuk halaman web; di sana tombolnya disembunyikan dan game tetap memenuhi jendela. */
-const bisaPenuh_ = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
-const elPenuh_ = () => document.fullscreenElement || document.webkitFullscreenElement;
-const IKON_PENUH = '<svg class="ikon-penuh" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="buka" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="tutup" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>';
-let keluarSendiri_ = false;
-function masukPenuh_(){
-  if (!bisaPenuh_() || elPenuh_()) return;
-  const d = document.documentElement, gagal = () => {};
-  try { const p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen(); if (p && p.catch) p.catch(gagal); } catch (e) { gagal(e); }
-}
-function keluarPenuh_(){
-  if (!elPenuh_()) return;
-  keluarSendiri_ = true; const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p && p.catch) p.catch(() => {});
-}
-/** pilihan layar penuh diingat di perangkat: game berikutnya langsung dibuka penuh */
-function tandaiPenuh_(){
-  const ya = !!elPenuh_(); document.body.classList.toggle('penuh', ya);
-  $$('.g-penuh').forEach(b => { b.setAttribute('aria-pressed', ya); b.setAttribute('aria-label', ya ? 'Keluar dari layar penuh' : 'Layar penuh'); });
-  if (!ya && !keluarSendiri_) store('game_penuh'); // ditutup lewat tombol Kembali atau Esc
-  if (!ya) keluarSendiri_ = false;
-}
-['fullscreenchange', 'webkitfullscreenchange'].forEach(n => document.addEventListener(n, tandaiPenuh_));
 function kepalaGame_(judul, ket, warna, kanan, kembali){
-  const penuh = !!elPenuh_();
   return `<div class="g-kepala" style="--w:${warna}"><button aria-label="${kembali ? 'Kembali ke pilihan materi' : 'Kembali ke daftar game'}" onclick="${kembali || "go('game')"}">${kembali ? '‹' : '✕'}</button>
-    <div class="grow"><b>${judul}</b><div class="small" id="gKet">${ket}</div></div>${kanan || ''}${bisaPenuh_() ? `<button class="g-penuh" aria-pressed="${penuh}" aria-label="${penuh ? 'Keluar dari layar penuh' : 'Layar penuh'}" onclick="act.layarPenuh()">${IKON_PENUH}</button>` : ''}</div>`;
+    <div class="grow"><b>${judul}</b><div class="small" id="gKet">${ket}</div></div>${kanan || ''}</div>`;
 }
 const bintangBesar_ = n => `<div class="hs-bintang" role="img" aria-label="${n} dari 3 bintang">${[1, 2, 3].map(i => `<svg viewBox="0 0 80 80" class="${i <= n ? 'dapat' : ''}">${simbol_('bintang', 0, 0, 80)}</svg>`).join('')}</div>`;
 function layarSelesai_(id, judul, skor, ket, tambahan, tombol){
@@ -7537,10 +7513,8 @@ function lukaLari_(teks){
 }
 /* ---------- Kendali ---------- */
 const aksiGame = {
-  layarPenuh(){ if (elPenuh_()) { store('game_penuh'); keluarPenuh_(); } else { store('game_penuh', 1); masukPenuh_(); } },
   mainGame(id){
     setCrumb('Game'); jejak_('game/'); S.game = null; bukaPanggung_(id); window.scrollTo(0, 0);
-    if (load('game_penuh')) masukPenuh_();
     ({ tts: pilihTTS, lari: pilihLari, kata: pilihTebak, organ: pilihOrgan, ekosistem: pilihRantai, memori: pilihMemori, kilat: pilihKilat, pilah: mulaiPilah, kebun: mulaiKebun, pertahanan: bukaImun, labirin: mulaiLabirin })[id]();
   },
   ttsBaru: () => jalan(async () => {
