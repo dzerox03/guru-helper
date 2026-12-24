@@ -727,6 +727,17 @@ input,select,textarea{border-radius:14px;border:2px solid var(--line)}
 #menuOpsi{position:fixed;z-index:35;width:200px;padding:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 34px rgba(20,26,60,.25)}
 #menuOpsi button{appearance:none;display:block;width:100%;min-height:46px;padding:10px 14px;border:0;border-radius:11px;background:none;color:inherit;font:inherit;font-weight:700;text-align:left;cursor:pointer}#menuOpsi button:hover,#menuOpsi button:focus-visible{background:var(--mute-soft);outline:none}
 #menuOpsi .bahaya{color:var(--bad);margin-top:13px}#menuOpsi .bahaya::before{content:"";position:absolute;left:14px;right:14px;margin-top:-17px;border-top:1px solid var(--line)}
+/* Pengaturan guru */
+.atur-saya{padding-bottom:14px}.atur-saya b{font:700 19px/1.25 var(--judul);overflow-wrap:anywhere}
+button.atur-baris{appearance:none;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left}
+button.atur-baris,.atur-baris>summary{display:flex;align-items:center;gap:14px;min-height:62px;padding:9px 4px;border-top:1px solid var(--line);cursor:pointer;list-style:none}
+.atur-baris>summary::-webkit-details-marker{display:none}
+h2+.atur-baris>summary{border-top:0}
+.atur-baris svg{flex:none}.atur-baris>svg:first-child,.atur-baris>summary>svg:first-child{color:var(--pri)}
+.atur-baris .grow>b{display:block;font-size:16px;line-height:1.3}.atur-baris .grow>small{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.atur-panah{color:var(--muted);transition:transform .2s}.atur-baris[open]>summary>.atur-panah{transform:rotate(90deg)}
+.atur-baris:focus-visible,.atur-baris>summary:focus-visible{outline:3px solid var(--aksen);outline-offset:2px;border-radius:12px}
+.atur-isi{padding:6px 0 18px}.atur-mode{border-top:1px solid var(--line);padding-top:4px}
 .zona-hapus{margin-top:32px}.zona-hapus .baris{gap:12px}
 .dash{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.dash .card{padding:18px;margin-bottom:16px}
 @media(max-width:899px){.dash{grid-template-columns:minmax(0,1fr);gap:0}}
@@ -3892,6 +3903,9 @@ const IKON = {
   tanya: '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M9.8 8.6a2.3 2.3 0 1 1 3.3 2.1c-.7.3-1.1.8-1.1 1.4M12 14.4h.01"/>',
   tukin: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16.5h7M12 12.5v4"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  kunci: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2"/>',
+  daun: '<path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19 13 11"/>',
+  foto: '<path d="M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="4"/>',
   palet: '<path d="M12 3a9 9 0 1 0 0 18c1.7 0 2-1.2 1.4-2.3-.7-1.4.2-2.7 1.8-2.7H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01"/>',
   tema: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
   rumah: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
@@ -3995,7 +4009,7 @@ function keluar(diam, yakin){
 }
 function go(tab, yakin, mundur){
   if (!yakin && adaUbah_()) return pindah_(() => go(tab, true));
-  S.waliUbah = false;
+  S.waliUbah = false; S.aturBuka = {};
   const kini = semesterKini_();
   if (kini !== S.semKini){ SEMESTER_AKTIF = S.semKini = kini; S.g = null; tampilSemester(); } // aplikasi masih terbuka saat semester berganti
   $$('#nav button, #navBawah button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
@@ -4099,8 +4113,7 @@ async function gBeranda(){
           <dt>Jumlah Siswa</dt><dd>${totalSiswa}</dd>
           <dt>Sekolah</dt><dd>${esc(KONFIG.NAMA_SEKOLAH || '-')}</dd>
         </dl>
-          <div class="row" style="margin-top:14px">${S.user.demo ? '' : '<button class="btn sm" onclick="act.ubahProfilGuru()">Ubah data guru</button>'}
-          <button class="btn garis sm" onclick="go('akun')">Ubah foto dan kata sandi</button></div></details>
+          <div class="row" style="margin-top:14px"><button class="btn sm" onclick="go('akun')">Ubah</button></div></details>
       </div>
     </div>`;
   hitungNaik_();
@@ -6147,22 +6160,23 @@ function terapkanTampilan(){
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = TEMA_[id].bar[gelap ? 1 : 0];
   $('#langitLogin').innerHTML = `<div ${atributPanggung_()}>${langit_()}</div>`;
 }
-function kartuTampilan_(){
+function pilihTema_(){
+  const nuansa = idTema_();
+  return `<div class="pilih-tema">${Object.keys(TEMA_).map(k =>
+      `<button type="button" data-nuansa="${k}" class="${k === nuansa ? 'on' : ''}" aria-pressed="${k === nuansa}" onclick="act.setTampilan('nuansa','${k}')">${contohTema_(k)}${TEMA_[k].nama}<small>${k === nuansa ? 'Dipakai' : TEMA_[k].ket}</small></button>`).join('')}</div>`;
+}
+function pilihMode_(){
   const t = load('tampilan') || {};
   const tema = t.tema || 'terang', huruf = t.huruf || 'normal';
-  const nuansa = idTema_();
-  return `<div class="card" id="bTampilan"><h2>Tampilan</h2>
-    <label style="margin-top:0">Tema</label>
-    <div class="pilih-tema">${Object.keys(TEMA_).map(k =>
-      `<button type="button" data-nuansa="${k}" class="${k === nuansa ? 'on' : ''}" aria-pressed="${k === nuansa}" onclick="act.setTampilan('nuansa','${k}')">${contohTema_(k)}${TEMA_[k].nama}<small>${k === nuansa ? 'Dipakai' : TEMA_[k].ket}</small></button>`).join('')}</div>
-    <label>Mode</label>
+  return `<label>Mode</label>
     <div class="seg" style="margin-bottom:6px">${[['terang','Terang'],['gelap','Gelap'],['sistem','Ikuti HP']].map(x =>
       `<button class="${x[0] === tema ? 'on' : ''}" aria-pressed="${x[0] === tema}" onclick="act.setTampilan('tema','${x[0]}')">${x[1]}</button>`).join('')}</div>
     <label>Ukuran huruf</label>
     <div class="seg" style="margin-bottom:0">${UKURAN_HURUF.map(x =>
       `<button class="${x[0] === huruf ? 'on' : ''}" aria-pressed="${x[0] === huruf}" onclick="act.setTampilan('huruf','${x[0]}')">${x[1]}</button>`).join('')}</div>
-    <div class="small muted" style="margin-top:8px">Pengaturan ini hanya berlaku di perangkat ini.</div></div>`;
+    <div class="small muted" style="margin-top:8px">Pengaturan ini hanya berlaku di perangkat ini.</div>`;
 }
+const kartuTampilan_ = () => `<div class="card" id="bTampilan"><h2>Tampilan</h2><label style="margin-top:0">Tema</label>${pilihTema_()}${pilihMode_()}</div>`;
 
 /* ================= Avatar & foto profil ================= */
 const AV_WARNA = ['#4338ca', '#0f766e', '#be185d', '#b45309', '#1d4ed8', '#7c3aed', '#047857', '#b91c1c'];
@@ -6201,7 +6215,7 @@ function isiMenuProfil_(){
     ${guru ? `<div class="mp-angka"><div><b>${g ? g.kelas.length : '…'}</b>Kelas</div><div><b>${g ? g.kelas.reduce((a, k) => a + k.jumlahSiswa, 0) : '…'}</b>Siswa</div><div><b>${g ? perlu : '…'}</b>Perlu dinilai</div></div>` : ''}
     <div class="mp-garis"></div>
     ${terkunci ? '' : (guru ? '' : item('nilai', 'Nilai &amp; kehadiran', "go('nilai')"))
-      + item('akun', u.demo ? 'Akun' : 'Foto profil &amp; kata sandi', "go('akun')")
+      + item(guru ? 'atur' : 'akun', guru ? 'Pengaturan' : u.demo ? 'Akun' : 'Foto profil &amp; kata sandi', "go('akun')")
       + item('jadwal', 'Ganti semester', 'act.pilihSemester()', esc(namaSemester_(SEMESTER_AKTIF)))
       + item('palet', 'Ganti tema', 'act.keTema()', TEMA_[idTema_()].nama)
       + item('tema', gelap ? 'Mode terang' : 'Mode gelap', 'act.gantiTema()')
@@ -6218,20 +6232,21 @@ function bukaMenuProfil(){
 function tutupMenuProfil(){ $('#menuProfil').hidden = true; $('#btnProfil').setAttribute('aria-expanded', 'false'); }
 document.addEventListener('click', e => { if (!$('#menuProfil').hidden && !e.target.closest('.profil-atas')) tutupMenuProfil(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#menuProfil').hidden) { tutupMenuProfil(); $('#btnProfil').focus(); } });
-function kartuProfil_(){
+function isiProfil_(){
   const u = S.user, pilih = String(u.avatar || '');
   const opsi = [];
   Object.keys(AV_IKON).forEach((k, i) => opsi.push('w' + (i % AV_WARNA.length) + '-i' + k));
   Object.keys(AV_IKON).forEach((k, i) => opsi.push('w' + ((i + 4) % AV_WARNA.length) + '-i' + k));
-  return `<div class="card"><h2>Foto profil</h2>
-    <div class="tng" style="margin-bottom:12px">${avatarHTML(u, 72)}
-      <div class="grow"><b>${esc(u.nama)}</b><div class="small muted">${u.foto ? 'Memakai foto' : pilih ? 'Memakai avatar' : 'Memakai inisial nama'}</div></div></div>
+  const guru = u.role === 'guru';
+  return `${guru ? '' : `<div class="tng" style="margin-bottom:12px">${avatarHTML(u, 72)}
+      <div class="grow"><b>${esc(u.nama)}</b><div class="small muted">${u.foto ? 'Memakai foto' : pilih ? 'Memakai avatar' : 'Memakai inisial nama'}</div></div></div>`}
     <div class="row" style="margin:0 0 12px"><label class="btn sec sm" style="margin:0;cursor:pointer">Pilih foto<input type="file" accept="image/*" hidden onchange="act.unggahFoto(this)"></label>
       ${u.foto || pilih ? '<button class="btn danger sm" onclick="act.simpanAvatar(\'\', true)">Pakai inisial</button>' : ''}</div>
     <label style="margin-top:0">Atau pilih avatar</label>
     <div class="av-grid">${opsi.map(o => `<button class="${!u.foto && o === pilih ? 'on' : ''}" aria-label="Avatar ${o}" onclick="act.simpanAvatar('${o}')">${avatarHTML({ avatar: o }, 44)}</button>`).join('')}</div>
-    <div class="small muted" style="margin-top:8px">Foto diperkecil otomatis. Pilih foto yang sopan, karena terlihat oleh guru.</div></div>`;
+    <div class="small muted" style="margin-top:8px">Foto diperkecil otomatis.${guru ? '' : ' Pilih foto yang sopan, karena terlihat oleh guru.'}</div>`;
 }
+const kartuProfil_ = () => `<div class="card"><h2>Foto profil</h2>${isiProfil_()}</div>`;
 function kecilkanFoto_(file){
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
@@ -6492,43 +6507,64 @@ function perbaruiProfil_(d){
   }
 }
 
-/* ================= Akun ================= */
-async function vAkun(){
-  if (S.user.role === 'guru') await pastikanGuru();
-  const kom = S.user.role === 'guru' ? S.g.komentarCepat : [];
-  main.innerHTML = `
-    ${S.user.demo ? '<div class="card"><b>Akun demo</b><p class="small muted" style="margin:4px 0 0">Ganti kata sandi, foto profil, tambah guru, tambah siswa, dan unggah file dinonaktifkan di akun ini.</p></div>' : kartuProfil_()}
-    ${S.user.role === 'guru' && !S.user.demo ? `<div class="card"><div class="item-head"><div><h2>Data guru</h2><div>${esc(S.user.nama)}</div><div class="muted small">Username ${esc(S.g.profil.username || '-')}</div></div>
-      <button class="btn" onclick="act.ubahProfilGuru()">Ubah data guru</button></div></div>` : ''}
-    ${kartuTampilan_()}
-    ${kartuPasang_(false)}
-    ${S.user.role === 'siswa' ? `<div class="card"><h2>Notifikasi</h2>${DEMO ? '<p class="small muted" style="margin:0">Notifikasi HP aktif di aplikasi asli (bukan demo).</p>'
-      : !('Notification' in window) ? '<p class="small muted" style="margin:0">Browser ini tidak mendukung notifikasi. Coba pasang aplikasi lewat Chrome.</p>'
-      : Notification.permission === 'granted' ? '<p class="small" style="margin:0;color:var(--ok);font-weight:600">Notifikasi aktif di perangkat ini.</p>'
-      : Notification.permission === 'denied' ? '<p class="small muted" style="margin:0">Notifikasi diblokir. Izinkan lewat ikon gembok di bilah alamat browser → Notifikasi.</p>'
-      : '<p class="small muted">Dapat kabar saat ada tugas baru, tenggat tinggal sehari, dan nilai keluar.</p><button class="btn" onclick="act.izinNotif()">Aktifkan notifikasi</button>'}</div>` : ''}
-    ${S.user.demo ? '' : `<div class="card"><h2>Ganti kata sandi</h2><div class="form">
+/* ================= Akun (siswa) dan Pengaturan (guru) ================= */
+const formSandi_ = () => `<div class="form">
       <label>Sandi lama<input type="password" id="pLama" autocomplete="current-password"></label>
       <label>Sandi baru (min. 6 karakter)<input type="password" id="pBaru" autocomplete="new-password"></label>
       <label>Ulangi sandi baru<input type="password" id="pBaru2" autocomplete="new-password"></label>
-      <button class="btn" onclick="act.gantiSandi()">Simpan sandi</button></div></div>`}
-    ${S.user.role === 'siswa' ? `<div class="card"><div class="item-head"><div><b>${esc(S.user.nama)}</b><div class="muted small">Kelas ${esc(S.user.kelas || '')} · NISN ${esc(S.user.nis || '')}</div></div>
-      <button class="btn danger" onclick="keluar()">Keluar</button></div></div>` : ''}
-    ${S.user.role === 'guru' ? `
-    <div class="card"><h2>Komentar cepat</h2>
+      <button class="btn" onclick="act.gantiSandi()">Simpan sandi</button></div>`;
+async function vAkun(){
+  if (S.user.role === 'guru') return vPengaturan_();
+  main.innerHTML = `
+    ${S.user.demo ? '<div class="card"><b>Akun demo</b><p class="small muted" style="margin:4px 0 0">Ganti kata sandi, foto profil, dan unggah file dinonaktifkan di akun ini.</p></div>' : kartuProfil_()}
+    ${kartuTampilan_()}
+    ${kartuPasang_(false)}
+    <div class="card"><h2>Notifikasi</h2>${DEMO ? '<p class="small muted" style="margin:0">Notifikasi HP aktif di aplikasi asli (bukan demo).</p>'
+      : !('Notification' in window) ? '<p class="small muted" style="margin:0">Browser ini tidak mendukung notifikasi. Coba pasang aplikasi lewat Chrome.</p>'
+      : Notification.permission === 'granted' ? '<p class="small" style="margin:0;color:var(--ok);font-weight:600">Notifikasi aktif di perangkat ini.</p>'
+      : Notification.permission === 'denied' ? '<p class="small muted" style="margin:0">Notifikasi diblokir. Izinkan lewat ikon gembok di bilah alamat browser → Notifikasi.</p>'
+      : '<p class="small muted">Dapat kabar saat ada tugas baru, tenggat tinggal sehari, dan nilai keluar.</p><button class="btn" onclick="act.izinNotif()">Aktifkan notifikasi</button>'}</div>
+    ${S.user.demo ? '' : `<div class="card"><h2>Ganti kata sandi</h2>${formSandi_()}</div>`}
+    <div class="card"><div class="item-head"><div><b>${esc(S.user.nama)}</b><div class="muted small">Kelas ${esc(S.user.kelas || '')} · NISN ${esc(S.user.nis || '')}</div></div>
+      <button class="btn danger" onclick="keluar()">Keluar</button></div></div>`;
+  pasangMata(main);
+}
+/** Satu baris Pengaturan yang bisa dibuka. S.aturBuka mengingat baris yang terbuka saat halaman digambar ulang. */
+const barisAtur_ = (kunci, ik, judul, ket, isi) => `<details class="atur-baris" ${kunci === 'tema' ? 'id="bTampilan"' : ''} ${S.aturBuka[kunci] ? 'open' : ''} ontoggle="S.aturBuka.${kunci}=this.open">
+      <summary>${ikon(ik, 22)}<span class="grow"><b>${judul}</b><small>${ket}</small></span>${PANAH_ATUR}</summary><div class="atur-isi">${isi}</div></details>`;
+const PANAH_ATUR = '<svg class="atur-panah" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+async function vPengaturan_(){
+  await pastikanGuru();
+  const u = S.user, kom = S.g.komentarCepat;
+  S.aturBuka = S.aturBuka || {};
+  main.innerHTML = `<div class="dash"><div>
+    <div class="card"><h2>Akun saya</h2>
+      <div class="tng atur-saya">${avatarHTML(u, 64)}<div class="grow"><b>${esc(u.nama)}</b><div class="small muted">Username ${esc(S.g.profil.username || '-')}</div></div></div>
+      ${u.demo ? '<p class="small muted" style="margin:0">Ini akun demo. Ganti nama, foto, dan kata sandi, tambah guru, tambah siswa, serta unggah file dinonaktifkan.</p>' : `
+      <button type="button" class="atur-baris" onclick="act.ubahProfilGuru()">${ikon('akun', 22)}<span class="grow"><b>Nama dan username</b><small>Nama lengkap, gelar, dan username untuk masuk</small></span>${PANAH_ATUR}</button>
+      ${barisAtur_('foto', 'foto', 'Foto profil', u.foto ? 'Memakai foto' : u.avatar ? 'Memakai avatar' : 'Memakai inisial nama', isiProfil_())}
+      ${barisAtur_('sandi', 'kunci', 'Kata sandi', 'Ganti kata sandi untuk masuk', formSandi_())}`}</div>
+    <div class="card"><h2>Tampilan</h2>
+      ${barisAtur_('tema', 'daun', 'Tema', TEMA_[idTema_()].nama, pilihTema_())}
+      <div class="atur-mode">${pilihMode_()}</div></div>
+    </div><div>
+    <div class="card"><h2>Mengajar</h2>
+      ${barisAtur_('kom', 'laporan', 'Komentar cepat', kom.length ? kom.length + ' komentar siap pakai' : 'Belum ada komentar', `
       <p class="muted small">Muncul sebagai pilihan saat memberi komentar nilai, jadi tidak perlu mengetik berulang.</p>
-      <ul class="slist" id="lKom">${kom.map((k, i) => `<li><span class="grow">${esc(k)}</span><button class="btn danger sm" onclick="act.hapusKom(${i})">Hapus</button></li>`).join('') || '<li class="muted">Belum ada komentar cepat.</li>'}</ul>
-      <div class="row" style="margin-top:10px"><input id="kBaru" placeholder="Tulis komentar baru"><button class="btn" onclick="act.tambahKom()">Tambah</button></div></div>
-    ${S.user.demo ? '' : `<div class="card"><h2>Tambah akun guru</h2><div class="form">
+      <ul class="slist" id="lKom">${kom.map((k, i) => `<li><span class="grow">${esc(k)}</span><button class="btn danger sm" onclick="act.hapusKom(${i})">Hapus</button></li>`).join('')}</ul>
+      <div class="row" style="margin-top:10px"><input id="kBaru" aria-label="Komentar baru" placeholder="Tulis komentar baru"><button class="btn" onclick="act.tambahKom()">Tambah</button></div>`)}</div>
+    ${u.demo ? '' : `<div class="card"><h2>Data dan akun guru</h2>
+      ${barisAtur_('cadang', 'cadang', 'Cadangan data', 'Unduh semua data kelas (Excel)', `
+      <button class="btn" onclick="act.unduhSemua()">Unduh semua data (Excel)</button>
+      <p class="small muted" style="margin:14px 0 0">${DEMO ? 'Di aplikasi asli, cadangan' : 'Cadangan'} otomatis juga dibuat setiap Minggu malam ke Google Drive (folder <b>Kelas Bu Eka → Cadangan</b>), jika fungsi <code>pasangBackupMingguan</code> di Apps Script sudah dijalankan. Sepuluh cadangan terakhir disimpan.</p>`)}
+      ${barisAtur_('guru', 'kelas', 'Tambah akun guru', 'Untuk guru lain', `<div class="form">
       <label>Nama<input id="gNama" placeholder="mis. Pak Budi"></label>
       <label>Username<input id="gUser" autocomplete="off"></label>
-      <label>Email (opsional)<input id="gEmail" type="email" placeholder="opsional"></label>
+      <label>Email (opsional)<input id="gEmail" type="email"></label>
       <label>Sandi awal (min. 6 karakter)<input id="gSandi" type="password" autocomplete="new-password"></label>
-      <button class="btn" onclick="act.tambahGuru()">Tambah guru</button></div></div>
-    <div class="card"><div class="judul-kartu">${ikon('cadang', 24)}Cadangan data</div>
-      <p class="small" style="margin-top:12px">${DEMO ? 'Di aplikasi asli, ' : ''}Cadangan otomatis dibuat <b>setiap Minggu malam</b> ke Google Drive (folder <b>Kelas Bu Eka → Cadangan</b>), jika fungsi <code>pasangBackupMingguan</code> di Apps Script sudah dijalankan. Sepuluh cadangan terakhir disimpan.</p>
-      <p class="small muted">Anda juga bisa mengunduh semua data kelas Anda sekarang sebagai file Excel.</p>
-      <button class="btn sec" onclick="act.unduhSemua()">Unduh semua data (Excel)</button></div>`}` : ''}`;
+      <button class="btn" onclick="act.tambahGuru()">Tambah guru</button></div>`)}</div>`}
+    ${kartuPasang_(false)}
+    </div></div>`;
   pasangMata(main);
 }
 
@@ -8293,7 +8329,8 @@ const act = {
   keTema: () => jalan(async () => {
     if (S.tab !== 'akun') go('akun');
     for (let i = 0; i < 40 && !$('#bTampilan'); i++) await new Promise(r => setTimeout(r, 100));
-    const k = $('#bTampilan'); if (k) k.scrollIntoView({ block: 'start' });
+    const k = $('#bTampilan'); if (k && S.user.role === 'guru') k.open = true;
+    if (k) k.scrollIntoView({ block: 'start' });
   }),
   gantiTema(){
     const t = load('tampilan') || {}; t.tema = document.body.classList.contains('gelap') ? 'terang' : 'gelap';
@@ -8643,12 +8680,13 @@ const act = {
     if ($('#pBaru').value !== $('#pBaru2').value) throw new Error('Ulangan sandi baru tidak sama.');
     await call('gantiSandi', S.user.token, $('#pLama').value, $('#pBaru').value);
     ['#pLama','#pBaru','#pBaru2'].forEach(s => $(s).value = ''); toast('Sandi berhasil diganti');
+    if (S.user.role === 'guru') $('#pLama').closest('details').open = false;
   }),
   ubahProfilGuru: () => jalan(async () => {
     await pastikanGuru();
     const p = S.g.profil, lama = p.username || '';
     let hasil;
-    if (!await dialogIsi_('Ubah data guru', `
+    if (!await dialogIsi_('Nama dan username', `
       <label>Nama lengkap dan gelar<input id="pgNama" maxlength="100" autocomplete="off" value="${esc(p.nama)}"></label>
       <label>Username<input id="pgUser" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(lama)}"></label>
       <div id="pgKunci" hidden><label>Kata sandi Anda<input id="pgSandi" type="password" autocomplete="current-password"></label>
@@ -8661,9 +8699,7 @@ const act = {
     })) return;
     S.g = null; S.user.nama = hasil.nama; store('tugas_sesi', S.user); tampilNama_(); tampilAvatarAtas();
     toast('Data guru diperbarui' + (hasil.username !== lama ? '. Username baru: ' + hasil.username : ''));
-    if (S.tab === 'akun') return vAkun();
-    await gBeranda();
-    const kartu = $('.data-guru'); if (kartu) kartu.open = true;
+    await vAkun();
   }),
   tambahKom: () => jalan(async () => {
     const v = $('#kBaru').value.trim(); if (!v) return;
