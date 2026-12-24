@@ -698,6 +698,12 @@ input,select,textarea{border-radius:14px;border:2px solid var(--line)}
 .pintas span{width:62px;height:62px;border-radius:21px;border:4px solid #fff;color:#fff;display:grid;place-items:center;box-shadow:0 3px 0 rgba(35,47,102,.16);transition:transform .25s var(--pegas)}
 .pintas button:nth-child(odd) span{transform:rotate(-4deg)}.pintas button:nth-child(even) span{transform:rotate(4deg)}
 .pintas button:hover span{transform:rotate(0) translateY(-4px)}.pintas button:active span{transform:scale(.9)}
+.daftar-online{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 16px}
+.daftar-online li{display:flex;align-items:center;gap:10px;min-width:0}.daftar-online li>div{min-width:0}
+.daftar-online b,.daftar-online .small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av-online{position:relative;flex:none;line-height:0}.av-online::after{content:"";position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#22b35e;border:2px solid var(--card)}
+.teks-online{color:var(--ok)}[data-aktif]{display:block}
+@media(max-width:560px){.slist li:has([data-aktif]){flex-wrap:wrap}.slist li:has([data-aktif])>.grow{flex:1 1 calc(100% - 100px)}.slist li:has([data-aktif])>.grow+.btn{margin-left:auto}}
 .dash{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.dash .card{padding:18px;margin-bottom:16px}
 @media(max-width:899px){.dash{grid-template-columns:minmax(0,1fr);gap:0}}
 .judul-kartu{border:0;padding:0;font-size:20px;margin-bottom:10px}
@@ -1228,6 +1234,21 @@ function daftarSiswa(token, idKelas) {
   const u = auth_(token, 'guru');
   cekKelas_(u, idKelas);
   return siswaKelas_(idKelas).map(function (s) { return { id: s.id, nis: s.nis, nama: s.nama, avatar: s.avatar || '', adaFoto: s.adaFoto === 'true' || !!s.foto }; });
+}
+
+/* --- siswa online: aplikasi siswa mengirim tanda aktif selama terbuka; online = aktif < 2 menit lalu --- */
+const AKTIF_DEMO = {}; // mode demo saja: id siswa -> waktu terakhir aktif
+function detakSiswa(token) { AKTIF_DEMO[auth_(token, 'siswa').id] = Date.now(); return true; }
+function siswaOnline(token) {
+  const u = auth_(token, 'guru'), contoh = { s1: 10, s3: 25, s7: 40, s2: 12 * 60, s8: 3 * 3600 };
+  const out = [];
+  kelasSaya_(u).forEach(function (k) {
+    siswaKelas_(k.id).forEach(function (s) {
+      const detik = AKTIF_DEMO[s.id] ? Math.floor((Date.now() - AKTIF_DEMO[s.id]) / 1000) : contoh[s.id];
+      if (detik != null) out.push({ id: s.id, nama: s.nama, avatar: s.avatar || '', idKelas: k.id, kelas: k.nama, detik: detik, online: detik < 120 });
+    });
+  });
+  return out;
 }
 
 /** teks: satu siswa per baris, "NISN<tab/;/,>Nama" (bisa salin 2 kolom dari Excel) */
@@ -2531,6 +2552,8 @@ const API = {
   async aturPapanSkor(t, k, aktif) { return rpc('atur_papan_skor', { p_token: t, p_kelas: k, p_aktif: aktif }); },
   async resetDataDemo(t) { const r = await rpc('reset_data_demo', { p_token: t }); SNAP = null; return r; },
   async simpanProfil(t, av, foto) { const r = await rpc('simpan_profil', { p_token: t, p_avatar: av, p_foto: foto }); basi(); return r; },
+  detakSiswa: t => rpc('detak_siswa', { p_token: t }),
+  siswaOnline: t => rpc('siswa_online', { p_token: t }),
   async fotoKelas(t, k) { return await rpc('foto_kelas', { p_token: t, p_kelas: k }); },
   async hapusMateri(t, id) { await rpc('hapus_materi', { p_token: t, p_id: id }); basi(); return true; },
   // catatan sikap
@@ -3048,6 +3071,8 @@ function masuk(u){
     : [['beranda','Beranda','rumah'],['presensi','Presensi','presensi'],['tugas','Tugas','tugas'],['nilai','Nilai','nilai'],['menu','Menu','menu']])
     .map(m => `<button data-tab="${m[0]}">${ikon(m[2], 24)}<span>${m[1]}</span></button>`).join('');
   $$('#navBawah button').forEach(b => b.onclick = () => b.dataset.tab === 'menu' ? document.body.classList.toggle('menu-buka') : go(b.dataset.tab));
+  S.online = null; S.onlineSemua = false; S.tanpaOnline = false; S.galatOnline = false;
+  if (u.role === 'siswa') denyutOnline_();
   if (u.role === 'siswa' && u.wajibGanti) return tampilWajibGanti();
   go('beranda');
 }
@@ -3082,7 +3107,7 @@ function setCrumb(hal){
 }
 function keluar(diam){
   if (S.user && !diam) call('logout', S.user.token).catch(() => {});
-  S.user = null; S.g = null; S.notif = null; S.lencana = null; S.dgame = null; S.sdata = null; S.game = null; store('tugas_sesi');
+  S.user = null; S.g = null; S.online = null; S.notif = null; S.lencana = null; S.dgame = null; S.sdata = null; S.game = null; store('tugas_sesi');
   cacheCfg_('akun', null);
   $('#vApp').hidden = true; $('#vLogin').hidden = false; main.innerHTML = '';
   document.body.classList.remove('siswa', 'guru'); tutupMenuProfil();
@@ -3122,6 +3147,7 @@ async function gBeranda(){
     </div>
     <div class="pintas">${[['presensi', 'Presensi'], ['tugas', 'Tugas'], ['umum', 'Umumkan'], ['materi', 'Materi']].map(x =>
       `<button onclick="go('${x[0]}')"><span style="background:${WARNA_TAB[x[0]]}">${ikon(x[0], 28)}</span>${x[1]}</button>`).join('')}</div>
+    <div class="card" id="kOnline">${isiOnline_()}</div>
     <div class="dash">
       <div>
         <div class="card"><div class="judul-kartu">${ikon('jadwal', 26)}Jadwal Hari Ini<span class="small muted" style="margin-left:auto;font-weight:500">${NAMA_HARI_UI[new Date().getDay() || 7]}</span></div>
@@ -3175,6 +3201,60 @@ async function gBeranda(){
       </div>
     </div>`;
   hitungNaik_();
+  denyutOnline_();
+}
+
+/* ================= Siswa online =================
+   Siswa: kirim tanda aktif tiap 45 detik selama aplikasi terbuka di layar.
+   Guru: daftar disegarkan tiap 30 detik di Beranda dan Kelas & Siswa. */
+let jamOnline_ = 0;
+function denyutOnline_(){
+  clearTimeout(jamOnline_);
+  const u = S.user;
+  if (!u || document.hidden || S.tanpaOnline) return;
+  const guru = u.role === 'guru';
+  if (guru && S.tab !== 'beranda' && S.tab !== 'kelas') return;
+  jamOnline_ = setTimeout(denyutOnline_, guru ? 30000 : 45000);
+  // tanpa call(): berjalan di latar, jadi tidak menampilkan tanda memuat atau pesan galat
+  const fn = guru ? 'siswaOnline' : 'detakSiswa';
+  Promise.resolve().then(() => (DEMO ? window : API)[fn](u.token)).then(r => {
+    if (S.user !== u || !guru) return;
+    S.online = r || [];
+    tampilOnline_();
+  }).catch(e => {
+    if (S.user !== u) return;
+    // fungsi belum ada di database: berhenti mencoba sampai aplikasi dibuka lagi
+    if (/could not find the function/i.test(e.message)){ S.tanpaOnline = true; clearTimeout(jamOnline_); }
+    if (guru){ S.online = null; S.galatOnline = true; tampilOnline_(); }
+  });
+}
+document.addEventListener('visibilitychange', denyutOnline_);
+function lamaLalu_(detik){
+  const m = Math.max(1, Math.floor(detik / 60));
+  return m < 60 ? m + ' menit lalu' : m < 1440 ? Math.floor(m / 60) + ' jam lalu' : Math.floor(m / 1440) + ' hari lalu';
+}
+function isiOnline_(){
+  const kepala = n => `<div class="judul-kartu">${ikon('kelas', 26)}Siswa online${n == null ? '' : `<span class="badge ${n ? 'ok' : 'mute'}" style="margin-left:auto">${n} siswa</span>`}</div>`;
+  if (!S.online) return kepala() + `<p class="muted" style="margin:0">${S.tanpaOnline ? 'Fitur ini belum diaktifkan di database.' : S.galatOnline ? 'Belum bisa memuat daftar. Akan dicoba lagi otomatis.' : 'Memuat…'}</p>`;
+  const on = S.online.filter(s => s.online), BATAS = 8;
+  if (!on.length) return kepala(0) + '<p class="muted" style="margin:0">Belum ada siswa yang sedang membuka aplikasi.</p>';
+  const per = {};
+  on.forEach(s => { per[s.kelas] = (per[s.kelas] || 0) + 1; });
+  return kepala(on.length)
+    + `<p class="muted small" style="margin:0">${Object.keys(per).map(k => esc(k) + ': ' + per[k]).join(' · ')}</p>
+    <ul class="daftar-online">${(S.onlineSemua ? on : on.slice(0, BATAS)).map(s => `<li><span class="av-online">${avatarHTML(s, 38)}</span>
+      <div><b>${esc(s.nama)}</b><span class="muted small">${esc(s.kelas)}</span></div></li>`).join('')}</ul>`
+    + (on.length > BATAS ? `<button class="lnk" style="margin-top:10px" onclick="S.onlineSemua=!S.onlineSemua;tampilOnline_()">${S.onlineSemua ? 'Ringkas' : `Lihat semua (${on.length})`}</button>` : '');
+}
+function tampilOnline_(){
+  const k = $('#kOnline');
+  if (k) k.innerHTML = isiOnline_();
+  const m = {};
+  (S.online || []).forEach(s => { m[s.id] = s; });
+  $$('[data-aktif]').forEach(el => {
+    const s = m[el.dataset.aktif];
+    el.innerHTML = !S.online ? '' : s && s.online ? '<b class="teks-online">● Online</b>' : s ? 'Aktif ' + lamaLalu_(s.detik) : '';
+  });
 }
 
 /* ================= GURU: Jadwal mengajar ================= */
@@ -3597,11 +3677,12 @@ async function gKelas(sel){
       ${siswa.length ? `<ul class="slist">${siswa.map((s, i) => `<li>
         <span class="no">${i + 1}</span>
         <span data-av="${s.id}">${avatarHTML(s, 36)}</span>
-        <div class="grow"><b>${esc(s.nama)}</b><div class="muted small">NISN ${esc(s.nis)}</div></div>
+        <div class="grow"><b>${esc(s.nama)}</b><div class="muted small">NISN ${esc(s.nis)}<span data-aktif="${s.id}"></span></div></div>
         <button class="btn sec sm" onclick="act.reset('${s.id}', this)" data-nama="${esc(s.nama)}">Reset sandi</button>
         <button class="btn danger sm" onclick="act.hapusSiswa('${s.id}', this)" data-nama="${esc(s.nama)}">Hapus</button>
       </li>`).join('')}</ul>` : '<p class="muted">Belum ada siswa di kelas ini.</p>'}
     </div>` : ''}`;
+  tampilOnline_(); denyutOnline_();
   if (siswa.some(x => x.adaFoto)) {
     const f = await call('fotoKelas', S.user.token, idK).catch(() => ({}));
     Object.keys(f || {}).forEach(id => { const el = document.querySelector(`[data-av="${id}"]`); if (el) el.innerHTML = avatarHTML({ foto: f[id] }, 36); });
