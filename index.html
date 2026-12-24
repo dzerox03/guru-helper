@@ -3114,13 +3114,16 @@ async function salin(teks, pesan){
   try { await navigator.clipboard.writeText(teks); toast(pesan || 'Tersalin'); }
   catch(e){ await modal('Salin manual', `<p class="small muted">Tekan lama pada teks, pilih semua, lalu Salin.</p><textarea rows="9" readonly>${esc(teks)}</textarea>`, 'Tutup', ''); }
 }
-async function unduhXlsx(namaFile, lembar){
+async function muatXlsx_(){
   if (!window.XLSX) await new Promise((res, rej) => {
     const sc = document.createElement('script');
     sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
     sc.onload = res; sc.onerror = () => rej(new Error('Gagal memuat pustaka Excel. Periksa koneksi internet.'));
     document.head.appendChild(sc);
   });
+}
+async function unduhXlsx(namaFile, lembar){
+  await muatXlsx_();
   const wb = XLSX.utils.book_new();
   lembar.forEach(l => {
     const ws = XLSX.utils.aoa_to_sheet(l.rows);
@@ -4049,9 +4052,95 @@ async function waliHadir_(w){
       <td>${s.H}</td><td>${s.I || ''}</td><td>${s.S || ''}</td><td ${s.A ? 'class="bawah"' : ''}>${s.A || ''}</td><td class="na ${s.persen != null && s.persen < 80 ? 'bawah' : ''}">${s.persen == null ? '-' : s.persen + '%'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
+/* --- impor data siswa dari Excel: dicocokkan lewat NISN; sel kosong tidak menghapus data lama --- */
+const kunciKolom_ = t => String(t == null ? '' : t).toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '');
+const KOLOM_IMPOR = (() => {
+  const m = { nisn: 'nis', nama: 'nama', namasiswa: 'nama', namalengkap: 'nama', jk: 'jk', lp: 'jk', ttl: '', tgllahir: 'tglLahir', nohpsiswa: 'hp', nohp: 'hp',
+    nohporangtua: 'hpOrtu', nowaorangtua: 'hpOrtu', hporangtua: 'hpOrtu', waorangtua: 'hpOrtu', namawali: 'wali', pekerjaanortu: 'kerjaOrtu', hportu: 'hpOrtu', nohportu: 'hpOrtu', catatan: 'catatan' };
+  BIODATA.forEach(b => { m[kunciKolom_(b[1])] = b[0]; });
+  return m;
+})();
+const BULAN_IMPOR = ['jan', 'feb', 'mar', 'apr', 'mei', 'jun', 'jul', 'agu', 'sep', 'okt', 'nov', 'des'];
+function tanggalImpor_(v){
+  let y, m, d;
+  if (typeof v === 'number' || /^\d{5}$/.test(v)) { const x = XLSX.SSF.parse_date_code(+v); if (!x) return ''; y = x.y; m = x.m; d = x.d; }
+  else {
+    const s = String(v).trim().toLowerCase();
+    let x = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (x) { y = +x[1]; m = +x[2]; d = +x[3]; }
+    else if ((x = s.match(/^(\d{1,2})[\s\/.-]+(\d{1,2}|[a-z]+)[\s\/.-]+(\d{4})$/))) {
+      d = +x[1]; y = +x[3];
+      m = /^\d/.test(x[2]) ? +x[2] : BULAN_IMPOR.indexOf(x[2].slice(0, 3).replace('may', 'mei').replace('aug', 'agu').replace('ags', 'agu').replace('oct', 'okt').replace('dec', 'des')) + 1;
+    } else return '';
+  }
+  const t = new Date(Date.UTC(y, m - 1, d));
+  if (y < 1950 || t > new Date() || t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return '';
+  return y + '-' + pad(m) + '-' + pad(d);
+}
+function isiImpor_(k, v){
+  if (k === 'tglLahir') return tanggalImpor_(v);
+  const s = String(v).trim();
+  if (k === 'jk') { const x = s.toLowerCase().replace(/[^a-z]/g, ''); return ['l', 'lk', 'lakilaki', 'pria'].includes(x) ? 'L' : ['p', 'pr', 'perempuan', 'wanita'].includes(x) ? 'P' : ''; }
+  // Excel membuang nol di depan nomor HP yang disimpan sebagai angka
+  if (k === 'hp' || k === 'hpOrtu') return /^8\d{7,}$/.test(s) ? '0' + s : s.slice(0, 200);
+  return s.slice(0, k === 'alamat' ? 500 : k === 'catatan' ? 1000 : 200);
+}
+const nisImpor_ = v => String(v == null ? '' : v).trim().replace(/^'/, '').replace(/^0+(?=.)/, '').toLowerCase();
+/** rows: isi satu lembar Excel (array baris). Hasil: { ubah: [{ s, d }], peringatan: [teks] } */
+function bacaImpor_(rows, siswa){
+  let k = -1, kolom = [];
+  for (let i = 0; i < Math.min(rows.length, 15) && k < 0; i++) {
+    const x = (rows[i] || []).map(v => KOLOM_IMPOR[kunciKolom_(v)] || '');
+    if ((x.includes('nis') || x.includes('nama')) && x.filter(Boolean).length > 1) { k = i; kolom = x; }
+  }
+  if (k < 0) throw new Error('Judul kolom tidak ditemukan. Pakai template dari tombol Unduh template.');
+  const ubah = [], peringatan = [], sudah = {};
+  rows.slice(k + 1).forEach((r, i) => {
+    const no = k + i + 2, d = {}, sel = {};
+    kolom.forEach((n, j) => { if (n && r[j] != null && String(r[j]).trim() !== '') sel[n] = r[j]; });
+    const isi = Object.keys(sel).filter(n => n !== 'nis' && n !== 'nama');
+    if (!isi.length) return;
+    const nis = nisImpor_(sel.nis), nama = String(sel.nama || '').trim(), rapi = t => String(t).toLowerCase().replace(/\s+/g, ' ').trim();
+    const cocok = siswa.filter(s => nis ? nisImpor_(s.nis) === nis : nama && rapi(s.nama) === rapi(nama));
+    const sebut = `Baris ${no}${nama ? ` (${nama})` : ''}: `;
+    if (cocok.length !== 1) return peringatan.push(sebut + (nis ? 'NISN tidak ada di kelas ini, dilewati.' : nama ? 'nama tidak cocok dengan satu siswa, dilewati.' : 'NISN dan nama kosong, dilewati.'));
+    const s = cocok[0];
+    if (sudah[s.id]) return peringatan.push(sebut + 'siswa yang sama sudah ada di baris lain, dilewati.');
+    sudah[s.id] = true;
+    if (nis && nama && rapi(s.nama) !== rapi(nama)) peringatan.push(sebut + `di aplikasi NISN ini bernama ${s.nama}.`);
+    isi.forEach(n => {
+      const v = isiImpor_(n, sel[n]);
+      if (v) d[n] = v; else peringatan.push(sebut + `${BIODATA.find(b => b[0] === n)[1].toLowerCase()} "${sel[n]}" tidak dikenali, tidak diisi.`);
+    });
+    if (Object.keys(d).some(n => d[n] !== s.bio[n])) ubah.push({ s: s, d: d });
+  });
+  return { ubah: ubah, peringatan: peringatan };
+}
+async function unduhTemplateSiswa_(w){
+  await muatXlsx_();
+  const tglID = t => /^\d{4}-\d{2}-\d{2}$/.test(t || '') ? t.split('-').reverse().join('/') : '';
+  const kepala = ['No', 'NISN', 'Nama'].concat(BIODATA.map(b => b[0] === 'jk' ? 'Jenis kelamin (L/P)' : b[0] === 'tglLahir' ? 'Tanggal lahir (hh/bb/tttt)' : b[1]));
+  const ws = XLSX.utils.aoa_to_sheet([kepala].concat(w.siswa.map((s, i) => [i + 1, s.nis, s.nama].concat(BIODATA.map(b => b[0] === 'tglLahir' ? tglID(s.bio.tglLahir) : s.bio[b[0]] || '')))));
+  // format teks supaya nol di depan NISN / nomor HP dan bentuk tanggal tidak diubah Excel
+  for (let r = 1; r <= w.siswa.length; r++) for (let c = 1; c < kepala.length; c++) ws[XLSX.utils.encode_cell({ r: r, c: c })].z = '@';
+  ws['!cols'] = kepala.map((h, i) => ({ wch: i === 0 ? 5 : i === 2 || h === 'Alamat' ? 32 : Math.max(16, h.length + 2) }));
+  const pt = XLSX.utils.aoa_to_sheet([['Cara mengisi'], ['1. Isi lembar "Data siswa". Jangan mengubah judul kolom dan NISN, karena data dicocokkan lewat NISN.'],
+    ['2. Jenis kelamin diisi L atau P.'], ['3. Tanggal lahir ditulis hari/bulan/tahun, misalnya 12/04/2010.'], ['4. Nomor HP ditulis lengkap, misalnya 081234567890.'],
+    ['5. Kolom yang belum ada datanya boleh dikosongkan. Data yang sudah ada di aplikasi tidak akan terhapus.'],
+    ['6. Simpan, lalu di aplikasi buka Wali Kelas > Data siswa > Import Excel.'],
+    ['Siswa baru tidak bisa ditambahkan lewat file ini. Tambahkan dulu di menu Kelas & Siswa.']]);
+  pt['!cols'] = [{ wch: 100 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Data siswa'); XLSX.utils.book_append_sheet(wb, pt, 'Petunjuk');
+  XLSX.writeFile(wb, `Template Data Siswa ${w.kelas.nama}`.replace(/[\\/:*?"<>|]/g, '-') + '.xlsx');
+  toast('Template diunduh');
+}
+
 function waliSiswa_(w){
   const wajib = ['jk', 'tglLahir', 'alamat', 'hpOrtu'];
-  return `<div class="card"><h2>Data siswa dan orang tua</h2><p class="muted small" style="margin:0">Hanya terlihat oleh Anda sebagai wali kelas, tidak oleh siswa. Isi seperlunya saja.</p></div>
+  return `<div class="card"><h2>Data siswa dan orang tua</h2><p class="muted small" style="margin:0">Hanya terlihat oleh Anda sebagai wali kelas, tidak oleh siswa. Isi seperlunya saja.</p>
+      <div class="row" style="margin-top:12px"><button class="btn sec sm" onclick="aksiWali.templateSiswa()">Unduh template</button><button class="btn sm" onclick="this.nextElementSibling.click()">Import Excel</button><input type="file" id="wImpor" accept=".xlsx,.xls,.csv" aria-label="File Excel data siswa" hidden onchange="aksiWali.importSiswa(this)"></div>
+      <p class="muted small" style="margin:10px 0 0">Template sudah berisi NISN dan nama siswa kelas ini. Isi di Excel, lalu import kembali.</p></div>
     <div class="card"><ul class="slist">${w.siswa.map((s, i) => { const b = s.bio, ortu = [b.ayah, b.ibu, b.wali].filter(Boolean).join(' / '), kurang = wajib.filter(k => !b[k]).length;
       return `<li style="flex-wrap:wrap"><span class="no">${i + 1}</span><div class="grow" style="flex-basis:60%"><b>${esc(s.nama)}</b>
         <div class="small muted">NISN ${esc(s.nis)}${b.jk ? ' · ' + (b.jk === 'L' ? 'Laki-laki' : 'Perempuan') : ''}${ortu ? ' · Orang tua: ' + esc(ortu) : ''}</div>
@@ -4147,6 +4236,29 @@ const aksiWali = {
       $$('[data-bio]').forEach(el => { if (el.value.trim()) d[el.dataset.bio] = el.value.trim(); });
       await simpanWali_('simpanBiodata', id, d); toast('Data siswa tersimpan');
     });
+  }),
+  templateSiswa: () => jalan(() => unduhTemplateSiswa_(S.w)),
+  importSiswa: el => jalan(async () => {
+    const f = el.files[0]; el.value = '';
+    if (!f) return;
+    if (f.size > 5 * 1048576) throw new Error('File Excel maksimal 5 MB.');
+    await muatXlsx_();
+    let wb;
+    try { wb = XLSX.read(await f.arrayBuffer(), { type: 'array', raw: true }); } catch(e){ throw new Error('File tidak bisa dibaca. Pakai file Excel (.xlsx) dari template.'); }
+    const lembar = wb.Sheets['Data siswa'] || wb.Sheets[wb.SheetNames[0]];
+    const { ubah, peringatan } = bacaImpor_(XLSX.utils.sheet_to_json(lembar, { header: 1, raw: true, defval: '' }), S.w.siswa);
+    const daftar = peringatan.length ? `<p style="margin:12px 0 4px"><b style="color:var(--warn)">Perlu diperiksa (${peringatan.length})</b></p><ul class="small" style="margin:0;padding-left:18px">${peringatan.slice(0, 30).map(p => `<li>${esc(p)}</li>`).join('')}${peringatan.length > 30 ? `<li>dan ${peringatan.length - 30} lainnya</li>` : ''}</ul>` : '';
+    if (!ubah.length) { await modal('Import data siswa', '<p>Tidak ada data baru di file ini.</p>' + daftar, 'Tutup', ''); return; }
+    const timpa = ubah.filter(x => Object.keys(x.d).some(k => x.s.bio[k] && x.s.bio[k] !== x.d[k])).length;
+    if (!await modal('Import data siswa', `<p>Data <b>${ubah.length} siswa</b> akan disimpan.${timpa ? ` Untuk ${timpa} siswa, sebagian isian lama diganti dengan isi file.` : ''}</p>${daftar}`, 'Simpan')) return;
+    let n = 0;
+    try {
+      for (const x of ubah) { await simpanWali_('simpanBiodata', x.s.id, Object.assign({}, x.s.bio, x.d)); n++; if (n % 5 === 0) toast(`Menyimpan ${n} dari ${ubah.length} siswa…`); }
+    } catch(e){
+      if (S.user) await gWali();
+      throw new Error(n ? `${n} dari ${ubah.length} siswa tersimpan, lalu terhenti: ${e.message} Import lagi file yang sama untuk melanjutkan.` : e.message);
+    }
+    await gWali(); toast(`Data ${n} siswa tersimpan`);
   }),
 
   /* pembinaan */
