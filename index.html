@@ -963,6 +963,7 @@ body[data-tema=sel] .pg-guru{z-index:1}
     <div class="crumb" id="crumb"></div>
     <div class="bannerdemo" id="bannerDemo" hidden></div>
     <div class="arsip" id="bannerArsip" hidden></div>
+    <div class="arsip" id="bannerLuring" role="status" hidden></div>
     <main id="main"></main>
     <nav id="navBawah" aria-label="Menu utama"></nav>
     <footer class="kaki"><span><b>Kelas Bu Eka</b> · <span id="kakiSekolah"></span></span><span id="kakiPeran"></span></footer>
@@ -993,6 +994,7 @@ const KOLOM = {
   Soal:      ['id', 'idTugas', 'nomor', 'pertanyaan', 'pilihan', 'kunci'], // pilihan = JSON array, kunci = indeks benar
   Materi:    ['id', 'idGuru', 'judul', 'deskripsi', 'kelas', 'fileId', 'fileNama', 'fileUrl', 'tautan', 'dibuat', 'kartu'],
   Sikap:     ['id', 'idKelas', 'idSiswa', 'tanggal', 'jenis', 'aspek', 'catatan'],
+  Riwayat:   ['idSiswa', 'idKelas', 'sampai'], // siswa di idKelas sampai dengan semester itu, lalu pindah
   Susulan:   ['idTugas', 'idSiswa', 'sampai'], // izin mengerjakan kuis setelah tenggat
   Tanya:     ['id', 'idKelas', 'idSiswa', 'sumber', 'idSumber', 'isi', 'dibuat', 'jawaban', 'dijawab'] // sumber = materi | tugas
 };
@@ -1006,6 +1008,8 @@ function semesterDari_(d) {
   else { const x = new Date(d); y = x.getFullYear(); m = x.getMonth() + 1; }
   return m >= 7 ? y + '-1' : (y - 1) + '-2';
 }
+/** Semester dari satu periode: bulan ("2026-07") atau semester ("2026-1"). */
+function semesterPeriode_(p) { return /^\d{4}-\d{2}$/.test(p) ? semesterDari_(p + '-01') : p; }
 function semesterKini_() { return semesterDari_(new Date()); }
 function namaSemester_(key) {
   const y = +String(key).slice(0, 4);
@@ -1033,6 +1037,7 @@ function daftarSemester(token) {
   ST.rowsMentah('Tugas').forEach(function (t) { ada[semesterDari_(t.tenggat)] = true; });
   ST.rowsMentah('Pertemuan').forEach(function (p) { ada[semesterDari_(p.tanggal)] = true; });
   ST.rowsMentah('Jadwal').forEach(function (j) { if (j.semester) ada[j.semester] = true; });
+  ((SNAP && SNAP.data.Semester) || []).forEach(function (s) { ada[s] = true; }); // semester yang datanya belum diambil
   return Object.keys(ada).sort().reverse().map(function (k) { return { key: k, nama: namaSemester_(k), kini: k === semesterKini_() }; });
 }
 const NAMA_HARI = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
@@ -1107,6 +1112,10 @@ function auth_(token, role) {
   const u = token ? ST.sesi.get(token) : null;
   if (!u) err_('SESI_HABIS');
   if (role && u.role !== role) err_('Akses ditolak.');
+  if (u.role === 'siswa') { // kelasnya bisa berubah setelah ia masuk
+    const s = ST.rowsMentah('Siswa').find(function (x) { return x.id === u.id; });
+    if (s && s.idKelas !== u.idKelas) return Object.assign({}, u, { idKelas: s.idKelas });
+  }
   return u;
 }
 function logout(token) { ST.sesi.remove(token); return true; }
@@ -1128,7 +1137,7 @@ function fotoKelas(token, idKelas) {
   const u = auth_(token, 'guru');
   cekKelas_(u, idKelas);
   const m = {};
-  siswaKelas_(idKelas).forEach(function (s) { if (s.foto) m[s.id] = s.foto; });
+  siswaKini_(idKelas).forEach(function (s) { if (s.foto) m[s.id] = s.foto; });
   return m;
 }
 function kartu_(list) {
@@ -1191,8 +1200,20 @@ function cekTugas_(u, idTugas) {
   cekKelas_(u, t.idKelas);
   return t;
 }
-function siswaKelas_(idKelas) { return ST.rows('Siswa').filter(function (s) { return s.idKelas === idKelas; }).sort(byNama_); }
-function petaSiswa_(idKelas) { const m = {}; siswaKelas_(idKelas).forEach(function (s) { m[s.id] = s; }); return m; }
+/** Kelas siswa pada satu semester: siswa yang sudah pindah tetap muncul di arsip kelas lamanya. */
+function kelasPada_(s, sem, riwayat) {
+  if (!sem) return s.idKelas;
+  const x = (riwayat || ST.rowsMentah('Riwayat')).filter(function (r) { return r.idSiswa === s.id && r.sampai >= sem; })
+    .sort(function (a, b) { return a.sampai.localeCompare(b.sampai); })[0];
+  return x ? x.idKelas : s.idKelas;
+}
+function siswaKelas_(idKelas, sem) {
+  const riwayat = ST.rowsMentah('Riwayat');
+  return ST.rows('Siswa').filter(function (s) { return kelasPada_(s, sem || SEMESTER_AKTIF, riwayat) === idKelas; }).sort(byNama_);
+}
+/** Siswa yang sekarang di kelas ini, apa pun semester yang sedang dilihat. */
+function siswaKini_(idKelas) { return ST.rows('Siswa').filter(function (s) { return s.idKelas === idKelas; }).sort(byNama_); }
+function petaSiswa_(idKelas, sem) { const m = {}; siswaKelas_(idKelas, sem).forEach(function (s) { m[s.id] = s; }); return m; }
 
 /* --- data guru --- */
 function guruData(token) {
@@ -1200,9 +1221,14 @@ function guruData(token) {
   const kelas = kelasSaya_(u), ids = kelas.map(function (k) { return k.id; });
   const siswa = ST.rows('Siswa'), kumpul = ST.rows('Kumpul'), soal = ST.rows('Soal');
   const g = ST.rows('Guru').find(function (x) { return x.id === u.id; }) || {};
-  const hit = function (id) { return siswa.filter(function (s) { return s.idKelas === id; }).length; };
+  const riwayat = ST.rowsMentah('Riwayat'), jml = {}, jmlKini = {};
+  siswa.forEach(function (s) {
+    const id = kelasPada_(s, SEMESTER_AKTIF, riwayat);
+    jml[id] = (jml[id] || 0) + 1; jmlKini[s.idKelas] = (jmlKini[s.idKelas] || 0) + 1;
+  });
+  const hit = function (id) { return jml[id] || 0; };
   return {
-    kelas: kelas.map(function (k) { return Object.assign(infoKelas_(k), { jumlahSiswa: hit(k.id), setelan: setelan_(k) }); }),
+    kelas: kelas.map(function (k) { return Object.assign(infoKelas_(k), { jumlahSiswa: hit(k.id), jumlahKini: jmlKini[k.id] || 0, setelan: setelan_(k) }); }),
     tugas: ST.rows('Tugas').filter(function (t) { return ids.indexOf(t.idKelas) >= 0; }).map(function (t) {
       const kk = kumpul.filter(function (k) { return k.idTugas === t.id; });
       return Object.assign(infoTugas_(t), {
@@ -1266,10 +1292,10 @@ function hapusKelas(token, idKelas) {
   });
 }
 
-function daftarSiswa(token, idKelas) {
+function daftarSiswa(token, idKelas, kini) {
   const u = auth_(token, 'guru');
   cekKelas_(u, idKelas);
-  return siswaKelas_(idKelas).map(function (s) { return { id: s.id, nis: s.nis, nama: s.nama, avatar: s.avatar || '', adaFoto: s.adaFoto === 'true' || !!s.foto }; });
+  return (kini ? siswaKini_ : siswaKelas_)(idKelas).map(function (s) { return { id: s.id, nis: s.nis, nama: s.nama, avatar: s.avatar || '', adaFoto: s.adaFoto === 'true' || !!s.foto }; });
 }
 
 /* --- siswa online: aplikasi siswa mengirim tanda aktif selama terbuka; online = aktif < 2 menit lalu --- */
@@ -1279,7 +1305,7 @@ function siswaOnline(token) {
   const u = auth_(token, 'guru'), contoh = { s1: 10, s3: 25, s7: 40, s2: 12 * 60, s8: 3 * 3600 };
   const out = [];
   kelasSaya_(u).forEach(function (k) {
-    siswaKelas_(k.id).forEach(function (s) {
+    siswaKini_(k.id).forEach(function (s) {
       const detik = AKTIF_DEMO[s.id] ? Math.floor((Date.now() - AKTIF_DEMO[s.id]) / 1000) : contoh[s.id];
       if (detik != null) out.push({ id: s.id, nama: s.nama, avatar: s.avatar || '', idKelas: k.id, kelas: k.nama, detik: detik, online: detik < 120 });
     });
@@ -1309,6 +1335,54 @@ function tambahSiswa(token, idKelas, teks) {
     ST.append('Siswa', baru);
     return { ditambah: baru.length, dilewati: lewat };
   });
+}
+
+function ubahKelas(token, idKelas, nama) {
+  const k = cekKelas_(auth_(token, 'guru'), idKelas);
+  if (!str_(nama)) err_('Nama kelas wajib diisi.');
+  ST.update('Kelas', ST.rows('Kelas').find(function (x) { return x.id === k.id; })._row, { nama: str_(nama) });
+  return true;
+}
+/** Hasil true: kata sandi ikut menjadi NISN baru karena siswa belum pernah mengganti sandi awalnya. */
+function ubahSiswa(token, idSiswa, nama, nis) {
+  const u = auth_(token, 'guru'), semua = ST.rows('Siswa'), s = semua.find(function (x) { return x.id === idSiswa; });
+  if (!s) err_('Siswa tidak ditemukan.');
+  cekKelas_(u, s.idKelas);
+  nama = str_(nama); nis = str_(nis);
+  if (!nama || !nis) err_('Nama dan NISN wajib diisi.');
+  if (/[\s;,]/.test(nis)) err_('NISN tidak valid.');
+  if (semua.some(function (x) { return x.nis === nis && x.id !== idSiswa; })) err_('NISN sudah dipakai siswa lain.');
+  const sandi = s.wajibGanti === 'true' && nis !== s.nis;
+  ST.update('Siswa', s._row, Object.assign({ nama: nama, nis: nis }, sandi ? { hash: ST.hash(nis, s.salt) } : {}));
+  return sandi;
+}
+/** Pindah kelas (mode demo; aturan lengkap ada di fungsi pindah_siswa di database). mulai: 'ini' | 'depan'. */
+function pindahSiswa(token, ids, idKelas, mulai) {
+  const u = auth_(token, 'guru'), kini = semesterKini_(), y = +kini.slice(0, 4);
+  const sampai = mulai === 'depan' ? kini : kini.slice(5) === '2' ? y + '-1' : (y - 1) + '-2';
+  cekKelas_(u, idKelas);
+  if (!ids.length) err_('Pilih minimal satu siswa.');
+  let n = 0;
+  ids.forEach(function (id) {
+    const s = ST.rowsMentah('Siswa').find(function (x) { return x.id === id; });
+    if (!s || s.idKelas === idKelas) return;
+    cekKelas_(u, s.idKelas);
+    const lama = kelasPada_(s, sampai), asal = kelasPada_(s, kini);
+    ST.remove('Riwayat', ST.rowsMentah('Riwayat').filter(function (r) { return r.idSiswa === id && r.sampai >= sampai; }).map(function (r) { return r._row; }));
+    if (lama !== idKelas) ST.append('Riwayat', [{ idSiswa: id, idKelas: lama, sampai: sampai }]);
+    ST.update('Siswa', s._row, { idKelas: idKelas });
+    n++;
+    if (mulai === 'depan') return;
+    ST.rowsMentah('Sikap').filter(function (c) { return c.idSiswa === id && c.idKelas === asal && semesterDari_(c.tanggal) === kini; })
+      .forEach(function (c) { ST.update('Sikap', c._row, { idKelas: idKelas }); });
+    const tugas = ST.rowsMentah('Tugas').filter(function (t) { return semesterDari_(t.tenggat) === kini; }), kumpul = ST.rowsMentah('Kumpul');
+    tugas.filter(function (t) { return t.idKelas === idKelas && t.jenis !== 'kuis'; }).forEach(function (b) {
+      const a = tugas.find(function (t) { return t.idKelas === asal && t.judul === b.judul && t.kategori === b.kategori && t.jenis === b.jenis; });
+      const c = a && kumpul.find(function (x) { return x.idTugas === a.id && x.idSiswa === id; });
+      if (c && !kumpul.some(function (x) { return x.idTugas === b.id && x.idSiswa === id; })) ST.append('Kumpul', [Object.assign({}, c, { id: ST.uid(), idTugas: b.id })]);
+    });
+  });
+  return n;
 }
 
 function hapusSiswa(token, idSiswa) {
@@ -1353,7 +1427,7 @@ function dataTerhapus(token, idKelas, idSiswa) {
   cekKelas_(u, idKelas);
   const hitung = function (n, cocok) { return ST.rowsMentah(n).filter(cocok).length; };
   const ids = {};
-  siswaKelas_(idKelas).forEach(function (s) { if (!idSiswa || s.id === idSiswa) ids[s.id] = true; });
+  siswaKini_(idKelas).forEach(function (s) { if (!idSiswa || s.id === idSiswa) ids[s.id] = true; });
   const milik = function (x) { return ids[x.idSiswa]; }, kelas = function (x) { return x.idKelas === idKelas; };
   return { siswa: Object.keys(ids).length, nilai: hitung('Kumpul', milik), absen: hitung('Absen', milik), sikap: hitung('Sikap', milik),
     tugas: hitung('Tugas', kelas), pertemuan: hitung('Pertemuan', kelas), jadwal: hitung('Jadwal', kelas), pengumuman: hitung('Pengumuman', kelas) };
@@ -1500,9 +1574,11 @@ function simpanNilaiBanyak(token, idTugas, daftar) {
 }
 
 /* --- nilai akhir & remedial --- */
-function hitungNilai_(kelas, tugas, kumpul, siswa) {
+/** dinilai: id tugas yang sudah dinilai guru, bila kumpul hanya berisi milik satu siswa. */
+function hitungNilai_(kelas, tugas, kumpul, siswa, dinilai) {
   const st = setelan_(kelas), now = new Date();
   const adaNilai = {}, peta = {};
+  (dinilai || []).forEach(function (id) { adaNilai[id] = true; });
   kumpul.forEach(function (k) { if (k.nilai !== '') adaNilai[k.idTugas] = true; peta[k.idTugas + '|' + k.idSiswa] = k; });
   return siswa.map(function (s) {
     const nilai = {}, kat = {};
@@ -1663,7 +1739,7 @@ function presensiHari(token, idKelas, tanggal) {
   return {
     sudah: !!p,
     jurnal: p ? { jamKe: p.jamKe, materi: p.materi, catatan: p.catatan } : { jamKe: '', materi: '', catatan: '' },
-    siswa: siswaKelas_(idKelas).map(function (s) {
+    siswa: siswaKelas_(idKelas, semesterDari_(tanggal)).map(function (s) {
       const a = ab[s.id];
       return { id: s.id, nis: s.nis, nama: s.nama, status: a ? a.status : 'H', ket: a ? a.ket : '', bukti: a ? (a.bukti || '') : '' };
     })
@@ -1676,8 +1752,8 @@ function simpanPresensi(token, idKelas, tanggal, data) {
   data = data || {};
   return ST.lock(function () {
     cekKelas_(u, idKelas);
-    const sk = petaSiswa_(idKelas);
-    const lama = ST.rows('Absen').filter(function (a) { return a.idKelas === idKelas && a.tanggal === tanggal; }).map(function (a) { return a._row; });
+    const sk = petaSiswa_(idKelas, semesterDari_(tanggal));
+    const lama = ST.rows('Absen').filter(function (a) { return a.idKelas === idKelas && a.tanggal === tanggal && sk[a.idSiswa]; }).map(function (a) { return a._row; });
     const baru = (data.absen || []).filter(function (a) { return sk[a.idSiswa] && ['I', 'S', 'A'].indexOf(a.status) >= 0; })
       .map(function (a) { return { id: ST.uid(), idKelas: idKelas, tanggal: tanggal, idSiswa: a.idSiswa, status: a.status, ket: str_(a.ket),
         bukti: /^drive:[A-Za-z0-9_-]{10,}$/.test(a.bukti || '') ? a.bukti : '' }; });
@@ -1714,7 +1790,7 @@ function rekapPresensi(token, idKelas, bulan) {
   return {
     kelas: infoKelas_(k), bulan: bulan,
     pertemuan: pert.map(function (p) { return { tanggal: p.tanggal, jamKe: p.jamKe, materi: p.materi, catatan: p.catatan }; }),
-    siswa: siswaKelas_(idKelas).map(function (s) {
+    siswa: siswaKelas_(idKelas, semesterDari_(bulan + '-01')).map(function (s) {
       const c = { I: 0, S: 0, A: 0 }, detail = {};
       ab.forEach(function (a) { if (a.idSiswa === s.id && c[a.status] != null) { c[a.status]++; detail[a.tanggal] = a.status; } });
       const H = Math.max(0, n - c.I - c.S - c.A);
@@ -1757,7 +1833,7 @@ function rekapSemester(token, idKelas, sem) {
   const adaPert = {}; pert.forEach(function (p) { adaPert[p.tanggal] = true; });
   const nBulan = bulan.map(function (b) { return pert.filter(function (p) { return p.tanggal.slice(0, 7) === b; }).length; });
   const n = pert.length;
-  const siswa = siswaKelas_(idKelas).map(function (s) {
+  const siswa = siswaKelas_(idKelas, sem).map(function (s) {
     const c = { I: 0, S: 0, A: 0 }, tidak = bulan.map(function () { return 0; });
     ab.forEach(function (a) {
       if (a.idSiswa !== s.id || c[a.status] == null || !adaPert[a.tanggal]) return;
@@ -1783,7 +1859,7 @@ function rekapJurnal(token, idKelas, periode) {
   if (!sem) cekBulan_(periode);
   const cocok = function (x) { return x.idKelas === idKelas && (sem ? semesterDari_(x.tanggal) === periode : x.tanggal.slice(0, 7) === periode); };
   const urut = {}, sk = {};
-  siswaKelas_(idKelas).forEach(function (s, i) { sk[s.id] = s; urut[s.id] = i; });
+  siswaKelas_(idKelas, semesterPeriode_(periode)).forEach(function (s, i) { sk[s.id] = s; urut[s.id] = i; });
   const ab = ST.rowsMentah('Absen').filter(function (a) { return cocok(a) && sk[a.idSiswa]; })
     .sort(function (a, b) { return urut[a.idSiswa] - urut[b.idSiswa]; });
   return {
@@ -1951,34 +2027,43 @@ function siswaData(token) {
   const u = auth_(token, 'siswa');
   const me = ST.rowsMentah('Siswa').find(function (x) { return x.id === u.id; });
   if (me && me.wajibGanti === 'true') err_('WAJIB_GANTI_SANDI');
-  const k = ST.rows('Kelas').find(function (x) { return x.id === u.idKelas; }) || {};
+  const idKelas = me ? kelasPada_(me, SEMESTER_AKTIF) : u.idKelas; // arsip: kelasnya pada semester itu
+  const kelasKini = ST.rows('Kelas').find(function (x) { return x.id === u.idKelas; }) || {};
+  const k = ST.rows('Kelas').find(function (x) { return x.id === idKelas; }) || {};
   const st = setelan_(k);
   const kumpul = ST.rows('Kumpul').filter(function (x) { return x.idSiswa === u.id; });
   const latihan = ST.rowsMentah('Tugas').filter(function (t) { return t.idKelas === u.idKelas && t.jenis === 'latihan'; })
     .sort(function (a, b) { return String(b.dibuat || b.tenggat).localeCompare(String(a.dibuat || a.tenggat)); })
     .map(function (t) { return Object.assign(infoTugas_(t), { soal: soalTugas_(t.id, true) }); })
     .filter(function (t) { return t.soal.length; });
-  const tugas = ST.rows('Tugas').filter(function (t) { return t.idKelas === u.idKelas && dinilai_(t); })
+  const tugasNilai = ST.rows('Tugas').filter(function (t) { return t.idKelas === idKelas && dinilai_(t); });
+  const dinilai = DEMO ? ST.rowsMentah('Kumpul').filter(function (x) { return x.nilai !== ''; }).map(function (x) { return x.idTugas; }) : SNAP.data.Dinilai;
+  // tanpa daftar dari database, nilai akhir belum bisa sama dengan milik guru, jadi tidak ditampilkan
+  const akhir = me && dinilai ? hitungNilai_(k, tugasNilai, kumpul, [me], dinilai)[0] : null;
+  const tugas = tugasNilai
     .sort(function (a, b) { return b.tenggat.localeCompare(a.tenggat); })
     .map(function (t) {
       const x = kumpul.find(function (y) { return y.idTugas === t.id; });
       const izin = t.jenis === 'kuis' ? susulan_(t.id, u.id) : '', batas = izin && new Date(izin) > new Date(t.tenggat) ? izin : t.tenggat;
       return Object.assign(infoTugas_(t), {
         batas: batas, susulan: batas !== t.tenggat, tutup: t.jenis === 'kuis' && adaSusulan_() && new Date() > new Date(batas),
+        nol: !!akhir && akhir.nilai[t.id].ket === '0' && akhir.nilai[t.id].r === '',
         status: status_(t, x), waktu: x && x.namaFile ? x.waktu : '', namaFile: x ? x.namaFile : '',
         nilai: x ? x.nilai : '', komentar: x ? x.komentar : '', remedial: x ? (x.remedial || '') : '',
         jawaban: x ? json_(x.jawaban, null) : null,
         soal: t.jenis === 'kuis' ? soalTugas_(t.id, !!(x && x.jawaban) && new Date() > new Date(t.tenggat)) : []
       });
     });
-  const pert = ST.rows('Pertemuan').filter(function (p) { return p.idKelas === u.idKelas; });
-  const ab = ST.rows('Absen').filter(function (a) { return a.idSiswa === u.id && a.idKelas === u.idKelas; })
+  const pert = ST.rows('Pertemuan').filter(function (p) { return p.idKelas === idKelas; });
+  const ab = ST.rows('Absen').filter(function (a) { return a.idSiswa === u.id && a.idKelas === idKelas; })
     .sort(function (a, b) { return b.tanggal.localeCompare(a.tanggal); });
   const c = { I: 0, S: 0, A: 0 };
   ab.forEach(function (a) { if (c[a.status] != null) c[a.status]++; });
   return {
     kkm: st.kkm, mapel: st.mapel, tugas: tugas, latihan: latihan, jadwal: k.id ? daftarJadwal_([k]) : [],
-    profil: { avatar: (me && me.avatar) || '', foto: (me && me.foto) || '' },
+    akhir: akhir && { nilai: akhir.akhir, predikat: akhir.predikat, tuntas: akhir.tuntas, bobot: st.bobot, rata: akhir.rata },
+    profil: Object.assign({ avatar: (me && me.avatar) || '', foto: (me && me.foto) || '' },
+      me ? { nama: me.nama, nis: me.nis, idKelas: me.idKelas, kelas: kelasKini.nama || '' } : {}),
     pengumuman: k.id ? daftarPengumuman_([k]) : [],
     tanya: tanyaKini_(token),
     materi: daftarMateri_(ST.rowsMentah('Materi').filter(function (m) { return json_(m.kelas, []).indexOf(u.idKelas) >= 0; }), []),
@@ -2274,7 +2359,7 @@ function semuaData(token) {
   const bersih = function (n, pred) {
     return ST.rowsMentah(n).filter(pred).map(function (r) { const x = Object.assign({}, r); delete x._row; delete x.hash; delete x.salt; return x; });
   };
-  return {
+  return Object.assign({
     Kelas: bersih('Kelas', function (k) { return kelas[k.id]; }),
     Siswa: bersih('Siswa', function (s) { return kelas[s.idKelas]; }),
     Tugas: bersih('Tugas', function (t) { return tugas[t.id]; }),
@@ -2287,7 +2372,26 @@ function semuaData(token) {
     Materi: bersih('Materi', function (m) { return m.idGuru === u.id; }),
     Sikap: bersih('Sikap', function (c) { return kelas[c.idKelas]; }),
     'Tanya Jawab': tanyaKini_(token) || []
-  };
+  }, DEMO ? cadanganDemo_(u) : {});
+}
+
+/** Data tambahan untuk mode demo; di Supabase berasal dari fungsi cadangan_guru. */
+function cadanganDemo_(u) {
+  const siswa = {}, out = { 'Wali Kelas': [], 'Data Orang Tua': [], 'Presensi Wali': [], Pembinaan: [], 'Skor Game': [], 'Soal Game': [] };
+  const kelas = kelasSaya_(u);
+  kelas.forEach(function (k) { siswaKini_(k.id).forEach(function (s) { siswa[s.id] = { kelas: k.nama, nis: s.nis, nama: s.nama }; }); });
+  kelas.forEach(function (k) {
+    const w = WALI_DEMO.kelas[k.id];
+    const g = ST.rowsMentah('SoalGame').find(function (x) { return x.idKelas === k.id; });
+    json_(g && g.soal, []).forEach(function (q) { out['Soal Game'].push({ kelas: k.nama, pertanyaan: q[0], benar: q[1], salah1: q[2], salah2: q[3] }); });
+    if (!w) return;
+    Object.keys(w.info).forEach(function (b) { out['Wali Kelas'].push({ kelas: k.nama, bagian: b, isi: w.info[b] }); });
+    Object.keys(w.biodata).forEach(function (id) { out['Data Orang Tua'].push(Object.assign({}, siswa[id], w.biodata[id])); });
+    Object.keys(w.harian).forEach(function (t) { Object.keys(w.harian[t]).forEach(function (id) { out['Presensi Wali'].push(Object.assign({ tanggal: t }, siswa[id], { status: w.harian[t][id].s, ket: w.harian[t][id].k })); }); });
+    w.catatan.forEach(function (c) { out.Pembinaan.push(Object.assign({}, siswa[c.idSiswa], { tanggal: c.tanggal, jenis: c.jenis, uraian: c.uraian, tindakLanjut: c.tindakLanjut, selesai: c.selesai })); });
+  });
+  ST.rowsMentah('SkorGame').forEach(function (g) { if (siswa[g.idSiswa]) out['Skor Game'].push(Object.assign({}, siswa[g.idSiswa], { game: g.game, terbaik: g.terbaik, kali: g.kali, terakhir: g.terakhir })); });
+  return out;
 }
 
 /* --- Tanya Bu Eka: pertanyaan siswa di bawah materi/tugas (mode demo; di Supabase diperiksa server) ---
@@ -2403,7 +2507,7 @@ function susunTukin_(bulan, bahan, rutin, ubah, sampai) {
   return { bulan: bulan, hari: hari, baris: hari.filter(function (x) { return x.volume; }), rekap: rekap, akhir: akhir };
 }
 
-/* --- wali kelas (mode demo; di Supabase disimpan server lewat wali-kelas.sql) --- */
+/* --- wali kelas (mode demo; di Supabase disimpan server lewat fungsi database) --- */
 const WALI_DEMO = { idKelas: '', kelas: {} };
 function waliDemo_(token) {
   const u = auth_(token, 'guru');
@@ -2482,7 +2586,7 @@ function dataGame(token, idKelas) {
   const skor = {};
   ST.rows('SkorGame').forEach(function (x) { (skor[x.idSiswa] = skor[x.idSiswa] || {})[x.game] = { terbaik: +x.terbaik, kali: +x.kali, terakhir: x.terakhir }; });
   return { papan: papan, soal: sg ? json_(sg.soal, []) : [],
-    siswa: siswaKelas_(idKelas).filter(function (s) { return guru || s.id === u.id || (papan && skor[s.id]); })
+    siswa: siswaKini_(idKelas).filter(function (s) { return guru || s.id === u.id || (papan && skor[s.id]); })
       .map(function (s) { return { id: s.id, nama: s.nama, avatar: s.avatar || '', skor: skor[s.id] || {} }; }) };
 }
 function simpanSoalGame(token, kelas, soal) {
@@ -2704,10 +2808,14 @@ const SB = DEMO ? null : supabase.createClient(KONFIG.SUPABASE_URL, KONFIG.SUPAB
   { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 
 async function rpc(fn, params) {
-  const { data, error } = await SB.rpc(fn, params);
+  // pengambilan data dibatasi 25 detik supaya halaman tidak menunggu selamanya; penyimpanan tidak dibatasi
+  const batas = /^(data_|siswa_online|foto_kelas)/.test(fn) ? new AbortController() : null, jam = batas && setTimeout(() => batas.abort(), 25000);
+  const minta = SB.rpc(fn, params);
+  const { data, error } = await (batas ? minta.abortSignal(batas.signal) : minta);
+  clearTimeout(jam);
   if (error) {
     const m = error.message || String(error);
-    if (/Failed to fetch|NetworkError|Load failed/i.test(m)) throw new Error('Tidak bisa terhubung ke server. Periksa koneksi internet.');
+    if (/Failed to fetch|NetworkError|Load failed|abort/i.test(m)) throw Object.assign(new Error('Tidak bisa terhubung ke server. Periksa koneksi internet.'), { luring: true });
     throw new Error(m);
   }
   return data;
@@ -2762,21 +2870,21 @@ async function unggah(u, f) {
 }
 
 /** Tanya jawab dimuat terpisah: bila gagal atau fungsinya belum ada di database, bagian lain tetap berjalan. */
-async function muatTanya_() {
+async function muatTanya_(tanyaLama) {
   if (S.tanpaTanya) return null;
   try { return await rpc('data_tanya', { p_token: S.user.token }); }
   catch (e) {
     if (/could not find the function/i.test(e.message)) S.tanpaTanya = true;
-    return (SNAP && SNAP.data.Tanya) || null;
+    return tanyaLama;
   }
 }
 /** Izin susulan kuis; null berarti databasenya belum mendukung, jadi kuis tetap bisa dikirim terlambat seperti dulu. */
-async function muatSusulan_() {
+async function muatSusulan_(susulanLama) {
   if (S.tanpaSusulan) return null;
   try { return await rpc('data_susulan', { p_token: S.user.token }); }
   catch (e) {
     if (tanpaFungsi_(e)) S.tanpaSusulan = true;
-    return (SNAP && SNAP.data.Susulan) || null;
+    return susulanLama;
   }
 }
 /** Jalankan perubahan lalu kembalikan daftar terbaru. */
@@ -2784,35 +2892,99 @@ async function ubahTanya_(t, fn, param) {
   await rpc(fn, Object.assign({ p_token: t }, param)); basi();
   return rpc('data_tanya', { p_token: t });
 }
-async function snap(maxUmur) {
-  if (SNAP && Date.now() - SNAP.waktu <= maxUmur) return;
-  if (!SNAP_PROSES) {
-    SNAP_PROSES = (async () => {
-      try {
-        const [data, tj, ss] = await Promise.all([rpc(S.user.role === 'guru' ? 'data_guru' : 'data_siswa', { p_token: S.user.token }), muatTanya_(), muatSusulan_()]);
-        data.Tanya = tj; data.Susulan = ss;
-        (data.Tugas || []).forEach(t => {
-          t.lampiranUrl = !t.lampiranId ? '' : t.lampiranId.indexOf('drive:') === 0 ? urlDrive(t.lampiranId.slice(6))
-            : KONFIG.SUPABASE_URL + '/storage/v1/object/public/lampiran/' + t.lampiranId.split('/').map(encodeURIComponent).join('/');
-        });
-        (data.Kumpul || []).forEach(k => { k.url = ''; });
-        (data.Materi || []).forEach(m => {
-          m.fileUrl = !m.fileId ? '' : m.fileId.indexOf('drive:') === 0 ? urlDrive(m.fileId.slice(6))
-            : KONFIG.SUPABASE_URL + '/storage/v1/object/public/lampiran/' + m.fileId.split('/').map(encodeURIComponent).join('/');
-        });
-        SNAP = { data: data, waktu: Date.now() };
-      } finally { SNAP_PROSES = null; }
-    })();
-  }
-  await SNAP_PROSES;
+/* Data terakhir disimpan di perangkat (IndexedDB) supaya tetap bisa dibaca saat sinyal putus. Dihapus saat keluar. */
+const simpanan_ = (() => {
+  let db;
+  const buka = () => db || (db = new Promise((res, rej) => {
+    const q = indexedDB.open('kelas-bu-eka', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('data');
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  }));
+  const jalankan = (mode, fn) => Promise.race([new Promise(r => setTimeout(r, 1500)), (async () => {
+    const t = (await buka()).transaction('data', mode), q = fn(t.objectStore('data'));
+    return new Promise((res, rej) => { t.oncomplete = () => res(q.result); t.onerror = t.onabort = () => rej(t.error); });
+  })()]).catch(() => undefined); // penyimpanan penuh atau diblokir: aplikasi tetap jalan tanpa salinan
+  return { ambil: k => jalankan('readonly', s => s.get(k)), simpan: (k, v) => jalankan('readwrite', s => { s.clear(); return s.put(v, k); }), kosongkan: () => jalankan('readwrite', s => s.clear()) };
+})();
+
+/* SNAP.bagian = data per semester ("2026-1", atau "semua"); SNAP.data = gabungannya.
+   Tabel ini yang dipisah per semester, sisanya selalu lengkap. */
+const PER_SEMESTER = ['Tugas', 'Kumpul', 'Soal', 'Pertemuan', 'Absen', 'Sikap', 'Pengumuman'];
+let VERSI_DATA = 0; // naik setiap ada perubahan, supaya hasil yang diambil sebelum perubahan tidak dianggap baru
+const kunciBagian_ = sem => S.user.role === 'guru' && !S.tanpaSemester && sem ? sem : 'semua';
+function gabungSnap_() {
+  const b = Object.values(SNAP.bagian).sort((x, y) => x.diambil - y.diambil), baru = b[b.length - 1], data = Object.assign({}, baru.data);
+  if (b.length > 1) PER_SEMESTER.forEach(n => {
+    const m = new Map();
+    b.forEach(x => (x.data[n] || []).forEach(o => m.set(o.id, o)));
+    data[n] = [...m.values()];
+  });
+  data.Tanya = baru.tanya; data.Susulan = baru.susulan;
+  SNAP.data = data;
 }
-const basi = () => { if (SNAP) SNAP.waktu = 0; };
+function siapkanData_(data) {
+  const url = id => !id ? '' : id.indexOf('drive:') === 0 ? urlDrive(id.slice(6))
+    : KONFIG.SUPABASE_URL + '/storage/v1/object/public/lampiran/' + id.split('/').map(encodeURIComponent).join('/');
+  (data.Tugas || []).forEach(t => { t.lampiranUrl = url(t.lampiranId); });
+  (data.Kumpul || []).forEach(k => { k.url = ''; });
+  (data.Materi || []).forEach(m => { m.fileUrl = url(m.fileId); });
+  return data;
+}
+/** { data, tanda }; tanpa data berarti belum berubah sejak tanda yang lama. */
+async function ambilData_(u, kunci, tanda) {
+  if (u.role !== 'guru') return { data: await rpc('data_siswa', { p_token: u.token }) };
+  if (!S.tanpaSemester) {
+    try { return await rpc('data_guru_semester', { p_token: u.token, p_semester: kunci === 'semua' ? '' : kunci, p_tanda: tanda || '' }); }
+    catch (e) { if (!tanpaFungsi_(e)) throw e; S.tanpaSemester = true; }
+  }
+  return { data: await rpc('data_guru', { p_token: u.token }) };
+}
+async function ambilBagian_(u, kunci) {
+  const versi = VERSI_DATA, ada = SNAP && SNAP.bagian[kunci], lama = ada || await simpanan_.ambil(u.id + '|' + kunci) || await simpanan_.ambil(u.id + '|semua');
+  try {
+    const [d, tanya, susulan] = await Promise.all([ambilData_(u, kunci, lama && lama.tanda), muatTanya_(lama ? lama.tanya : null), muatSusulan_(lama ? lama.susulan : null)]);
+    if (S.user !== u) return;
+    if (S.tanpaSemester) kunci = 'semua';
+    const b = { data: d.data ? siapkanData_(d.data) : lama.data, tanda: d.tanda || '', tanya: tanya, susulan: susulan, diambil: Date.now(), waktu: versi === VERSI_DATA ? Date.now() : 0 };
+    if (!SNAP) SNAP = { bagian: {} };
+    // bagian lain yang sudah basi atau tumpang tindih dibuang, supaya data yang sudah dihapus tidak muncul lagi
+    Object.keys(SNAP.bagian).forEach(k => { if (kunci === 'semua' || k === 'semua' || !SNAP.bagian[k].waktu) delete SNAP.bagian[k]; });
+    SNAP.bagian[kunci] = b; gabungSnap_();
+    S.luring = 0; tampilLuring_();
+    if (kunci === kunciBagian_(SEMESTER_AKTIF)) simpanan_.simpan(u.id + '|' + kunci, b).then(() => { if (!S.user) simpanan_.kosongkan(); });
+  } catch (e) {
+    if (!e.luring || !lama || S.user !== u) throw e;
+    if (!SNAP) SNAP = { bagian: {} };
+    if (!SNAP.bagian[kunci]) { SNAP.bagian[kunci] = Object.assign({}, lama, { waktu: 0 }); gabungSnap_(); }
+    S.luring = lama.diambil; S.cobaLagi = Date.now() + 10000; tampilLuring_();
+  }
+}
+/** Pastikan data satu semester ('' = semua) sudah ada dan umurnya tidak lebih dari maxUmur. */
+async function snap(maxUmur, sem = SEMESTER_AKTIF) {
+  const kunci = kunciBagian_(sem), ada = SNAP && (SNAP.bagian[kunci] || SNAP.bagian.semua);
+  if (ada && (Date.now() - ada.waktu <= maxUmur || (S.luring && Date.now() < S.cobaLagi))) return;
+  SNAP_PROSES = SNAP_PROSES || {};
+  if (!SNAP_PROSES[kunci]) {
+    const p = SNAP_PROSES[kunci] = ambilBagian_(S.user, kunci), daftar = SNAP_PROSES;
+    p.catch(() => {}).then(() => { delete daftar[kunci]; });
+  }
+  await SNAP_PROSES[kunci];
+}
+const basi = () => { VERSI_DATA++; if (SNAP) Object.values(SNAP.bagian).forEach(b => { b.waktu = 0; }); };
+/** Setelah menyimpan: ambil data terbaru. Bila gagal, jangan tampilkan data lama seolah-olah perubahannya hilang. */
+async function segarkan_() {
+  basi();
+  await Promise.allSettled(Object.values(SNAP_PROSES || {})); // yang dimulai sebelum penyimpanan
+  S.cobaLagi = 0;
+  await snap(0).catch(() => { S.luring = 1; });
+  if (S.luring) throw new Error('Perubahan sudah tersimpan, tetapi daftar terbaru belum bisa dimuat. Buka lagi halaman ini saat sinyal kembali.');
+}
 const SEGAR = 15000; // data dianggap masih baru selama 15 detik
 
 /* Nama fungsi sama dengan fungsi logika; isinya memanggil server lalu menghitung di perangkat. */
 const API = {
   async login(role, user, pass) {
-    SNAP = null;
+    SNAP = null; SNAP_PROSES = null;
     const p = { p_peran: role, p_user: user, p_sandi: pass };
     const r = await rpc('login', Object.assign({ p_perangkat: idPerangkat_() }, p))
       .catch(e => { if (tanpaFungsi_(e)) return rpc('login', p); throw e; });
@@ -2832,15 +3004,18 @@ const API = {
   async tambahKelas(t, nama, mapel) { const id = await rpc('tambah_kelas', { p_token: t, p_nama: nama, p_mapel: mapel }); basi(); return id; },
   async simpanSetelan(t, k, d) { await rpc('simpan_setelan', { p_token: t, p_kelas: k, p_data: d }); basi(); return true; },
   async hapusKelas(t, k) { await rpc('hapus_kelas', { p_token: t, p_kelas: k }); basi(); return true; },
-  async daftarSiswa(t, k) { await snap(SEGAR); return daftarSiswa(t, k); },
+  async daftarSiswa(t, k, kini) { await snap(SEGAR); return daftarSiswa(t, k, kini); },
+  async ubahKelas(t, k, nama) { await rpc('ubah_kelas', { p_token: t, p_kelas: k, p_nama: nama }); basi(); return true; },
+  async ubahSiswa(t, id, nama, nis) { const r = await rpc('ubah_siswa', { p_token: t, p_siswa: id, p_nama: nama, p_nis: nis }); basi(); return r; },
+  async pindahSiswa(t, ids, k, mulai) { const n = await rpc('pindah_siswa', { p_token: t, p_siswa: ids, p_kelas: k, p_mulai: mulai }); basi(); return n; },
   async tambahSiswa(t, k, teks) { const r = await rpc('tambah_siswa', { p_token: t, p_kelas: k, p_teks: teks }); basi(); return r; },
   async hapusSiswa(t, id) { await rpc('hapus_siswa', { p_token: t, p_siswa: id }); basi(); return true; },
   async hapusSemuaSiswa(t, k) { const n = await rpc('hapus_semua_siswa', { p_token: t, p_kelas: k }); basi(); return n; },
   resetSandi: (t, id) => rpc('reset_sandi', { p_token: t, p_siswa: id }),
-  async dataTerhapus(t, k, id) { await snap(SEGAR); return dataTerhapus(t, k, id); },
+  async dataTerhapus(t, k, id) { await snap(SEGAR, ''); return dataTerhapus(t, k, id); },
   async aturSusulan(t, idTugas, idSiswa, sampai) {
     await rpc('atur_susulan', { p_token: t, p_tugas: idTugas, p_siswa: idSiswa, p_sampai: sampai || null });
-    basi(); await snap(0); return monitor(t, idTugas);
+    await segarkan_(); return monitor(t, idTugas);
   },
 
   async buatTugas(t, d) {
@@ -2865,7 +3040,7 @@ const API = {
   async hapusTugas(t, id) { await rpc('hapus_tugas', { p_token: t, p_tugas: id }); basi(); return true; },
   async monitor(t, id) { await snap(0); return monitor(t, id); },
   async simpanNilaiBanyak(t, id, daftar) {
-    await rpc('simpan_nilai', { p_token: t, p_tugas: id, p_daftar: daftar }); basi(); await snap(0); return monitor(t, id);
+    await rpc('simpan_nilai', { p_token: t, p_tugas: id, p_daftar: daftar }); await segarkan_(); return monitor(t, id);
   },
   async bukaFile(t, idKumpul) {
     const k = ST.rows('Kumpul').find(x => x.id === idKumpul);
@@ -2877,7 +3052,7 @@ const API = {
   async tabelNilai(t, k) { await snap(SEGAR); return tabelNilai(t, k); },
   async daftarRemedial(t, k) { await snap(SEGAR); return daftarRemedial(t, k); },
   async simpanRemedial(t, id, daftar) {
-    await rpc('simpan_remedial', { p_token: t, p_tugas: id, p_daftar: daftar }); basi(); await snap(0);
+    await rpc('simpan_remedial', { p_token: t, p_tugas: id, p_daftar: daftar }); await segarkan_();
     const tg = ST.rows('Tugas').find(x => x.id === id);
     return daftarRemedial(t, tg.idKelas);
   },
@@ -2885,15 +3060,15 @@ const API = {
   async simpanJadwal(t, d) { const id = await rpc('simpan_jadwal', { p_token: t, p_data: d }); basi(); return id; },
   async hapusJadwal(t, id) { await rpc('hapus_jadwal', { p_token: t, p_id: id }); basi(); return true; },
 
-  async presensiHari(t, k, tgl) { await snap(SEGAR); return presensiHari(t, k, tgl); },
+  async presensiHari(t, k, tgl) { await snap(SEGAR, semesterDari_(tgl)); return presensiHari(t, k, tgl); },
   async simpanPresensi(t, k, tgl, d) { await rpc('simpan_presensi', { p_token: t, p_kelas: k, p_tanggal: tgl, p_data: d }); basi(); return true; },
   async hapusPresensi(t, k, tgl) { await rpc('hapus_presensi', { p_token: t, p_kelas: k, p_tanggal: tgl }); basi(); return true; },
-  async rekapPresensi(t, k, b) { await snap(SEGAR); return rekapPresensi(t, k, b); },
-  async tabelPresensi(t, k, b) { await snap(SEGAR); return tabelPresensi(t, k, b); },
-  async rekapJurnal(t, k, p) { await snap(SEGAR); return rekapJurnal(t, k, p); },
-  async rekapSemester(t, k, sem) { await snap(SEGAR); return rekapSemester(t, k, sem); },
-  async laporanOrtu(t, k, sem) { await snap(SEGAR); return laporanOrtu(t, k, sem); },
-  async tabelSemester(t, k, sem, b) { await snap(SEGAR); return tabelSemester(t, k, sem, b); },
+  async rekapPresensi(t, k, b) { await snap(SEGAR, semesterPeriode_(b)); return rekapPresensi(t, k, b); },
+  async tabelPresensi(t, k, b) { await snap(SEGAR, semesterPeriode_(b)); return tabelPresensi(t, k, b); },
+  async rekapJurnal(t, k, p) { await snap(SEGAR, semesterPeriode_(p)); return rekapJurnal(t, k, p); },
+  async rekapSemester(t, k, sem) { await snap(SEGAR, sem); return rekapSemester(t, k, sem); },
+  async laporanOrtu(t, k, sem) { await snap(SEGAR); await snap(SEGAR, sem); return laporanOrtu(t, k, sem); },
+  async tabelSemester(t, k, sem, b) { await snap(SEGAR, sem); return tabelSemester(t, k, sem, b); },
 
   async siswaData(t) { await snap(0); return siswaData(t); },
   // kuis
@@ -2939,7 +3114,7 @@ const API = {
   simpanCatatanWali: (t, d) => rpc('simpan_catatan_wali', { p_token: t, p_data: d }),
   hapusCatatanWali: (t, id) => rpc('hapus_catatan_wali', { p_token: t, p_id: id }),
   // laporan tukin
-  async bahanTukin(t, b) { await snap(SEGAR); return bahanTukin(t, b); },
+  async bahanTukin(t, b) { await snap(SEGAR, semesterPeriode_(b)); return bahanTukin(t, b); },
   dataTukin: (t, b) => rpc('data_tukin', { p_token: t, p_bulan: b }),
   simpanTukin: (t, bagian, d) => rpc('simpan_tukin', { p_token: t, p_bagian: bagian, p_data: d }),
   // lain-lain
@@ -2947,7 +3122,13 @@ const API = {
   async deskripsiRapor(t, k) { await snap(SEGAR); return deskripsiRapor(t, k); },
   dataDeskripsi: (t, k, sem) => rpc('data_deskripsi', { p_token: t, p_kelas: k, p_semester: sem }),
   simpanDeskripsi: (t, k, sem, d) => rpc('simpan_deskripsi', { p_token: t, p_kelas: k, p_semester: sem, p_data: d }),
-  async semuaData(t) { await snap(0); return semuaData(t); },
+  async semuaData(t) {
+    // bila fungsinya belum ada di database, unduhan tetap jalan tanpa data tambahan
+    const tambahan = await rpc('cadangan_guru', { p_token: t }).catch(e => { if (tanpaFungsi_(e)) return null; throw e; });
+    await snap(0, '');
+    if (S.luring) throw new Error('Tidak bisa terhubung ke server, jadi data terbaru belum bisa diunduh.');
+    return Object.assign(semuaData(t), tambahan || {}, { _kurang: !tambahan });
+  },
   async unggahBukti(t, idKelas, idSiswa, tanggal, f) {
     if (!DRIVE) throw new Error('Lampiran bukti memerlukan penyimpanan Google Drive (DRIVE_URL).');
     const r = await drive({ aksi: 'unggah_bukti', token: t, idKelas: idKelas, idSiswa: idSiswa, tanggal: tanggal,
@@ -3300,8 +3481,41 @@ function rayakan_(){
 }
 const MUAT_ = '<div class="muat"><svg viewBox="0 0 48 60" aria-hidden="true"><path d="M24 58V30M24 34C22 20 12 14 3 15c0 12 10 20 21 19zM24 30C26 16 36 10 45 11c0 12-10 20-21 19z" fill="#58ad3f" stroke="#2f7a2b" stroke-width="3" stroke-linejoin="round"/></svg>Memuat…</div>';
 
+/* ================= Tombol Kembali =================
+   Riwayat browser mencatat menu yang dibuka. t = menu, atau menu + '/' untuk halaman di dalamnya (nilai tugas, kuis, game).
+   lapis = dialog atau menu samping, sehingga tombol Kembali menutupnya lebih dulu. */
+let TEMPAT = '', SETELAH_MAJU = null;
+function jejak_(tempat, ganti){
+  const st = history.state || {};
+  if (ganti || !st.kbe || st.lapis) history.replaceState({ kbe: 1, t: tempat }, '');
+  else if (st.t !== tempat) history.pushState({ kbe: 1, t: tempat }, '');
+  TEMPAT = tempat;
+}
+function tandaiLapis_(){ const st = history.state || {}; if (st.kbe && !st.lapis) history.pushState({ kbe: 1, t: TEMPAT, lapis: 1 }, ''); }
+function tutupLapis_(){
+  if (!$('#dlg').hidden){
+    const b = $('#mBatal').hidden ? $('#mOk') : $('#mBatal');
+    if (b.disabled) tandaiLapis_(); else b.click(); // sedang menyimpan: dialog tetap terbuka
+    return true;
+  }
+  if (document.body.classList.contains('menu-buka')){ tutupMenu(); return true; }
+  if (!$('#menuProfil').hidden){ tutupMenuProfil(); return true; }
+  return false;
+}
+window.addEventListener('popstate', e => {
+  const st = e.state;
+  if (SETELAH_MAJU){ const f = SETELAH_MAJU; SETELAH_MAJU = null; return f(); }
+  if (!S.user || !st || !st.kbe || tutupLapis_()) return;
+  const tab = st.t.replace('/', '');
+  if (tab === TEMPAT) return history.back(); // sisa dialog atau halaman yang sama: lanjut mundur
+  if (!(S.label || {})[tab]) return;
+  if (!adaUbah_()) return go(tab, true, true);
+  SETELAH_MAJU = () => go(tab); // kembali ke tempat semula dulu, lalu tanyakan
+  history.forward();
+});
 function modal(judul, isi, ok, batal){
   return new Promise(res => {
+    if (S.user) tandaiLapis_();
     $('#mJudul').textContent = judul; $('#mIsi').innerHTML = isi;
     $('#mOk').textContent = ok || 'Simpan'; $('#mBatal').textContent = batal || 'Batal'; $('#mBatal').hidden = batal === '';
     $('#dlg').hidden = false;
@@ -3322,6 +3536,8 @@ function dialogIsi_(judul, isi, simpan, ok){
   };
   return p;
 }
+/** Pesan yang jelas bila file SQL terbaru belum dijalankan. */
+const perluSql_ = p => p.catch(e => { throw tanpaFungsi_(e) ? new Error('Database perlu diperbarui dulu. Jalankan file kelas-bu-eka.sql di Supabase, lalu coba lagi.') : e; });
 const TERHAPUS_SISWA = 'deskripsi rapor, pertanyaan ke guru, skor game, serta data orang tua dan pembinaan di Wali Kelas, bila ada';
 /** Konfirmasi hapus yang menyebutkan isinya. rincian = [[jumlah, keterangan]]; bila ada isinya, guru harus mengetik HAPUS. */
 function dialogHapus_(judul, rincian, lain, hapus){
@@ -3546,17 +3762,24 @@ function unduhBlob_(blob, namaFile){
 const keTSV = rows => rows.map(r => r.map(v => String(v == null ? '' : v).replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
 
 /* Pemanggil Supabase (lewat API), atau fungsi lokal saat mode demo */
+/* Hasil pembacaan data untuk halaman yang sudah ditinggalkan diabaikan, supaya tidak menimpa menu yang sedang dibuka.
+   Penyimpanan dan unduhan tidak termasuk: keduanya tetap diselesaikan. */
+let LANGKAH = 0;
+const BACA_ = new Set(['guruData', 'dasbor', 'siswaData', 'daftarSiswa', 'fotoKelas', 'monitor', 'rekapNilai', 'daftarRemedial', 'deskripsiRapor', 'dataDeskripsi',
+  'presensiHari', 'rekapPresensi', 'rekapSemester', 'laporanOrtu', 'dataSikap', 'dataGame', 'dataWali', 'bahanTukin', 'dataTukin', 'dataTerhapus']);
 function call(fn, ...args){
   busy(true);
+  const langkah = LANGKAH, lewat = () => BACA_.has(fn) && langkah !== LANGKAH;
   const p = DEMO
     ? new Promise((res, rej) => setTimeout(() => { try { const r = window[fn](...args); res(r === undefined ? null : JSON.parse(JSON.stringify(r))); } catch(e){ rej(e); } }, 150))
     : API[fn](...args);
-  return p.then(r => { busy(false); return r; }, e => {
+  return p.then(r => { busy(false); return lewat() ? new Promise(() => {}) : r; }, e => {
     busy(false);
     const m = String((e && e.message) || e).replace(/^Error:\s*/, '');
     if (m.indexOf('SESI_HABIS') >= 0){ keluar(true); throw new Error('Sesi berakhir, silakan masuk lagi.'); }
     if (m.indexOf('WAJIB_GANTI_SANDI') >= 0 && S.user){ S.user.wajibGanti = true; tampilWajibGanti(); throw new Error('Ganti kata sandi dulu sebelum melanjutkan.'); }
-    throw new Error(m);
+    if (lewat()) return new Promise(() => {});
+    throw Object.assign(new Error(m), { luring: !!(e && e.luring) });
   });
 }
 async function jalan(fn){ try { await fn(); } catch(e){ toast(e.message, true); } }
@@ -3606,7 +3829,8 @@ $('#btnLogin').onclick = () => jalan(async () => {
   const m = $('#vLogin .mata'); if (m) m.innerHTML = MATA_BUKA;
   masuk(u);
 });
-$('#btnMenu').onclick = () => document.body.classList.toggle(window.innerWidth >= 900 ? 'menu-tutup' : 'menu-buka');
+const bukaMenu_ = () => { if (document.body.classList.toggle('menu-buka')) tandaiLapis_(); };
+$('#btnMenu').onclick = () => window.innerWidth >= 900 ? document.body.classList.toggle('menu-tutup') : bukaMenu_();
 $('#tirai').onclick = () => tutupMenu();
 function tutupMenu(){ document.body.classList.remove('menu-buka'); }
 function inisial(n){ return String(n || '?').replace(/,.*$/, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join(''); }
@@ -3641,7 +3865,6 @@ const ikon = (k, ukuran) => `<svg viewBox="0 0 24 24" width="${ukuran || 20}" he
 function masuk(u){
   S.user = u; S.g = null; store('tugas_sesi', u);
   $('#vLogin').hidden = true; $('#vApp').hidden = false;
-  $('#hNama').textContent = u.nama;
   tampilAvatarAtas();
   $('#bannerDemo').hidden = !u.demo;
   if (u.demo) $('#bannerDemo').innerHTML = `<span><b>Akun demo.</b> Semua data di sini hanya contoh dan bisa dilihat pengunjung lain. Jangan isi data asli.</span>`
@@ -3654,7 +3877,7 @@ function masuk(u){
   $('#pita').onclick = () => act.pilihSemester();
   $('#brandSub').textContent = u.role === 'guru' ? 'Panel Guru' : 'Panel Siswa';
   $('#kakiSekolah').textContent = NAMA_SEKOLAH;
-  $('#kakiPeran').textContent = u.role === 'guru' ? 'Masuk sebagai guru' : 'Siswa ' + (u.kelas || '') + ' · NISN ' + (u.nis || '');
+  tampilNama_();
   const menu = u.role === 'guru'
     ? [['beranda','Beranda','rumah'],['h','PEMBELAJARAN'],['jadwal','Jadwal Mengajar'],['materi','Bank Materi'],['tugas','Tugas & Kuis'],['tanya','Pertanyaan Siswa'],['game','Game Siswa'],
        ['h','KELAS'],['kelas','Kelas & Siswa'],['presensi','Presensi & Jurnal'],['umum','Pengumuman'],['h','PENILAIAN'],['nilai','Nilai'],['sikap','Catatan Sikap'],['laporan','Laporan Orang Tua'],['h','TUGAS TAMBAHAN'],['wali','Wali Kelas'],['h','LAPORAN KINERJA'],['tukin','Laporan Tukin'],['h','AKUN'],['akun','Pengaturan','atur']]
@@ -3671,12 +3894,17 @@ function masuk(u){
   $('#navBawah').innerHTML = (u.role === 'siswa' ? [['beranda','Beranda','rumah'],['tugas','Tugas','tugas'],['materi','Materi','materi'],['game','Game','game'],['nilai','Nilai','nilai'],['akun','Akun','akun']]
     : [['beranda','Beranda','rumah'],['presensi','Presensi','presensi'],['tugas','Tugas','tugas'],['nilai','Nilai','nilai'],['menu','Menu','menu']])
     .map(m => `<button data-tab="${m[0]}">${ikon(m[2], 24)}<span>${m[1]}</span></button>`).join('');
-  $$('#navBawah button').forEach(b => b.onclick = () => b.dataset.tab === 'menu' ? document.body.classList.toggle('menu-buka') : go(b.dataset.tab));
-  S.online = null; S.onlineSemua = false; S.tanpaOnline = false; S.galatOnline = false; S.tanpaTanya = false; S.tanpaSusulan = false; S.tanyaBuka = ''; S.drafTanya = {}; S.tabTanya = ''; S.tanyaFilter = '';
+  $$('#navBawah button').forEach(b => b.onclick = () => b.dataset.tab === 'menu' ? bukaMenu_() : go(b.dataset.tab));
+  S.online = null; S.onlineSemua = false; S.tanpaOnline = false; S.galatOnline = false; S.tanpaTanya = false; S.tanpaSusulan = false; S.tanpaSemester = false; S.luring = 0; S.cobaLagi = 0; tampilLuring_(); S.tanyaBuka = ''; S.drafTanya = {}; S.tabTanya = ''; S.tanyaFilter = '';
   if (u.role === 'siswa') denyutOnline_();
   if (!DEMO && load('dikenal_' + u.id) !== 1) API.kenaliPerangkat(u.token).then(() => store('dikenal_' + u.id, 1), () => {});
   if (u.role === 'siswa' && u.wajibGanti) return tampilWajibGanti();
-  go('beranda');
+  go('beranda', true, true);
+}
+function tampilNama_(){
+  const u = S.user;
+  $('#hNama').textContent = u.nama;
+  $('#kakiPeran').textContent = u.role === 'guru' ? 'Masuk sebagai guru' : 'Siswa ' + (u.kelas || '') + ' · NISN ' + (u.nis || '');
 }
 function tampilSemester(){
   const kini = SEMESTER_AKTIF === semesterKini_();
@@ -3703,13 +3931,15 @@ function tampilWajibGanti(){
 function setCrumb(hal){
   const label = S.label || {}, jalur = String(hal || '').split(' / '), judul = jalur.pop();
   const tab = Object.keys(label).find(k => label[k] === hal || (jalur.length && label[k].startsWith(jalur[0]))) || S.tab || 'akun';
+  if (jalur.length){ S.tab = tab; LANGKAH++; jejak_(tab + '/'); } // halaman di dalam sebuah menu
   $('#crumb').classList.toggle('kosong', hal === label.beranda);
   $('#crumb').innerHTML = `<span class="cr-ik" style="background:${WARNA_TAB[tab]}">${ikon((S.ikonTab || {})[tab] || tab, 28)}</span>
     <div>${jalur.length ? `<small><a href="#" onclick="go('${tab}');return false">${esc(jalur.join(' / '))}</a></small>` : ''}<h1>${esc(judul)}</h1></div>`;
 }
 /* Perubahan yang belum disimpan: tanya dulu sebelum halaman diganti */
 const isiPresensi_ = () => JSON.stringify([$$('.hisa button.on').map(b => b.dataset.s), $$('.ket').map(i => i.value), S.presBukti, ['#jJam', '#jMateri', '#jCatatan'].map(s => $(s).value)]);
-const adaUbah_ = () => !!(S.waliUbah || ($('#jMateri') && isiPresensi_() !== S.presAwal) || ($('#dlKom') && Object.keys(catatDraf_()).length) || deskUbah_() || remedialUbah_().length);
+const adaUbah_ = () => !!(S.waliUbah || ($('#jMateri') && isiPresensi_() !== S.presAwal) || ($('#dlKom') && Object.keys(catatDraf_()).length) || deskUbah_() || soalUbah_() || remedialUbah_().length);
+const soalUbah_ = () => { if (!$('#edSoal')) return false; bacaSoalEditor(); return JSON.stringify(S.soalEdit) !== S.soalAwal; };
 const deskUbah_ = () => !!($('.desk') && S.deskUbah && Object.keys(S.deskUbah).length);
 const bolehPindah_ = async () => { if (deskUbah_()) await simpanDesk_().catch(() => {}); return bersihAtauTanya_(); };
 const bersihAtauTanya_ = async () => !adaUbah_() || await tanya('Perubahan di halaman ini belum disimpan. Tinggalkan tanpa menyimpan?');
@@ -3721,10 +3951,12 @@ function keluar(diam, yakin){
   if (S.user && !diam) call('logout', S.user.token).catch(() => {});
   S.user = null; S.g = null; S.online = null; S.notif = null; S.lencana = null; S.dgame = null; S.sdata = null; S.game = null; S.w = null; S.waliUbah = false; store('tugas_sesi');
   cacheCfg_('akun', null);
+  SNAP = null; SNAP_PROSES = null; S.luring = 0; tampilLuring_(); LANGKAH++;
+  if (!DEMO) simpanan_.kosongkan();
   $('#vApp').hidden = true; $('#vLogin').hidden = false; main.innerHTML = '';
   document.body.classList.remove('siswa', 'guru'); tutupMenuProfil();
 }
-function go(tab, yakin){
+function go(tab, yakin, mundur){
   if (!yakin && adaUbah_()) return pindah_(() => go(tab, true));
   S.waliUbah = false;
   const kini = semesterKini_();
@@ -3736,10 +3968,25 @@ function go(tab, yakin){
     ? {beranda: gBeranda, jadwal: gJadwal, umum: gUmum, tugas: gTugas, materi: gMateri, tanya: gTanya, presensi: gPresensi, game: gGame, nilai: gNilai, sikap: gSikap, laporan: gLaporan, wali: gWali, tukin: gTukin, kelas: gKelas, akun: vAkun}
     : {beranda: sBeranda, tugas: sTugas, materi: sMateri, game: sGame, nilai: sNilai, akun: vAkun};
   if (S.user.role === 'siswa' && S.user.wajibGanti) return tampilWajibGanti();
-  S.tab = tab; S.game = null; document.body.classList.remove('main-game');
+  S.tab = tab; S.game = null; LANGKAH++; jejak_(tab, mundur); document.body.classList.remove('main-game');
   main.classList.remove('diam'); main.innerHTML = MUAT_;
-  jalan(async () => { await r[tab](); setTimeout(() => { if (S.tab === tab) main.classList.add('diam'); }, 900); });
+  r[tab]().then(() => setTimeout(() => { if (S.tab === tab) main.classList.add('diam'); }, 900), e => {
+    if (S.user && S.tab === tab && $('#main > .muat')) main.innerHTML = kartuGagal_(e); else toast(e.message, true);
+  });
 }
+function kartuGagal_(e){
+  return `<div class="card" id="kGagal" style="text-align:center;padding:28px 20px"><h2>Halaman belum bisa dimuat</h2>
+    <p class="muted">${esc(e.message)}</p>
+    ${e.luring ? '<p class="small muted">Halaman ini perlu internet. Data Anda di server tetap aman.</p>' : ''}
+    <button class="btn" style="min-height:48px" onclick="act.cobaLagi()">Coba lagi</button></div>`;
+}
+/** Pita "data terakhir" saat sinyal putus. S.luring = waktu data itu diambil. */
+function tampilLuring_(){
+  const b = $('#bannerLuring'); if (!b) return;
+  b.hidden = !S.luring || !S.user;
+  if (!b.hidden) b.innerHTML = `<span><b>Tidak ada sinyal.</b> ${S.luring > 1 ? 'Ini data terakhir, ' + tgl(new Date(S.luring).toISOString()) + '.' : 'Data di layar mungkin belum terbaru.'}</span><button class="btn sec sm" onclick="act.cobaLagi()">Coba lagi</button>`;
+}
+window.addEventListener('online', () => { S.cobaLagi = 0; if (S.user && $('#kGagal')) act.cobaLagi(); });
 
 /* ================= GURU: Beranda ================= */
 async function gBeranda(){
@@ -4248,7 +4495,7 @@ async function gNilai(idK){
     const r = S.desk = await muatDesk_(id); S.deskUbah = {};
     main.innerHTML = top + `
       <div class="card"><h2>Deskripsi capaian rapor</h2>
-        <p class="muted small">Dibuat otomatis dari nilai Tugas dan Ulangan Harian: materi dengan nilai tertinggi dan terendah tiap siswa. Kalimat bisa diubah langsung. ${r.lokal ? 'Perubahan hanya tersimpan di perangkat ini sampai file perbaikan-5-10.sql dijalankan di Supabase.' : 'Perubahan tersimpan otomatis untuk semester ' + esc(namaSemester_(r.semester)) + ' dan terbuka juga di perangkat lain.'} Nama materi diambil dari judul tugas (bagian setelah tanda “—” bila ada).</p>
+        <p class="muted small">Dibuat otomatis dari nilai Tugas dan Ulangan Harian: materi dengan nilai tertinggi dan terendah tiap siswa. Kalimat bisa diubah langsung. ${r.lokal ? 'Perubahan hanya tersimpan di perangkat ini sampai file kelas-bu-eka.sql dijalankan di Supabase.' : 'Perubahan tersimpan otomatis untuk semester ' + esc(namaSemester_(r.semester)) + ' dan terbuka juga di perangkat lain.'} Nama materi diambil dari judul tugas (bagian setelah tanda “—” bila ada).</p>
         <div class="row"><button class="btn sec sm" onclick="act.salinDeskripsi()">Salin semua untuk e-Rapor</button>
           <button class="btn sec sm" onclick="act.resetDeskripsi()">Kembalikan ke teks otomatis</button></div></div>
       ${r.siswa.map((s, i) => `<div class="card item">
@@ -4335,11 +4582,11 @@ async function gKelas(sel){
   const d = S.g = await call('guruData', S.user.token);
   if (sel) S.kelasSel = sel;
   const idK = pilihKelas('kelasSel'), kelas = d.kelas.find(k => k.id === idK);
-  const siswa = idK ? await call('daftarSiswa', S.user.token, idK) : [];
+  const siswa = idK ? await call('daftarSiswa', S.user.token, idK, true) : [];
   main.innerHTML = `
     <div class="card"><h2>Kelas</h2>
       <div class="row"><input id="kNama" placeholder="Nama kelas, mis. X IPA 1"><input id="kMapel" placeholder="Mapel (opsional)"><button class="btn" onclick="act.tambahKelas()">Tambah</button></div>
-      <div class="chips" style="margin-top:12px">${d.kelas.map(k => `<button class="chip ${k.id === idK ? 'on' : ''}" onclick="jalan(() => gKelas('${k.id}'))">${esc(k.nama)}<small>${k.jumlahSiswa}</small></button>`).join('')}</div>
+      <div class="chips" style="margin-top:12px">${d.kelas.map(k => `<button class="chip ${k.id === idK ? 'on' : ''}" onclick="jalan(() => gKelas('${k.id}'))">${esc(k.nama)}<small>${k.jumlahKini}</small></button>`).join('')}</div>
     </div>
     ${kelas ? `
     <div class="card"><h2>Tambah siswa ke ${esc(kelas.nama)}</h2>
@@ -4349,12 +4596,15 @@ async function gKelas(sel){
     </div>
     <div class="card">
       <div class="item-head"><h2>Siswa ${esc(kelas.nama)} (${siswa.length})</h2>
-        <div class="row">${siswa.length ? `<button class="btn danger sm" onclick="act.hapusSemuaSiswa('${idK}')">Hapus semua siswa</button>` : ''}
+        <div class="row"><button class="btn sec sm" onclick="act.ubahKelas('${idK}')">Ubah nama kelas</button>
+          ${siswa.length ? `<button class="btn sec sm" onclick="act.pindahSiswa('${idK}')">Pindah / naik kelas</button>
+          <button class="btn danger sm" onclick="act.hapusSemuaSiswa('${idK}')">Hapus semua siswa</button>` : ''}
           <button class="btn danger sm" onclick="act.hapusKelas('${idK}')">Hapus kelas</button></div></div>
       ${siswa.length ? `<ul class="slist">${siswa.map((s, i) => `<li>
         <span class="no">${i + 1}</span>
         <span data-av="${s.id}">${avatarHTML(s, 36)}</span>
         <div class="grow"><b>${esc(s.nama)}</b><div class="muted small">NISN ${esc(s.nis)}<span data-aktif="${s.id}"></span></div></div>
+        <button class="btn sec sm" onclick="act.ubahSiswa('${s.id}', this)" data-nama="${esc(s.nama)}" data-nis="${esc(s.nis)}">Edit</button>
         <button class="btn sec sm" onclick="act.reset('${s.id}', this)" data-nama="${esc(s.nama)}">Reset sandi</button>
         <button class="btn danger sm" onclick="act.hapusSiswa('${s.id}', this)" data-nama="${esc(s.nama)}">Hapus</button>
       </li>`).join('')}</ul>` : '<p class="muted">Belum ada siswa di kelas ini.</p>'}
@@ -4387,7 +4637,7 @@ async function gWali(){
   try { [S.g, w] = await Promise.all([call('guruData', t), call('dataWali', t)]); }
   catch(e){
     if (!/could not find the function/i.test(e.message)) throw e;
-    main.innerHTML = '<div class="card"><h2>Fitur wali kelas belum aktif</h2><p class="muted" style="margin:0">Database perlu ditambah dulu. Jalankan file <b>wali-kelas.sql</b> di SQL Editor Supabase, lalu buka lagi menu ini.</p></div>';
+    main.innerHTML = '<div class="card"><h2>Fitur wali kelas belum aktif</h2><p class="muted" style="margin:0">Database perlu ditambah dulu. Jalankan file <b>kelas-bu-eka.sql</b> di SQL Editor Supabase, lalu buka lagi menu ini.</p></div>';
     return;
   }
   const kelas = S.g.kelas.find(k => k.id === w.idKelas);
@@ -5066,6 +5316,7 @@ function ringkasSiswa_(d){
   const ef = list.map(t => nilaiEfektif(t, d.kkm)).filter(e => e != null);
   const h = d.kehadiran;
   return { total: list.length, selesai: selesai, belum: belum,
+    akhir: d.akhir ? d.akhir.nilai : null, adaAkhir: !!d.akhir,
     rata: ef.length ? ef.reduce((a, b) => a + b, 0) / ef.length : null,
     hadir: h.pertemuan ? Math.round(h.H / h.pertemuan * 100) : null };
 }
@@ -5077,7 +5328,7 @@ function kartuProgres_(r){
     <div class="bar"><span style="width:${pct}%"></span></div>
     ${r.total ? '<p class="taman-ket">' + TEMA_[idTema_()].siswa + '</p>' : ''}
     <div class="s-tiga">
-      <div style="background:#eef2ff"><b data-naik style="color:#3730a3">${r.rata == null ? '-' : angka(r.rata)}</b><span>Rata-rata nilai</span></div>
+      <div style="background:#eef2ff"><b data-naik style="color:#3730a3">${r.adaAkhir ? angka(r.akhir) : angka(r.rata)}</b><span>${r.adaAkhir ? 'Nilai akhir' : 'Rata-rata nilai'}</span></div>
       <div style="background:#ecfdf5"><b data-naik style="color:#047857">${r.hadir == null ? '-' : r.hadir + '%'}</b><span>Kehadiran</span></div>
       <div style="background:#fff7ed"><b data-naik style="color:#b45309">${r.belum.length}</b><span>Belum dikirim</span></div>
     </div></div>`;
@@ -5182,7 +5433,7 @@ async function sNilai(){
   const d = await call('siswaData', S.user.token);
   const list = d.tugas, h = d.kehadiran;
   const ef = list.map(t => nilaiEfektif(t, d.kkm)).filter(e => e != null);
-  const rata = ef.length ? ef.reduce((a, b) => a + b, 0) / ef.length : null;
+  const rata = ef.length ? ef.reduce((a, b) => a + b, 0) / ef.length : null, a = d.akhir, nol = list.filter(t => t.nol).length;
   main.innerHTML = `
     <div class="card"><h2>Kehadiran</h2>
       <div class="muted small">${h.pertemuan} pertemuan tercatat${h.pertemuan ? ' · kehadiran ' + Math.round(h.H / h.pertemuan * 100) + '%' : ''}</div>
@@ -5192,10 +5443,13 @@ async function sNilai(){
     </div>
     <div class="card"><div class="item-head"><div><h2>Nilai saya</h2>
       <div class="muted small">${ef.length} dari ${list.length} tugas sudah dinilai · KKM ${d.kkm}</div></div>
-      <div style="text-align:right"><div class="muted small">Rata-rata</div><div class="nilai-besar">${angka(rata)}</div></div></div></div>
+      <div style="text-align:right"><div class="muted small">${a ? 'Nilai akhir' + (SEMESTER_AKTIF === semesterKini_() ? ' sementara' : '') : 'Rata-rata'}</div>
+        <div class="nilai-besar" style="${a && a.tuntas === false ? 'color:var(--bad)' : ''}">${angka(a ? a.nilai : rata)}</div></div></div>
+      ${a && a.nilai != null ? `<div style="margin-top:10px">${UI_KAT.filter(k => a.rata[k[0]] != null).map(k => `<div class="baris"><span>Rata-rata ${esc(k[1])} <span class="small muted">· bobot ${angka(a.bobot[k[0]])}</span></span><b>${angka(a.rata[k[0]])}</b></div>`).join('')}</div>
+        <p class="small muted" style="margin:10px 0 0">Nilai akhir dihitung dari rata-rata tiap kategori sesuai bobotnya, sama seperti di layar guru.${nol ? ` <b style="color:var(--bad)">${nol} tugas tidak dikumpulkan dan dihitung 0.</b>` : ''}</p>` : ''}</div>
     ${list.map(t => { const e = nilaiEfektif(t, d.kkm); return `<div class="card item"><div class="item-head"><div class="grow"><b>${esc(t.judul)}</b>
         <div class="muted small">${esc(katLabel(t.kategori))} · ${t.jenis === 'kelas' ? 'di kelas ' + tgl(t.tenggat) : t.namaFile ? 'dikirim ' + tgl(t.waktu) : 'tenggat ' + tgl(t.tenggat)}</div></div>
-        ${e != null ? `<span class="nilai-besar" style="${e < d.kkm ? 'color:var(--bad)' : ''}">${angka(e)}</span>` : t.jenis === 'kelas' ? '<span class="badge mute">Belum dinilai</span>' : t.status === 'Belum' ? badge(t.status, t.tenggat) : '<span class="badge mute">Menunggu nilai</span>'}</div>
+        ${e != null ? `<span class="nilai-besar" style="${e < d.kkm ? 'color:var(--bad)' : ''}">${angka(e)}</span>` : t.nol ? '<div style="text-align:right"><span class="nilai-besar" style="color:var(--bad)">0</span><div class="small muted">Tidak dikumpulkan</div></div>' : t.jenis === 'kelas' ? '<span class="badge mute">Belum dinilai</span>' : t.status === 'Belum' ? badge(t.status, t.tenggat) : '<span class="badge mute">Menunggu nilai</span>'}</div>
         ${t.remedial !== '' ? `<div class="catatan">Nilai awal ${t.nilai !== '' ? esc(t.nilai) : '-'}, remedial ${esc(t.remedial)}</div>` : ''}
         ${t.komentar ? `<div class="komentar"><b>Komentar guru:</b> ${esc(t.komentar)}</div>` : ''}
       </div>`; }).join('') || '<p class="muted">Belum ada tugas.</p>'}`;
@@ -5435,7 +5689,7 @@ function renderLaporan(){
 
 /* ================= GURU: Laporan Tukin ================= */
 const kunciTukin_ = () => 'tukin_' + S.user.id;
-/** Data tersimpan { atur, bulan, lokal }. Sebelum laporan-tukin.sql dijalankan, data disimpan di perangkat ini. */
+/** Data tersimpan { atur, bulan, lokal }. Sebelum kelas-bu-eka.sql dijalankan, data disimpan di perangkat ini. */
 async function muatTukin_(bulan){
   const l = load(kunciTukin_()) || {};
   let d = {}, lokal = false;
@@ -5644,8 +5898,8 @@ function bacaSoalEditor(){
 function renderSoalEditor(scroll){
   const t = S.soalTugas, list = S.soalEdit;
   main.innerHTML = `
-    <button class="link" onclick="${t.jenis === 'latihan' ? "go('tugas')" : `act.pantau('${t.id}')`}">← Kembali ${t.jenis === 'latihan' ? 'ke daftar tugas' : 'ke kuis'}</button>
-    <div class="card"><h2>Soal: ${esc(t.judul)}</h2>
+    <button class="link" onclick="${t.jenis === 'latihan' ? "go('tugas')" : `pindah_(() => act.pantau('${t.id}'))`}">← Kembali ${t.jenis === 'latihan' ? 'ke daftar tugas' : 'ke kuis'}</button>
+    <div class="card" id="edSoal"><h2>Soal: ${esc(t.judul)}</h2>
       <p class="muted small">${list.length} soal. Ketuk lingkaran di depan pilihan untuk menandai <b>jawaban benar</b>. Urutan soal diacak untuk setiap siswa.${S.mon && S.mon.siswa.some(s => s.jawaban) ? ' <b style="color:var(--warn)">Sudah ada siswa yang mengerjakan: nilai mereka akan dihitung ulang setelah soal disimpan.</b>' : ''}</p>
       <div class="row"><button class="btn sec sm" onclick="act.soalTambah()">+ Tambah soal</button><button class="btn sec sm" onclick="act.soalTempel()">Tempel dari teks / Word</button></div></div>
     ${list.map((q, i) => `<div class="soal-ed">
@@ -5813,7 +6067,7 @@ function isiMenuProfil_(){
 function bukaMenuProfil(){
   const m = $('#menuProfil');
   if (!m.hidden) return tutupMenuProfil();
-  m.innerHTML = isiMenuProfil_(); m.hidden = false;
+  m.innerHTML = isiMenuProfil_(); m.hidden = false; tandaiLapis_();
   $('#btnProfil').setAttribute('aria-expanded', 'true');
   if (S.user.role === 'guru' && !S.g) pastikanGuru().then(() => { if (!m.hidden && S.user) m.innerHTML = isiMenuProfil_(); }).catch(() => {});
 }
@@ -6081,6 +6335,12 @@ function perbaruiProfil_(d){
   if (!d.profil || !S.user) return;
   if (S.user.avatar !== d.profil.avatar || S.user.foto !== d.profil.foto) {
     S.user.avatar = d.profil.avatar; S.user.foto = d.profil.foto; store('tugas_sesi', S.user); tampilAvatarAtas();
+  }
+  // nama, NISN, atau kelas diubah guru setelah siswa masuk
+  const p = d.profil;
+  if (S.user.role === 'siswa' && p.idKelas && ['nama', 'nis', 'idKelas', 'kelas'].some(k => S.user[k] !== p[k])) {
+    ['nama', 'nis', 'idKelas', 'kelas'].forEach(k => { S.user[k] = p[k]; });
+    store('tugas_sesi', S.user); tampilNama_();
   }
 }
 
@@ -6613,7 +6873,7 @@ const aksiGame = {
   mainGame(id){
     S.gameMin = id === 'memori' ? 6 : 3; 
     if ((id === 'tts' || id === 'tebak') && bankKata_(S.topikGame).length < 6) S.topikGame = 'semua';
-    setCrumb('Game'); document.body.classList.add('main-game'); window.scrollTo(0, 0);
+    setCrumb('Game'); jejak_('game/'); document.body.classList.add('main-game'); window.scrollTo(0, 0);
     ({ tts: mulaiTTS, lari: mulaiLari, tebak: mulaiTebak, organ: mulaiOrgan, rantai: mulaiRantai, memori: mulaiMemori, kilat: mulaiKilat, pilah: mulaiPilah, kebun: mulaiKebun, imun: mulaiImun, labirin: mulaiLabirin })[id]();
   },
   ttsBaru: () => jalan(async () => {
@@ -7568,6 +7828,7 @@ const act = {
     const v = $('#mSem input:checked');
     if (v) act.gantiSemester(v.value);
   }),
+  cobaLagi: () => pindah_(() => { S.cobaLagi = 0; basi(); go(S.tab || 'beranda', true); }),
   gantiSemester: key => pindah_(() => {
     SEMESTER_AKTIF = key; S.semKini = semesterKini_();
     tampilSemester(); S.g = null;
@@ -7580,13 +7841,18 @@ const act = {
     toast('Kata sandi baru tersimpan'); go('beranda');
   }),
   unduhSemua: () => jalan(async () => {
-    const d = await call('semuaData', S.user.token);
+    const d = await call('semuaData', S.user.token), kurang = d._kurang, BATAS = 32000; // satu sel Excel memuat paling banyak 32.767 huruf
+    delete d._kurang;
     const lembar = Object.keys(d).map(n => {
-      const rows = d[n];
-      const kol = rows.length ? Object.keys(rows[0]) : ['(kosong)'];
-      return { nama: n, rows: [kol].concat(rows.map(r => kol.map(k => r[k] == null ? '' : String(r[k])))) };
+      const kunci = [...new Set(d[n].flatMap(r => Object.keys(r)))];
+      const teks = v => v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+      // isi yang terlalu panjang dilanjutkan di kolom berikutnya
+      const kol = kunci.flatMap(k => { const p = d[n].reduce((a, r) => Math.max(a, teks(r[k]).length), 1); return Array.from({ length: Math.ceil(p / BATAS) }, (x, i) => [k, i]); });
+      return { nama: n, rows: [kol.length ? kol.map(k => k[0] + (k[1] ? ' (lanjutan ' + k[1] + ')' : '')) : ['(kosong)']]
+        .concat(d[n].map(r => kol.map(k => teks(r[k[0]]).substr(k[1] * BATAS, BATAS)))) };
     });
     await unduhXlsx('Cadangan Kelas Bu Eka ' + hariIni(), lembar);
+    if (kurang) await info('Unduhan belum lengkap', 'Data Wali Kelas, game, dan deskripsi rapor belum ikut. Jalankan dulu file kelas-bu-eka.sql di Supabase, lalu unduh lagi.');
   }),
 
   /* --- pengumuman --- */
@@ -7769,6 +8035,7 @@ const act = {
     S.soalTugas = S.mon.tugas;
     S.soalEdit = (S.mon.soal || []).map(q => ({ id: q.id, pertanyaan: q.pertanyaan, pilihan: q.pilihan.slice(), kunci: q.kunci }));
     if (!S.soalEdit.length) S.soalEdit.push({ id: '', pertanyaan: '', pilihan: ['', '', '', ''], kunci: null });
+    S.soalAwal = JSON.stringify(S.soalEdit);
     setCrumb('Tugas / ' + S.mon.tugas.judul + ' / Soal');
     window.scrollTo(0, 0); renderSoalEditor();
   }),
@@ -7801,7 +8068,7 @@ const act = {
     const list = S.soalEdit.filter(q => q.pertanyaan.trim() || q.pilihan.some(p => p.trim()));
     const n = await call('simpanSoal', S.user.token, S.soalTugas.id, list.map(q => ({ id: q.id, pertanyaan: q.pertanyaan, pilihan: q.pilihan, kunci: q.kunci })));
     toast(n + ' soal tersimpan');
-    S.g = null;
+    S.g = null; S.soalAwal = JSON.stringify(S.soalEdit);
     if (S.soalTugas.jenis === 'latihan') go('tugas'); else act.pantau(S.soalTugas.id);
   }),
   lihatJawaban: id => {
@@ -7870,7 +8137,7 @@ const act = {
       <button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="go('beranda')">Kembali ke beranda</button>
       <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="go('tugas')">Lihat tugas lain</button></div>`;
   }),
-  pembahasan: id => { const t = S.sdata.tugas.find(x => x.id === id); window.scrollTo(0, 0); renderPembahasan(t); },
+  pembahasan: id => { jejak_('tugas/'); const t = S.sdata.tugas.find(x => x.id === id); window.scrollTo(0, 0); renderPembahasan(t); },
 
   /* --- tampilan & profil --- */
   keTema: () => jalan(async () => {
@@ -8058,6 +8325,51 @@ const act = {
     const id = await call('tambahKelas', S.user.token, $('#kNama').value, $('#kMapel').value);
     toast('Kelas ditambahkan'); gKelas(id);
   }),
+  ubahKelas: id => jalan(async () => {
+    const k = S.g.kelas.find(x => x.id === id);
+    if (!await dialogIsi_('Ubah nama kelas', `<label>Nama kelas<input id="ukNama" maxlength="60" value="${esc(k.nama)}"></label>
+      <p class="small muted">Bila satu kelas naik bersama-sama, cukup ubah namanya, misalnya X IPA 1 menjadi XI IPA 1. Siswa dan nilainya tetap, dan arsip semester lama memakai nama baru.</p>`,
+      () => perluSql_(call('ubahKelas', S.user.token, id, $('#ukNama').value)))) return;
+    toast('Nama kelas diubah'); gKelas(id);
+  }),
+  ubahSiswa: (id, el) => jalan(async () => {
+    let sandi = false;
+    if (!await dialogIsi_('Edit siswa', `<label>Nama<input id="usNama" value="${esc(el.dataset.nama)}"></label>
+      <label>NISN<input id="usNis" inputmode="numeric" value="${esc(el.dataset.nis)}"></label>
+      <p class="small muted">NISN dipakai siswa untuk masuk. Nilai dan presensinya tidak berubah.</p>`,
+      async () => { sandi = await perluSql_(call('ubahSiswa', S.user.token, id, $('#usNama').value, $('#usNis').value)); })) return;
+    toast('Data siswa diperbarui' + (sandi ? '. Sandi awalnya ikut menjadi NISN baru.' : '')); gKelas();
+  }),
+  pindahSiswa: idK => jalan(async () => {
+    const asal = S.g.kelas.find(x => x.id === idK), siswa = await call('daftarSiswa', S.user.token, idK, true);
+    const kini = semesterKini_(), y = +kini.slice(0, 4), depan = kini.slice(5) === '1' ? y + '-2' : (y + 1) + '-1';
+    const akhirSemester = [5, 11].includes(new Date().getMonth()); // Juni & Desember: biasanya untuk semester berikutnya
+    let n = 0, idBaru = '', nama = '';
+    if (!await dialogIsi_('Pindahkan siswa ' + asal.nama, `
+      <label>Ke kelas<select id="pkKelas" onchange="$('#pkBaru').hidden = this.value !== 'baru'">${S.g.kelas.filter(k => k.id !== idK).map(k => `<option value="${k.id}">${esc(k.nama)}</option>`).join('')}<option value="baru">+ Kelas baru</option></select></label>
+      <label id="pkBaru" ${S.g.kelas.length > 1 ? 'hidden' : ''}>Nama kelas baru<input id="pkNama" maxlength="60" placeholder="mis. XI IPA 1"></label>
+      <label>Mulai di kelas baru<select id="pkMulai">
+        <option value="ini" ${akhirSemester ? '' : 'selected'}>Semester ini (${esc(namaSemester_(kini))})</option>
+        <option value="depan" ${akhirSemester ? 'selected' : ''}>Semester depan (${esc(namaSemester_(depan))})</option></select></label>
+      <p class="small muted">Semester sebelumnya tetap tersimpan di arsip kelas lama. Untuk kenaikan kelas di bulan Juni, pilih semester depan. Bila mulai semester ini, nilai tugas yang judulnya sama ikut ke kelas baru, sedangkan presensi tetap di kelas lama.</p>
+      <div class="row" style="justify-content:space-between"><b>Pilih siswa</b><button type="button" class="lnk" onclick="const c=$$('#pkSiswa input'),v=!c.every(i=>i.checked);c.forEach(i=>i.checked=v)">Pilih semua</button></div>
+      <div id="pkSiswa" style="max-height:38vh;overflow:auto;margin-top:6px">${siswa.map(s => `<label class="baris" style="margin:0;justify-content:flex-start;gap:12px;font-weight:400"><input type="checkbox" value="${s.id}" style="width:20px;height:20px;flex:none">${esc(s.nama)}</label>`).join('')}</div>`, async () => {
+      const ids = $$('#pkSiswa input:checked').map(i => i.value), sel = $('#pkKelas');
+      if (!ids.length) throw new Error('Pilih minimal satu siswa.');
+      let tujuan = sel.value;
+      nama = tujuan === 'baru' ? $('#pkNama').value.trim() : sel.selectedOptions[0].textContent;
+      if (tujuan === 'baru') {
+        if (!nama) throw new Error('Isi nama kelas baru.');
+        if (!idBaru) { // hanya dibuat sekali walau pemindahannya diulang
+          idBaru = await call('tambahKelas', S.user.token, nama, asal.mapel);
+          await call('simpanSetelan', S.user.token, idBaru, { mapel: asal.mapel, kkm: asal.setelan.kkm, bobot: asal.setelan.bobot, kosongNol: asal.setelan.kosongNol });
+        }
+        tujuan = idBaru;
+      }
+      n = await perluSql_(call('pindahSiswa', S.user.token, ids, tujuan, $('#pkMulai').value));
+    }, 'Pindahkan')) { if (idBaru) gKelas(); return; }
+    toast(`${n} siswa dipindahkan ke ${nama}`); gKelas();
+  }),
   hapusKelas: id => jalan(async () => {
     const k = S.g.kelas.find(x => x.id === id), d = await call('dataTerhapus', S.user.token, id);
     if (d.siswa || d.tugas) throw new Error('Kosongkan dulu siswa dan tugas di kelas ini, termasuk tugas semester lalu.');
@@ -8120,6 +8432,14 @@ const act = {
   })
 };
 
+/* Halaman hanya digambar selama menunya masih dibuka; permintaan yang lebih baru membatalkan yang lama. */
+Object.entries({ gBeranda: 'beranda', gJadwal: 'jadwal', gUmum: 'umum', gTugas: 'tugas', gMateri: 'materi', gTanya: 'tanya', gPresensi: 'presensi', gGame: 'game', gNilai: 'nilai',
+  gSikap: 'sikap', gLaporan: 'laporan', gWali: 'wali', gTukin: 'tukin', gKelas: 'kelas', vAkun: 'akun', sBeranda: 'beranda', sTugas: 'tugas', sMateri: 'materi', sGame: 'game', sNilai: 'nilai' })
+  .forEach(([nama, tab]) => {
+    const asli = window[nama];
+    window[nama] = async (...a) => { if (!S.user || S.tab !== tab) return; LANGKAH++; jejak_(tab, TEMPAT === tab + '/'); return asli(...a); };
+  });
+
 /* Lanjutkan sesi sebelumnya (bukan mode demo) */
 terapkanTampilan();
 if (window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', terapkanTampilan);
@@ -8128,7 +8448,7 @@ const sesiLama = !DEMO && load('tugas_sesi');
 if (sesiLama && sesiLama.token) {
   masuk(sesiLama);
   const h = location.hash.slice(1);
-  if (h && S.label && S.label[h]) { history.replaceState(null, '', location.pathname); go(h); }
+  if (h && S.label && S.label[h]) { history.replaceState(history.state, '', location.pathname); go(h); }
 }
 </script>
 </body>
