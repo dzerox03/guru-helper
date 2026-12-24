@@ -93,22 +93,23 @@ function ikonImun_(){
 function mulaiImun(n){
   const L = levelImun_(n), G = S.game = { jenis: 'imun', L: L, t: 0, energi: 130 + Math.min(n, 30) * 3, nyawa: 3, benar: 0, gel: 0, sel: {}, kuman: [], peluru: [], efek: [], antre: [], pilih: 'neutrofil', jeda: true, laju: 1, putar: 0, w: 0, soal: antreImun_(), gagal: [] };
   G.punya = Object.keys(SEL_IMUN).filter(j => SEL_IMUN[j].buka <= n);
-  main.innerHTML = `<div class="g-tebak">${kepalaGame_(`Level ${n}`, '', '#1d4ed8', '<span class="g-skor" id="imEnergi"></span><button id="imJeda" aria-label="Jeda" onclick="act.imunJeda()">❚❚</button>', "act.mainGame('pertahanan')")}
+  main.innerHTML = `<div class="g-tebak g-imun bermain">${kepalaGame_(`Level ${n}`, '', '#1d4ed8', '<span class="g-skor" id="imEnergi"></span><button id="imJeda" aria-label="Jeda" onclick="act.imunJeda()">❚❚</button>', "act.mainGame('pertahanan')")}
     <div class="im-pasukan" id="imPas">${G.punya.map(j => `<button data-sel="${j}" onclick="act.imunPilih('${j}')"><canvas data-im="${j}" width="80" height="80" aria-hidden="true"></canvas><b>${SEL_IMUN[j].nama}</b><small>${SEL_IMUN[j].biaya}</small></button>`).join('')}</div>
-    <div class="lr-wadah"><canvas id="imKanvas" aria-label="Jaringan tubuh, ${IB} baris ${IK} kolom"></canvas><div class="lr-tutup im" id="imTutup"></div></div>
+    <div class="g-ruang" id="imRuang"><div class="lr-wadah"><canvas id="imKanvas" aria-label="Jaringan tubuh, ${IB} baris ${IK} kolom"></canvas></div><div class="lr-tutup im" id="imTutup"></div></div>
     <p class="small muted im-ket" id="imKet" aria-live="polite"></p>
     <div class="im-alat"><button id="imCabut" onclick="act.imunPilih('cabut')">Cabut sel</button><button id="imLaju" onclick="act.imunLaju()">Kecepatan 1×</button></div></div>`;
-  const cv = $('#imKanvas'), dpr = Math.min(2, window.devicePixelRatio || 1);
-  cv.style.height = 0; // arena mengisi sisa layar di antara kartu sel dan tombol
-  const sisa = window.innerHeight - cv.closest('.g-tebak').getBoundingClientRect().bottom - window.scrollY - 14;
-  G.W = cv.parentNode.clientWidth; G.u = Math.max(48, Math.min(G.W / IK, sisa / IB, 84)); G.H = G.u * IB; G.x0 = (G.W - G.u * IK) / 2;
-  cv.width = G.W * dpr; cv.height = G.H * dpr; cv.style.height = G.H + 'px'; G.c = cv.getContext('2d'); G.c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cv = $('#imKanvas');
+  G.ukur = () => { // arena mengisi sisa layar di antara kartu sel dan tombol
+    const el = $('#imRuang'); if (!el || !cv.isConnected) return;
+    G.u = Math.max(32, Math.min(el.clientWidth / IK, el.clientHeight / IB)); G.W = G.u * IK; G.H = G.u * IB; G.x0 = 0;
+    G.c = siapKanvas_(cv, G.W, G.H); G.fx = []; G.latar = latarImun_(G); gambarImun_(G);
+  };
   cv.onclick = e => { const k = cv.getBoundingClientRect(), s = G.W / k.width; act.imunTaruh(Math.floor((e.clientY - k.top) * s / G.u), Math.floor(((e.clientX - k.left) * s - G.x0) / G.u)); };
   cv.style.touchAction = 'manipulation';
   const baru = L.selBaru.map(j => `<div class="im-baru"><canvas data-im="${j}" width="112" height="112" aria-hidden="true"></canvas><span><b>${n > 1 ? 'Sel baru: ' : ''}${SEL_IMUN[j].nama}</b><small>${SEL_IMUN[j].ket}</small></span></div>`)
     .concat(L.baru.filter(() => n > 1).map(j => `<div class="im-baru"><canvas data-km="${j}" width="112" height="112" aria-hidden="true"></canvas><span><b>Musuh baru: ${KUMAN[j].nama}</b><small>${KUMAN[j].ket}</small></span></div>`)).join('');
   tutupImun_(`<b>Level ${n} · ${L.T.nama}</b><p>${n === 1 ? 'Pilih sel, lalu ketuk petak. Jangan biarkan 3 kuman lolos ke kiri!' : L.T.ket + '. Ada ' + L.serangan + ' serangan.' + (L.raja ? ' Awas, Superbakteri datang!' : '')}</p>${baru}<button class="btn im-mulai" onclick="act.imunSoal()">Mulai</button>`);
-  ikonImun_(); pasukanImun_(); gambarImun_(G);
+  ikonImun_(); pasukanImun_(); G.ukur();
 }
 function tutupImun_(isi){ const t = $('#imTutup'); t.hidden = false; t.innerHTML = `<div>${isi}</div>`; t.scrollTop = 0; }
 function pasukanImun_(){
@@ -155,17 +156,17 @@ function langkahImun_(G, dt){
     if (!A.pukul && !A.tembak) continue;
     let depan = null; G.kuman.forEach(m => { if (m.b === b && m.hp > 0 && m.x > kol - .2 && m.x - kol < A.jangkau && m.x < IK && (!depan || m.x < depan.x)) depan = m; });
     if (!depan) continue;
-    if (A.tembak) G.peluru.push({ b: b, x: kol + .8, j: s.j }); else { lukaiKuman_(depan, s.j, A.pukul); s.kedip = .25; }
+    if (A.tembak) G.peluru.push({ b: b, x: kol + .8, j: s.j }); else { lukaiKuman_(depan, s.j, A.pukul); depan.kena = G.t + .12; s.kedip = .25; }
     s.cd = A.cd;
   }
-  G.peluru.forEach(p => { p.x += 5.5 * dt; const m = G.kuman.find(m => m.b === p.b && Math.abs(m.x - p.x) < .3 && m.hp > 0); if (m) { lukaiKuman_(m, p.j, SEL_IMUN[p.j].tembak); p.x = 99; } });
+  G.peluru.forEach(p => { p.x += 5.5 * dt; const m = G.kuman.find(m => m.b === p.b && Math.abs(m.x - p.x) < .3 && m.hp > 0); if (m) { lukaiKuman_(m, p.j, SEL_IMUN[p.j].tembak); m.kena = G.t + .1; p.x = 99; } });
   G.peluru = G.peluru.filter(p => p.x < IK + .5);
   const keluar = [];
   G.kuman.forEach(m => {
-    if (m.hp <= 0) { if (m.j === 'terinfeksi' && m.oleh !== 'limfosit' && m.oleh !== 'nk') keluar.push(m); return; }
+    if (m.hp <= 0) { G.efek.push({ b: m.b, x: m.x, t: .3, pecah: KUMAN[m.j].w }); if (m.j === 'terinfeksi' && m.oleh !== 'limfosit' && m.oleh !== 'nk') keluar.push(m); return; }
     const kol = Math.floor(m.x - .15), k = m.b + ',' + kol, s = G.sel[k];
     if (s) { s.hp -= KUMAN[m.j].gigit * dt; if (s.hp <= 0) delete G.sel[k]; } else m.x -= KUMAN[m.j].v * dt;
-    if (m.x < -.1) { m.hp = 0; G.nyawa--; }
+    if (m.x < -.1) { m.hp = 0; G.nyawa--; G.guncang = G.t + .4; }
   });
   G.kuman = G.kuman.filter(m => m.hp > 0);
   keluar.forEach(m => { kumanImun_(G, 'virus', m.b, m.x); G.efek.push({ b: m.b, x: m.x, t: 1, teks: 'Virus keluar!' }); });
@@ -174,7 +175,7 @@ function langkahImun_(G, dt){
 function jalankanImun_(G){ G.jeda = false; G.w = 0; const id = ++G.putar; $('#imTutup').hidden = true; requestAnimationFrame(w => putarImun_(G, w, id)); }
 function putarImun_(G, w, id){
   if (S.game !== G || G.jeda || id !== G.putar || !$('#imKanvas')) return;
-  const dt = Math.min(.05, (w - (G.w || w)) / 1000); G.w = w;
+  const dt = Math.min(.05, (w - (G.w || w)) / 1000); G.w = w; awasLaju_(G, dt);
   if ($('#dlg').hidden) for (let i = 0; i < G.laju; i++) langkahImun_(G, dt);
   gambarImun_(G); pasukanImun_();
   if (G.nyawa <= 0) return selesaiImun_(false);
@@ -190,9 +191,9 @@ function selesaiImun_(menang){
   }
   const total = totalImun_(st), naik = total - semula; catatGame_('pertahanan', total);
   const baru = menang ? levelImun_(n + 1).selBaru.map(j => SEL_IMUN[j].nama) : [];
-  document.body.classList.remove('main-game'); window.scrollTo(0, 0);
-  main.innerHTML = `<div class="selesai"><div class="card"><h2 style="font-size:24px">${menang ? `Level ${n} selesai!` : 'Kuman berhasil menyerang'}</h2>
-      ${menang ? `<div style="font-size:40px">${gambarBintang_(G.nyawa)}</div><div>${G.nyawa === 3 ? 'Tidak ada kuman yang lolos' : 3 - G.nyawa + ' kuman lolos'} · ${G.benar} soal benar</div>` : `<div>Bertahan sampai serangan ke-${G.gel} dari ${G.L.serangan}. Coba susunan sel yang lain!</div>`}
+  window.scrollTo(0, 0); if (menang) rayakan_();
+  main.innerHTML = `<div class="selesai"><div class="card">${bintangBesar_(menang ? G.nyawa : 0)}<h2 style="font-size:24px">${menang ? `Level ${n} selesai!` : 'Kuman berhasil menyerang'}</h2>
+      ${menang ? `<div>${G.nyawa === 3 ? 'Tidak ada kuman yang lolos' : 3 - G.nyawa + ' kuman lolos'} · ${G.benar} soal benar</div>` : `<div>Bertahan sampai serangan ke-${G.gel} dari ${G.L.serangan}. Coba susunan sel yang lain!</div>`}
       <div class="small muted" style="margin-top:6px">${naik ? `<b style="color:var(--ok)">+${naik} poin</b> · ` : ''}Skor totalmu ${total}</div>
       ${baru.length ? `<p style="margin:10px 0 0"><b>${baru.join(' dan ')}</b> terbuka di level berikutnya!</p>` : ''}</div>
     ${daftarIstilah_('Pelajari lagi', G.gagal)}
@@ -201,57 +202,66 @@ function selesaiImun_(menang){
     <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="act.mainGame('pertahanan')">Pilih level</button></div>`;
 }
 
-/* ---------- Gambar ---------- */
-const mataImun_ = (c, x, y, r) => { [['#fff', .24, .35], ['#111827', .12, .33]].forEach(([w, z, d]) => { c.fillStyle = w; c.beginPath(); c.arc(x - r * d, y, r * z, 0, 7); c.arc(x + r * d, y, r * z, 0, 7); c.fill(); }); };
-/** sel imun mengikuti ciri aslinya: bentuk inti dan warna butir (granula) */
-function gambarSelImun_(c, j, x, y, r, t){
-  const bulat = (w, tepi, z) => { c.fillStyle = w; c.strokeStyle = tepi; c.lineWidth = Math.max(1.5, r * .08); c.beginPath(); c.arc(x, y, r * (z || .92), 0, 7); c.fill(); c.stroke(); };
-  const inti = (w, list) => { c.fillStyle = w; list.forEach(p => { c.beginPath(); c.arc(x + p[0] * r, y + p[1] * r, p[2] * r, 0, 7); c.fill(); }); };
-  const butir = (w, z) => { c.fillStyle = w; for (let i = 0; i < 15; i++) { const a = i * 2.4, d = Math.sqrt((i + .5) / 15) * r * .8; c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * z, 0, 7); c.fill(); } };
-  const kerut = (w, tepi, n, dalam) => { c.fillStyle = w; c.strokeStyle = tepi; c.lineWidth = Math.max(1.5, r * .08); c.beginPath(); for (let a = 0; a <= 40; a++) { const q = a / 40 * Math.PI * 2, z = r * (.94 + dalam * Math.sin(q * n + t * 3)); c.lineTo(x + Math.cos(q) * z, y + Math.sin(q) * z); } c.closePath(); c.fill(); c.stroke(); };
-  if (j === 'neutrofil') { kerut('#fdf2f8', '#be8bb0', 6, .05); butir('#f5c6de', .06); inti('#7c3aed', [[-.42, .36, .25], [0, .52, .25], [.42, .36, .25]]); }
-  else if (j === 'limfositb') { for (let i = 0; i < 8; i++) { const a = i * .785 + .39, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; c.strokeStyle = '#1d4ed8'; c.lineWidth = Math.max(1.5, r * .09); c.beginPath(); c.moveTo(x + Math.cos(a) * r * .8, y + Math.sin(a) * r * .8); c.lineTo(X, Y); c.lineTo(X + Math.cos(a + .7) * r * .18, Y + Math.sin(a + .7) * r * .18); c.moveTo(X, Y); c.lineTo(X + Math.cos(a - .7) * r * .18, Y + Math.sin(a - .7) * r * .18); c.stroke(); } bulat('#dbeafe', '#1d4ed8', .82); inti('#3b82f6', [[0, .06, .62]]); }
-  else if (j === 'limfosit') { for (let i = 0; i < 8; i++) { const a = i * .785; c.fillStyle = '#0f766e'; c.beginPath(); c.arc(x + Math.cos(a) * r * .9, y + Math.sin(a) * r * .9, r * .13, 0, 7); c.fill(); } bulat('#ccfbf1', '#0f766e', .82); inti('#14b8a6', [[0, .06, .62]]); }
-  else if (j === 'trombosit') { c.strokeStyle = '#7f1d1d'; c.lineWidth = Math.max(1.5, r * .07); [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5], [0, 0]].forEach(p => { c.fillStyle = p[0] ? '#f59e0b' : '#fbbf24'; c.beginPath(); c.ellipse(x + p[0] * r, y + p[1] * r, r * .56, r * .42, p[0] * p[1], 0, 7); c.fill(); c.stroke(); }); }
-  else if (j === 'basofil') { bulat('#e0e7ff', '#3730a3'); inti('#a5b4fc', [[-.28, .3, .34], [.3, .3, .34]]); butir('#3730a3', .11); }
-  else if (j === 'eosinofil') { bulat('#ffedd5', '#c2410c'); inti('#8b5cf6', [[-.36, .36, .32], [.36, .36, .32]]); butir('#ea580c', .1); }
-  else if (j === 'monosit') { bulat('#e2e8f0', '#64748b', 1); inti('#8b5cf6', [[-.42, .2, .3], [0, .48, .32], [.42, .2, .3]]); }
-  else if (j === 'makrofag') { kerut('#fef3c7', '#b45309', 7, .13); inti('#8b5cf6', [[-.3, .36, .26], [.02, .48, .28]]); inti('#4ade80', [[.5, .3, .13], [.38, -.5, .1]]); }
-  else { bulat('#fee2e2', '#b91c1c'); inti('#ef4444', [[0, .14, .5]]); butir('#7f1d1d', .06); }
-  mataImun_(c, x, y - r * .16, r * .85);
+/* ---------- Gambar (alat gambarnya ada di grafis.js) ---------- */
+/** badan sel imun mengikuti ciri aslinya: bentuk inti dan warna butir (granula) */
+function badanSelImun_(c, j, x, y, r){
+  const inti = (w, list) => list.forEach(p => bola_(c, x + p[0] * r, y + p[1] * r, p[2] * r, w, { tepi: .05 }));
+  const butir = (w, z) => { c.fillStyle = w; for (let i = 0; i < 17; i++) { const a = i * 2.4, d = Math.sqrt((i + .5) / 17) * r * .8; c.beginPath(); c.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, r * z, 0, 7); c.fill(); } };
+  const kerut = (w, tepi, n, dalam) => bentuk_(c, q => { for (let a = 0; a <= 60; a++) { const h = a / 60 * Math.PI * 2, z = r * (.94 + dalam * Math.sin(h * n)); q.lineTo(x + Math.cos(h) * z, y + Math.sin(h) * z); } q.closePath(); }, x, y, r, w, { warnaTepi: tepi });
+  c.lineCap = 'round';
+  if (j === 'neutrofil') { kerut('#f6cfe4', '#a8628f', 7, .05); butir('#e58fbd', .05); inti('#8b45f0', [[-.42, .38, .25], [0, .54, .25], [.42, .38, .25]]); }
+  else if (j === 'limfositb') { for (let i = 0; i < 9; i++) { const a = i * .698 + .35, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r; [['#1e3a8a', .15], ['#60a5fa', .07]].forEach(([w, l]) => { c.strokeStyle = w; c.lineWidth = r * l; c.beginPath(); c.moveTo(x + Math.cos(a) * r * .7, y + Math.sin(a) * r * .7); c.lineTo(X, Y); c.lineTo(X + Math.cos(a + .7) * r * .2, Y + Math.sin(a + .7) * r * .2); c.moveTo(X, Y); c.lineTo(X + Math.cos(a - .7) * r * .2, Y + Math.sin(a - .7) * r * .2); c.stroke(); }); } bola_(c, x, y, r * .82, '#93c5fd', { warnaTepi: '#1d4ed8' }); inti('#2f6fe6', [[0, .2, .52]]); }
+  else if (j === 'limfosit') { for (let i = 0; i < 9; i++) { const a = i * .698; bola_(c, x + Math.cos(a) * r * .9, y + Math.sin(a) * r * .9, r * .15, '#0d9488'); } bola_(c, x, y, r * .82, '#8ff0df', { warnaTepi: '#0f766e' }); inti('#0fa392', [[0, .2, .52]]); }
+  else if (j === 'trombosit') [[-.5, -.46], [.5, -.46], [-.5, .5], [.5, .5], [0, .04]].forEach(p => bentuk_(c, q => q.ellipse(x + p[0] * r, y + p[1] * r, r * .58, r * .43, p[0] * p[1], 0, 7), x + p[0] * r, y + p[1] * r, r * .55, p[0] ? '#f59e0b' : '#fbbf24', { warnaTepi: '#7f2d0d', tepi: .12 }));
+  else if (j === 'basofil') { bola_(c, x, y, r * .94, '#b9c4ff', { warnaTepi: '#3730a3' }); inti('#8f9bf5', [[-.28, .32, .34], [.3, .32, .34]]); butir('#3f38b8', .1); }
+  else if (j === 'eosinofil') { bola_(c, x, y, r * .94, '#ffd0a1', { warnaTepi: '#c2410c' }); inti('#8b5cf6', [[-.36, .38, .32], [.36, .38, .32]]); butir('#ea580c', .09); }
+  else if (j === 'monosit') { bola_(c, x, y, r, '#c5d3e6', { warnaTepi: '#5b6b84' }); inti('#8b5cf6', [[-.42, .26, .3], [0, .52, .32], [.42, .26, .3]]); }
+  else if (j === 'makrofag') { kerut('#fcdc86', '#b45309', 8, .12); inti('#8b5cf6', [[-.3, .4, .26], [.02, .52, .28]]); inti('#4ade80', [[.5, .36, .14], [.4, -.54, .11]]); }
+  else { for (let i = 0; i < 12; i++) { const a = i * .5236; c.fillStyle = '#7f1d1d'; c.beginPath(); c.moveTo(x + Math.cos(a - .16) * r * .85, y + Math.sin(a - .16) * r * .85); c.lineTo(x + Math.cos(a) * r * 1.15, y + Math.sin(a) * r * 1.15); c.lineTo(x + Math.cos(a + .16) * r * .85, y + Math.sin(a + .16) * r * .85); c.fill(); } bola_(c, x, y, r * .92, '#fca5a5', { warnaTepi: '#b91c1c' }); inti('#e23c3c', [[0, .24, .46]]); butir('#7f1d1d', .05); }
 }
-function gambarKuman_(c, j, x, y, r, t, f){
-  c.fillStyle = c.strokeStyle = KUMAN[j].w; c.lineWidth = Math.max(2, r * .18);
-  const bakteri = z => { for (const d of j === 'raja' ? [-.5, 0, .5] : [0]) { c.beginPath(); c.moveTo(x + z * 1.2, y + d * z); c.quadraticCurveTo(x + z * 1.6, y + d * z + Math.sin(t * 8 + f) * z * .8, x + z * 2, y + d * z); c.stroke(); } c.beginPath(); c.ellipse(x, y, z * 1.25, z * .85, 0, 0, 7); c.fill(); };
-  if (j === 'virus') { for (let k = 0; k < 9; k++) { const a = k * .7 + t; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * r * 1.35, y + Math.sin(a) * r * 1.35); c.stroke(); c.beginPath(); c.arc(x + Math.cos(a) * r * 1.35, y + Math.sin(a) * r * 1.35, r * .15, 0, 7); c.fill(); } c.beginPath(); c.arc(x, y, r * .95, 0, 7); c.fill(); }
-  else if (j === 'bakteri') bakteri(r);
-  else if (j === 'raja') { bakteri(r * 1.3); c.fillStyle = '#facc15'; c.beginPath(); [[-.7, -.95], [-.8, -1.7], [-.35, -1.25], [0, -1.8], [.35, -1.25], [.8, -1.7], [.7, -.95]].forEach(p => c.lineTo(x + p[0] * r, y + p[1] * r)); c.fill(); }
-  else if (j === 'jamur') { c.fillStyle = '#fef3c7'; c.fillRect(x - r * .42, y, r * .84, r * 1.05); c.fillStyle = KUMAN.jamur.w; c.beginPath(); c.arc(x, y + r * .15, r * 1.15, Math.PI, 0); c.fill(); c.fillStyle = '#fde68a'; [[-.6, -.2], [.55, -.25], [0, -.72]].forEach(p => { c.beginPath(); c.arc(x + p[0] * r, y + p[1] * r, r * .16, 0, 7); c.fill(); }); mataImun_(c, x, y + r * .4, r * .8); return; }
-  else if (j === 'terinfeksi') { c.fillStyle = '#fbcfe8'; c.beginPath(); c.arc(x, y, r * 1.2, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#9333ea'; [[-.6, .45], [.05, .72], [.62, .4], [0, -.8]].forEach((p, i) => { c.beginPath(); c.arc(x + p[0] * r + Math.sin(t * 4 + i) * r * .06, y + p[1] * r, r * .2, 0, 7); c.fill(); }); }
-  else { for (let k = 3; k >= 0; k--) { c.beginPath(); c.arc(x + k * r * .7, y + Math.sin(t * 5 + k) * r * .3, r * .85, 0, 7); c.fill(); } }
-  mataImun_(c, x, y - r * .1, r);
+function gambarSelImun_(c, j, x, y, r, t, serang){
+  cap_(c, 'im' + j, x, y, r, (q, X, Y, R) => badanSelImun_(q, j, X, Y, R), j === 'trombosit' ? 0 : Math.sin(t * 1.6 + x) * .06);
+  wajah_(c, x, y - r * .2, r * .82, { t: t || 1, f: x * .01, lihat: [1, 0], marah: !!serang, senang: !serang && j === 'makrofag' });
+}
+const gambarKuman_ = (c, j, x, y, r, t, f, sakit) => kuman_(c, j, x, y, r, { t: t, f: f, w: KUMAN[j].w, sakit: sakit });
+/** jaringan tubuh tempat bertarung: petak berupa sel, sisi kanan luka tempat kuman masuk */
+function latarImun_(G){
+  const k = document.createElement('canvas'), dpr = dprGame_(), u = G.u, [ge, te, tp] = G.L.T.warna; k.width = G.W * dpr; k.height = G.H * dpr;
+  const c = k.getContext('2d'); c.scale(dpr, dpr); c.fillStyle = gelap_(ge, .22); c.fillRect(0, 0, G.W, G.H);
+  for (let b = 0; b < IB; b++) for (let i = 0; i < IK; i++) {
+    const x = i * u, y = b * u, w = (b + i) % 2 ? ge : te, l = c.createLinearGradient(x, y, x, y + u); l.addColorStop(0, terang_(w, .22)); l.addColorStop(1, gelap_(w, .06));
+    c.fillStyle = l; kotakBulat_(c, x + u * .025, y + u * .025, u * .95, u * .95, u * .2); c.fill(); c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = Math.max(1, u * .02); c.stroke();
+    c.fillStyle = bening_(tp, .1); c.beginPath(); c.arc(x + u * (.3 + (b * 3 + i) % 4 * .13), y + u * (.32 + (b + i * 5) % 4 * .12), u * .13, 0, 7); c.fill();
+    c.beginPath(); c.arc(x + u * (.72 - (b + i) % 3 * .1), y + u * .78, u * .05, 0, 7); c.fill();
+  }
+  const l = c.createLinearGradient(G.W - u * .7, 0, G.W, 0); l.addColorStop(0, bening_(tp, 0)); l.addColorStop(1, bening_(tp, .85)); c.fillStyle = l; c.fillRect(G.W - u * .7, 0, u * .7, G.H);
+  c.fillStyle = gelap_(tp, .5); c.beginPath(); c.moveTo(G.W, 0); for (let i = 0; i <= 20; i++) c.lineTo(G.W - u * (i % 2 ? .05 : .15), i / 20 * G.H); c.lineTo(G.W, G.H); c.fill();
+  const m = c.createLinearGradient(0, 0, u * .4, 0); m.addColorStop(0, 'rgba(37,99,235,.55)'); m.addColorStop(1, 'rgba(37,99,235,0)'); c.fillStyle = m; c.fillRect(0, 0, u * .4, G.H);
+  return k;
 }
 function gambarImun_(G){
-  const c = G.c, u = G.u, T = G.L.T; c.fillStyle = T.warna[1]; c.fillRect(0, 0, G.W, G.H);
-  for (let b = 0; b < IB; b++) for (let k = 0; k < IK; k++) { c.fillStyle = (b + k) % 2 ? T.warna[0] : T.warna[1]; c.fillRect(G.x0 + k * u, b * u, u, u); }
-  c.fillStyle = T.warna[2]; c.fillRect(G.x0 + IK * u - 4, 0, 4, G.H);
-  const darah = (x, y, p) => { if (p >= 1) return; c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(x - u * .3, y, u * .6, 4); c.fillStyle = p > .4 ? '#15803d' : '#dc2626'; c.fillRect(x - u * .3, y, u * .6 * Math.max(0, p), 4); };
+  const c = G.c, u = G.u, guncang = Math.max(0, (G.guncang || 0) - G.t); c.save(); if (guncang) c.translate(Math.sin(G.t * 70) * guncang * 16, 0);
+  c.drawImage(G.latar, 0, 0, G.W, G.H);
+  const darah = (x, y, p) => { if (p >= 1) return; c.fillStyle = 'rgba(20,6,25,.65)'; kotakBulat_(c, x - u * .33, y, u * .66, u * .1, u * .05); c.fill(); c.fillStyle = p > .4 ? '#4ade80' : '#f87171'; kotakBulat_(c, x - u * .31, y + u * .02, Math.max(u * .06, u * .62 * Math.max(0, p)), u * .06, u * .03); c.fill(); };
   for (const k in G.sel) {
-    const s = G.sel[k], [b, kol] = k.split(',').map(Number), x = G.x0 + (kol + .5) * u, y = (b + .53) * u;
-    gambarSelImun_(c, s.dewasa ? 'makrofag' : s.j, x, y, u * (s.dewasa ? .44 : .38) * (s.kedip ? 1.15 : 1), G.t); darah(x, b * u + 3, s.hp / s.maks);
+    const s = G.sel[k], [b, kol] = k.split(',').map(Number), pop = Math.min(1, .4 + s.umur * 4), x = G.x0 + (kol + .5 + (s.kedip && SEL_IMUN[s.j].pukul ? .16 : 0)) * u, y = (b + .53) * u + Math.sin(G.t * 2.4 + kol + b) * u * .02;
+    bayang_(c, x, (b + .9) * u, u * .3); if (SEL_IMUN[s.j].energi) pijar_(c, x, y, u * .6, '#fde047', .35 + Math.sin(G.t * 3) * .15);
+    gambarSelImun_(c, s.dewasa ? 'makrofag' : s.j, x, y, u * (s.dewasa ? .44 : .37) * pop * (s.kedip ? 1.12 : 1), G.t, s.kedip); darah(x, b * u + 3, s.hp / s.maks);
   }
-  G.kuman.forEach(m => { const x = G.x0 + m.x * u; gambarKuman_(c, m.j, x, (m.b + .53) * u, u * .26, G.t, m.f); darah(x, m.b * u + 3, m.hp / m.maks); });
+  G.kuman.forEach(m => { const x = G.x0 + m.x * u, y = (m.b + .53) * u + Math.abs(Math.sin(G.t * 4 + m.f)) * -u * .05; bayang_(c, x, (m.b + .9) * u, u * .28); gambarKuman_(c, m.j, x, y, u * .25, G.t, m.f, m.kena > G.t); darah(x, m.b * u + 3, m.hp / m.maks); });
+  c.lineCap = 'round';
   G.peluru.forEach(p => {
-    const x = G.x0 + p.x * u, y = (p.b + .45) * u;
-    if (p.j === 'limfositb') { c.lineWidth = 2.5; c.strokeStyle = '#1d4ed8'; c.beginPath(); c.moveTo(x - 7, y); c.lineTo(x, y); c.lineTo(x + 6, y - 6); c.moveTo(x, y); c.lineTo(x + 6, y + 6); c.stroke(); }
-    else { c.fillStyle = p.j === 'limfosit' ? '#0f766e' : '#ea580c'; c.beginPath(); c.arc(x, y, u * .09, 0, 7); c.fill(); }
+    const x = G.x0 + p.x * u, y = (p.b + .45) * u, w = { limfositb: '#3b82f6', limfosit: '#14b8a6' }[p.j] || '#f97316'; pijar_(c, x - u * .12, y, u * .34, w, .9);
+    if (p.j === 'limfositb') [['#1e3a8a', .09], ['#dbeafe', .04]].forEach(([s, l]) => { c.strokeStyle = s; c.lineWidth = u * l; c.beginPath(); c.moveTo(x - u * .12, y); c.lineTo(x, y); c.lineTo(x + u * .1, y - u * .1); c.moveTo(x, y); c.lineTo(x + u * .1, y + u * .1); c.stroke(); });
+    else cap_(c, 'pel' + p.j, x, y, u * .1, (q, X, Y, R) => bola_(q, X, Y, R, w));
   });
-  c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 13px system-ui,sans-serif'; c.lineWidth = 3;
   G.efek.forEach(e => {
     const x = G.x0 + e.x * u, y = (e.b + .5) * u;
-    if (e.ledak) { c.globalAlpha = e.t * 1.4; c.fillStyle = '#fca5a5'; c.beginPath(); c.arc(x, y, u * (2 - e.t * 2.4), 0, 7); c.fill(); c.globalAlpha = 1; return; }
-    const lx = Math.min(G.W - 44, Math.max(44, x)), ly = Math.max(10, y - u * .3 - (1.2 - e.t) * 14); c.strokeStyle = '#fff'; c.fillStyle = '#1e3a8a'; c.strokeText(e.teks, lx, ly); c.fillText(e.teks, lx, ly);
+    if (e.pecah) { if (!e.sudah) { e.sudah = 1; percik_(G, x, y, [e.pecah, terang_(e.pecah, .5), '#ffffff'], 14, u * 3); } return; }
+    if (e.ledak) { if (!e.sudah) { e.sudah = 1; percik_(G, x, y, ['#fca5a5', '#fde047', '#ffffff'], 30, u * 5); } pijar_(c, x, y, u * (2.6 - e.t * 2.4), '#fb7185', Math.min(1, e.t * 2)); return; }
+    tulisan_(c, e.teks, x, Math.max(12, y - u * .3 - (1.2 - e.t) * u * .25), Math.max(14, u * .2), '#fde047', G.W);
   });
+  gambarPercik_(c, G); c.restore(); if (guncang) { c.fillStyle = `rgba(220,20,40,${guncang * .7})`; c.fillRect(0, 0, G.W, G.H); }
 }
 
 /* ---------- Kendali ---------- */
