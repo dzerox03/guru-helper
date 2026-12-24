@@ -2714,19 +2714,19 @@ function giliranBiota_(n, tampil){
   antreBiota_ = antreBiota_.filter(b => ambil.indexOf(b) < 0);
   return ambil;
 }
-/** Datangkan hewan sampai ada 2-4 di layar, paling banyak satu yang dekat. awal = sebagian sudah di tengah layar. */
+/** Datangkan hewan sampai ada 5-6 (jadi selalu 4-6 yang tampil), paling banyak dua yang dekat. awal = sebagian sudah di tengah layar. */
 function rombonganBiota_(wadah, awal){
   const [jauh, dekat] = wadah, L = dekat.clientWidth, T = dekat.clientHeight, login = !!dekat.closest('.login');
   const f = Math.max(.6, Math.min(1.1, L / 760)), diam = TENANG && TENANG.matches, ada = [...jauh.children, ...dekat.children];
-  const n = 2 + Math.floor(Math.random() * 3) - ada.length;
-  let adaDekat = ada.some(e => e.classList.contains('depan'));
+  const n = 5 + Math.floor(Math.random() * 2) - ada.length;
+  let dekatNya = ada.filter(e => e.classList.contains('depan')).length;
   giliranBiota_(n, ada.map(e => e.dataset.nama)).forEach(([nama, lebar, besar, laju, cara, gambar], i) => {
     const dasar = cara === 'jalan' || cara === 'diam';
     let r = Math.random();
     if (dasar) r = .4 + r * .6;
-    if (r > .68 && adaDekat) r = .5;
+    if (r > .68 && dekatNya > 1) r = .5;
     const lapis = r < .36 ? 'jauh' : r > .68 ? 'depan' : 'tengah';
-    if (lapis === 'depan') adaDekat = true;
+    if (lapis === 'depan') dekatNya++;
     const w = lebar * f * (lapis === 'jauh' ? antara_(.34, .5) : lapis === 'depan' ? antara_(besar * .85, besar) : antara_(.68, .9));
     const el = document.createElement('div'), kiri = Math.random() < .5, jarak = L + w * 2;
     el.dataset.nama = nama;
@@ -2735,7 +2735,7 @@ function rombonganBiota_(wadah, awal){
     const t = w * .62, atas = login ? T * .08 : T * (lapis === 'jauh' ? .15 : .44), bawah = login ? T * .8 : T - 58;
     const y = dasar ? '' : `top:${antara_(atas, Math.max(atas + 4, bawah - t)).toFixed(0)}px;`;
     const lama = laju ? Math.max(9, Math.min(36, jarak / (laju * (lapis === 'jauh' ? .6 : lapis === 'depan' ? 1.25 : 1) * Math.max(.75, f)))) : antara_(13, 18);
-    const tunda = awal ? (i < 2 && laju ? -lama * antara_(.22, .5) : i * .6) : i * antara_(1.5, 3.5);
+    const tunda = awal ? (i < 5 && laju ? -lama * antara_(.12, .7) : i * .4) : i * antara_(.6, 2);
     const x = !laju || diam ? `left:${antara_(4, login ? 88 : 46).toFixed(0)}%;` : 'left:0;';
     el.style.cssText = `${y}${x}width:${w.toFixed(0)}px;--dari:${(kiri ? -w : L + w * .1).toFixed(0)}px;--ke:${(kiri ? L + w * .1 : -w * 1.1).toFixed(0)}px;--geser:${dasar ? 0 : antara_(-22, 22).toFixed(0)}px;animation-duration:${lama.toFixed(1)}s;animation-delay:${tunda.toFixed(1)}s`;
     el.innerHTML = `<div class="gaya"><div${kiri ? '' : ' style="transform:scaleX(-1)"'}>${gambar}</div></div>`;
@@ -2744,7 +2744,7 @@ function rombonganBiota_(wadah, awal){
   });
 }
 let jamBiota_ = 0;
-/** Hewan baru datang saat yang tersisa tinggal satu atau tidak ada. Hanya berjalan pada tema Terumbu Karang. */
+/** Hewan baru datang saat yang tersisa kurang dari lima. Hanya berjalan pada tema Terumbu Karang. */
 function aturBiota_(nyala){
   clearInterval(jamBiota_); jamBiota_ = 0;
   if (!nyala) return;
@@ -2752,7 +2752,7 @@ function aturBiota_(nyala){
     if (document.hidden) return;
     $$('.panggung').forEach(p => {
       const wadah = p.querySelectorAll('.biota');
-      if (wadah.length !== 2 || !p.clientWidth || p.querySelectorAll('.bio').length > 1 || (TENANG && TENANG.matches && p.dataset.biota)) return;
+      if (wadah.length !== 2 || !p.clientWidth || p.querySelectorAll('.bio').length > 4 || (TENANG && TENANG.matches && p.dataset.biota)) return;
       rombonganBiota_(wadah, !p.dataset.biota); p.dataset.biota = '1';
     });
   }, 700);
