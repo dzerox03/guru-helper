@@ -520,7 +520,7 @@ body.main-game #toast,body.siswa.main-game #toast{bottom:auto;top:76px}
 .s-progres{margin:0 12px 16px;position:relative;box-shadow:0 6px 20px rgba(17,24,39,.08)}
 .s-progres .bar{height:10px;margin:10px 0 12px}
 .s-progres .bar span{background:var(--pri)}
-.s-tiga{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.s-tiga{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .s-tiga div{border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px}
 .s-tiga b{font-size:20px;line-height:1.1}
 .s-tiga span{font-size:12px;color:#4b5563}
@@ -2152,7 +2152,7 @@ function siswaData(token) {
     .filter(function (t) { return t.soal.length; });
   const tugasNilai = ST.rows('Tugas').filter(function (t) { return t.idKelas === idKelas && dinilai_(t); });
   const dinilai = DEMO ? ST.rowsMentah('Kumpul').filter(function (x) { return x.nilai !== ''; }).map(function (x) { return x.idTugas; }) : SNAP.data.Dinilai;
-  // tanpa daftar dari database, nilai akhir belum bisa sama dengan milik guru, jadi tidak ditampilkan
+  // tanpa daftar dari database, rata-rata belum bisa sama dengan milik guru, jadi tidak ditampilkan
   const akhir = me && dinilai ? hitungNilai_(k, tugasNilai, kumpul, [me], dinilai)[0] : null;
   const tugas = tugasNilai
     .sort(function (a, b) { return b.tenggat.localeCompare(a.tenggat); })
@@ -2175,7 +2175,7 @@ function siswaData(token) {
   ab.forEach(function (a) { if (c[a.status] != null) c[a.status]++; });
   return {
     kkm: st.kkm, mapel: st.mapel, tugas: tugas, latihan: latihan, jadwal: k.id ? daftarJadwal_([k]) : [],
-    akhir: akhir && { nilai: akhir.akhir, predikat: akhir.predikat, tuntas: akhir.tuntas, bobot: st.bobot, rata: akhir.rata },
+    rata: akhir && akhir.rata, // nilai akhir dan bobot sengaja tidak ditampilkan ke siswa
     profil: Object.assign({ avatar: (me && me.avatar) || '', foto: (me && me.foto) || '' },
       me ? { nama: me.nama, nis: me.nis, idKelas: me.idKelas, kelas: kelasKini.nama || '' } : {}),
     pengumuman: k.id ? daftarPengumuman_([k]) : [],
@@ -5600,11 +5600,8 @@ function ringkasSiswa_(d){
   const list = d.tugas;
   const selesai = list.filter(t => statusSiswa_(t) !== 'belum').length;
   const belum = list.filter(t => t.jenis !== 'kelas' && statusSiswa_(t) === 'belum' && new Date(t.batas) > new Date());
-  const ef = list.map(t => nilaiEfektif(t, d.kkm)).filter(e => e != null);
   const h = d.kehadiran;
   return { total: list.length, selesai: selesai, belum: belum,
-    akhir: d.akhir ? d.akhir.nilai : null, adaAkhir: !!d.akhir,
-    rata: ef.length ? ef.reduce((a, b) => a + b, 0) / ef.length : null,
     hadir: h.pertemuan ? Math.round(h.H / h.pertemuan * 100) : null };
 }
 function kartuProgres_(r){
@@ -5615,7 +5612,6 @@ function kartuProgres_(r){
     <div class="bar"><span style="width:${pct}%"></span></div>
     ${r.total ? '<p class="taman-ket">' + TEMA_[idTema_()].siswa + '</p>' : ''}
     <div class="s-tiga">
-      <div style="background:#eef2ff"><b data-naik style="color:#3730a3">${r.adaAkhir ? angka(r.akhir) : angka(r.rata)}</b><span>${r.adaAkhir ? 'Nilai akhir' : 'Rata-rata nilai'}</span></div>
       <div style="background:#ecfdf5"><b data-naik style="color:#047857">${r.hadir == null ? '-' : r.hadir + '%'}</b><span>Kehadiran</span></div>
       <div style="background:#fff7ed"><b data-naik style="color:#b45309">${r.belum.length}</b><span>Belum dikirim</span></div>
     </div></div>`;
@@ -5720,8 +5716,8 @@ function kartuDinilai_(t, d){
 async function sNilai(){
   const d = await call('siswaData', S.user.token);
   const list = d.tugas, h = d.kehadiran;
-  const ef = list.map(t => nilaiEfektif(t, d.kkm)).filter(e => e != null);
-  const rata = ef.length ? ef.reduce((a, b) => a + b, 0) / ef.length : null, a = d.akhir, nol = list.filter(t => t.nol).length;
+  const dinilai = list.filter(t => nilaiEfektif(t, d.kkm) != null).length, nol = list.filter(t => t.nol).length;
+  const rata = d.rata ? UI_KAT.filter(k => d.rata[k[0]] != null) : [];
   main.innerHTML = `
     <div class="card"><h2>Kehadiran</h2>
       <div class="muted small">${h.pertemuan} pertemuan tercatat${h.pertemuan ? ' · kehadiran ' + Math.round(h.H / h.pertemuan * 100) + '%' : ''}</div>
@@ -5729,12 +5725,10 @@ async function sNilai(){
         <div class="s-warn"><b>${h.S}</b><span>Sakit</span></div><div class="s-bad"><b>${h.A}</b><span>Alpa</span></div></div>
       ${h.catatan.length ? `<div style="margin-top:10px">${h.catatan.map(c => `<div class="baris"><span>${tglPendek(c.tanggal)}</span><span class="small">${UI_STATUS[c.status]}${c.ket ? ' · ' + esc(c.ket) : ''}</span></div>`).join('')}</div>` : ''}
     </div>
-    <div class="card"><div class="item-head"><div><h2>Nilai saya</h2>
-      <div class="muted small">${ef.length} dari ${list.length} tugas sudah dinilai · KKM ${d.kkm}</div></div>
-      <div style="text-align:right"><div class="muted small">${a ? 'Nilai akhir' + (SEMESTER_AKTIF === semesterKini_() ? ' sementara' : '') : 'Rata-rata'}</div>
-        <div class="nilai-besar" style="${a && a.tuntas === false ? 'color:var(--bad)' : ''}">${angka(a ? a.nilai : rata)}</div></div></div>
-      ${a && a.nilai != null ? `<div style="margin-top:10px">${UI_KAT.filter(k => a.rata[k[0]] != null).map(k => `<div class="baris"><span>Rata-rata ${esc(k[1])} <span class="small muted">· bobot ${angka(a.bobot[k[0]])}</span></span><b>${angka(a.rata[k[0]])}</b></div>`).join('')}</div>
-        <p class="small muted" style="margin:10px 0 0">Nilai akhir dihitung dari rata-rata tiap kategori sesuai bobotnya, sama seperti di layar guru.${nol ? ` <b style="color:var(--bad)">${nol} tugas tidak dikumpulkan dan dihitung 0.</b>` : ''}</p>` : ''}</div>
+    <div class="card"><h2>Nilai saya</h2>
+      <div class="muted small">${dinilai} dari ${list.length} tugas sudah dinilai · KKM ${d.kkm}</div>
+      ${rata.length ? `<div style="margin-top:10px">${rata.map(k => `<div class="baris"><span>Rata-rata ${esc(k[1])}</span><b>${angka(d.rata[k[0]])}</b></div>`).join('')}</div>` : ''}
+      ${nol ? `<p class="small" style="margin:10px 0 0"><b style="color:var(--bad)">${nol} tugas tidak dikumpulkan dan dihitung 0.</b></p>` : ''}</div>
     ${list.map(t => { const e = nilaiEfektif(t, d.kkm); return `<div class="card item"><div class="item-head"><div class="grow"><b>${esc(t.judul)}</b>
         <div class="muted small">${esc(katLabel(t.kategori))} · ${t.jenis === 'kelas' ? 'di kelas ' + tgl(t.tenggat) : t.namaFile ? 'dikirim ' + tgl(t.waktu) : 'tenggat ' + tgl(t.tenggat)}</div></div>
         ${e != null ? `<span class="nilai-besar" style="${e < d.kkm ? 'color:var(--bad)' : ''}">${angka(e)}</span>` : t.nol ? '<div style="text-align:right"><span class="nilai-besar" style="color:var(--bad)">0</span><div class="small muted">Tidak dikumpulkan</div></div>' : t.jenis === 'kelas' ? '<span class="badge mute">Belum dinilai</span>' : t.status === 'Belum' ? badge(t.status, t.tenggat) : '<span class="badge mute">Menunggu nilai</span>'}</div>
