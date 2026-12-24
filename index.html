@@ -3212,12 +3212,12 @@ function zip_(berkas){
   const akhir = biner([[4, 0x06054b50], [2, 0], [2, 0], [2, berkas.length], [2, berkas.length], [4, besarDaftar], [4, posisi], [2, 0]]);
   return new Blob([...isi, ...daftar, akhir], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
 }
-/** Paragraf Word. o: { rata, tebal, ukuran (setengah poin), sesudah, lengket, halamanBaru, gaya (id gaya, misalnya Heading1), spasi (240 = satu spasi), menjorok (baris pertama), nomor (butir daftar) } */
+/** Paragraf Word. o: { rata, tebal, ukuran (setengah poin), sesudah, lengket, halamanBaru, gaya (id gaya, misalnya Heading1), spasi (240 = satu spasi), menjorok (baris pertama), kiri (jarak tepi kiri), nomor (misalnya "A.", menggantung di kiri teks) } */
 function pWord_(teks, o = {}){
   const huruf = (o.tebal ? '<w:b/>' : '') + (o.ukuran ? `<w:sz w:val="${o.ukuran}"/>` : '');
   const baris = String(teks == null ? '' : teks).replace(/[^\t\n\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '').split('\n');
-  return `<w:p><w:pPr>${o.gaya ? `<w:pStyle w:val="${o.gaya}"/>` : ''}${o.lengket ? '<w:keepNext/>' : ''}${o.halamanBaru ? '<w:pageBreakBefore/>' : ''}<w:spacing w:after="${o.sesudah || 0}"${o.spasi ? ` w:line="${o.spasi}" w:lineRule="auto"` : ''}/>${o.nomor ? '<w:ind w:left="480" w:hanging="480"/>' : o.menjorok ? '<w:ind w:firstLine="720"/>' : ''}${o.rata ? `<w:jc w:val="${o.rata}"/>` : ''}</w:pPr>` +
-    (o.nomor ? `<w:r><w:t>${o.nomor}.</w:t><w:tab/></w:r>` : '') + `<w:r>${huruf ? `<w:rPr>${huruf}</w:rPr>` : ''}${baris.map(b => `<w:t xml:space="preserve">${esc(b)}</w:t>`).join('<w:br/>')}</w:r></w:p>`;
+  return `<w:p><w:pPr>${o.gaya ? `<w:pStyle w:val="${o.gaya}"/>` : ''}${o.lengket ? '<w:keepNext/>' : ''}${o.halamanBaru ? '<w:pageBreakBefore/>' : ''}<w:spacing w:after="${o.sesudah || 0}"${o.spasi ? ` w:line="${o.spasi}" w:lineRule="auto"` : ''}/>${o.kiri || o.nomor || o.menjorok ? `<w:ind w:left="${o.kiri || (o.nomor ? 480 : 0)}"${o.nomor ? ' w:hanging="480"' : o.menjorok ? ' w:firstLine="720"' : ''}/>` : ''}${o.rata ? `<w:jc w:val="${o.rata}"/>` : ''}</w:pPr>` +
+    (o.nomor ? `<w:r>${huruf ? `<w:rPr>${huruf}</w:rPr>` : ''}<w:t>${o.nomor}</w:t><w:tab/></w:r>` : '') + `<w:r>${huruf ? `<w:rPr>${huruf}</w:rPr>` : ''}${baris.map(b => `<w:t xml:space="preserve">${esc(b)}</w:t>`).join('<w:br/>')}</w:r></w:p>`;
 }
 /** Tabel Word. baris: array sel (XML paragraf); berkepala: baris pertama jadi judul yang berulang di tiap halaman. */
 function tabelWord_(lebar, baris, berkepala){
@@ -4344,12 +4344,14 @@ function waliBarang_(w){
 function laporanWali_(w, ttd){
   const sekolah = KONFIG.NAMA_SEKOLAH || '', sem = namaSemester_(SEMESTER_AKTIF), info_ = w.d.info, kecil = { ukuran: 19 }, tengah = { ukuran: 19, rata: 'center' };
   const nama = id => (w.siswa.find(s => s.id === id) || {}).nama || '', tgl = t => t ? tglHari(t).replace(/^.*?, /, '') : '';
-  let no = 0;
-  const judul = (teks, baru) => pWord_(++no + '. ' + teks, { gaya: 'Heading1', halamanBaru: baru, sesudah: 160 });
-  const sub = teks => pWord_(teks, { tebal: true, sesudah: 80, lengket: true });
+  /* penomoran: A. judul, 1. subjudul atau butir, a. butir di bawah subjudul */
+  let no = 0, noSub = 0;
+  const judul = (teks, baru) => { noSub = 0; return pWord_(teks, { gaya: 'Heading1', nomor: String.fromCharCode(65 + no++) + '.', halamanBaru: baru, sesudah: 120 }); };
+  const sub = teks => pWord_(teks, { tebal: true, ukuran: 24, kiri: 960, nomor: ++noSub + '.', sesudah: 80, lengket: true });
+  const kosongan = teks => pWord_(teks, { kiri: 480, sesudah: 200 });
   /* kolom: [[judul, lebar, di tengah], ...] */
   const tabel = (kolom, baris, kosong) => baris.length ? tabelWord_(kolom.map(k => k[1]), [kolom.map(k => pWord_(k[0], { ukuran: 19, tebal: true, rata: 'center' }))]
-    .concat(baris.map(b => b.map((x, i) => pWord_(x === '' || x == null ? '-' : x, kolom[i][2] ? tengah : kecil)))), true) + pWord_('') : pWord_(kosong, { sesudah: 200 });
+    .concat(baris.map(b => b.map((x, i) => pWord_(x === '' || x == null ? '-' : x, kolom[i][2] ? tengah : kecil)))), true) + pWord_('') : kosongan(kosong);
   const st = info_.struktur || {}, pk = info_.piket || {}, ps = w.siswa.filter(s => s.persen != null).map(s => s.persen);
   const jk = x => w.siswa.filter(s => s.bio.jk === x).length, belumJk = w.siswa.length - jk('L') - jk('P');
   const ident = [['Kelas', w.kelas.nama], ['Wali kelas', S.user.nama], ['Semester', sem], ['Jumlah siswa', w.siswa.length + ' orang'], ['Laki-laki', jk('L') + ' orang'], ['Perempuan', jk('P') + ' orang']]
@@ -4357,9 +4359,8 @@ function laporanWali_(w, ttd){
   if (sekolah) ident.unshift([/madrasah/i.test(sekolah) ? 'Madrasah' : 'Sekolah', sekolah]);
 
   const madrasah = /madrasah/i.test(sekolah), lembaga = madrasah ? 'madrasah' : 'sekolah', kelasIni = 'Kelas ' + w.kelas.nama, diSekolah = sekolah ? ' ' + sekolah : '';
-  const alinea = teks => pWord_(teks, { rata: 'both', menjorok: true, spasi: 360, sesudah: 80, ukuran: 24 });
-  const butir = list => list.map((t, i) => pWord_(t, { nomor: i + 1, rata: 'both', spasi: 320, sesudah: 40, ukuran: 24 })).join('');
-  const anak = teks => pWord_(teks, { tebal: true, ukuran: 24, lengket: true, sesudah: 80 });
+  const alinea = (teks, kiri) => pWord_(teks, { rata: 'both', menjorok: true, kiri: kiri, spasi: 360, sesudah: 80, ukuran: 24 });
+  const butir = (list, huruf) => list.map((t, i) => pWord_(t, { nomor: (huruf ? String.fromCharCode(97 + i) : i + 1) + '.', kiri: huruf ? 1440 : 960, rata: 'both', spasi: 320, sesudah: 40, ukuran: 24 })).join('');
   const jurnalIni = jurnalWali_(w), catatanIni = w.d.catatan.filter(c => semesterDari_(c.tanggal) === SEMESTER_AKTIF).slice().reverse();
   const prestasiIni = catatanIni.filter(c => c.jenis === 'Prestasi'), binaIni = catatanIni.filter(c => c.jenis !== 'Prestasi');
 
@@ -4371,35 +4372,35 @@ function laporanWali_(w, ttd){
     (madrasah ? pWord_("Wassalamu'alaikum warahmatullahi wabarakatuh.", { ukuran: 24, spasi: 360 }) : '') + pWord_('') +
     tabelWord_([5638, 4000], [[pWord_(''), [tempatTanggal_(), 'Wali ' + kelasIni, '', '', ''].map(t => pWord_(t, { ukuran: 24, lengket: true })).join('') + pWord_(S.user.nama, { ukuran: 24, tebal: true })]]);
 
-  const pendahuluan = judul('Pendahuluan') + anak('A. Latar belakang') +
-    alinea(`Wali kelas berperan penting dalam membimbing, mengelola, dan mendampingi siswa selama belajar di ${lembaga}. Selain menjadi penghubung antara ${lembaga} dan orang tua, wali kelas memantau kehadiran, perkembangan sikap, prestasi, serta kebutuhan setiap siswa di kelasnya.`) +
-    alinea(`${kelasIni}${diSekolah} pada Semester ${sem} memiliki ${w.siswa.length} siswa dengan latar belakang dan kebutuhan yang beragam. Agar pembinaan berjalan terarah dan berkelanjutan, seluruh kegiatan dan administrasi kelas perlu dicatat dengan tertib. Atas dasar itu, laporan wali kelas ini disusun.`) +
-    anak('B. Tujuan') + butir([`Mendokumentasikan data dan kegiatan ${kelasIni} selama Semester ${sem}.`, 'Mempertanggungjawabkan pelaksanaan tugas wali kelas kepada kepala ' + lembaga + '.', 'Menggambarkan kehadiran, pembinaan, dan prestasi siswa.', 'Menjadi bahan evaluasi dan perencanaan pembinaan kelas pada semester berikutnya.']) + pWord_('') +
-    anak('C. Manfaat') + butir([`Bagi ${lembaga}, laporan ini menjadi bahan pemantauan dan pengambilan kebijakan pembinaan siswa.`, 'Bagi wali kelas, laporan ini menjadi arsip dan dasar tindak lanjut pembinaan.', 'Bagi guru mata pelajaran, laporan ini membantu memahami keadaan kelas.', `Bagi siswa dan orang tua, laporan ini mendukung kerja sama antara keluarga dan ${lembaga}.`]);
+  const pendahuluan = judul('Pendahuluan') + sub('Latar Belakang') +
+    alinea(`Wali kelas berperan penting dalam membimbing, mengelola, dan mendampingi siswa selama belajar di ${lembaga}. Selain menjadi penghubung antara ${lembaga} dan orang tua, wali kelas memantau kehadiran, perkembangan sikap, prestasi, serta kebutuhan setiap siswa di kelasnya.`, 960) +
+    alinea(`${kelasIni}${diSekolah} pada Semester ${sem} memiliki ${w.siswa.length} siswa dengan latar belakang dan kebutuhan yang beragam. Agar pembinaan berjalan terarah dan berkelanjutan, seluruh kegiatan dan administrasi kelas perlu dicatat dengan tertib. Atas dasar itu, laporan wali kelas ini disusun.`, 960) +
+    sub('Tujuan') + butir([`Mendokumentasikan data dan kegiatan ${kelasIni} selama Semester ${sem}.`, 'Mempertanggungjawabkan pelaksanaan tugas wali kelas kepada kepala ' + lembaga + '.', 'Menggambarkan kehadiran, pembinaan, dan prestasi siswa.', 'Menjadi bahan evaluasi dan perencanaan pembinaan kelas pada semester berikutnya.'], true) + pWord_('') +
+    sub('Manfaat') + butir([`Bagi ${lembaga}, laporan ini menjadi bahan pemantauan dan pengambilan kebijakan pembinaan siswa.`, 'Bagi wali kelas, laporan ini menjadi arsip dan dasar tindak lanjut pembinaan.', 'Bagi guru mata pelajaran, laporan ini membantu memahami keadaan kelas.', `Bagi siswa dan orang tua, laporan ini mendukung kerja sama antara keluarga dan ${lembaga}.`], true);
 
   const sampul = pWord_('', { sesudah: 2600 }) + pWord_('LAPORAN WALI KELAS', { tebal: true, ukuran: 44, rata: 'center', sesudah: 240 }) + pWord_('Kelas ' + w.kelas.nama, { tebal: true, ukuran: 32, rata: 'center', sesudah: 120 }) +
     pWord_('Semester ' + sem, { ukuran: 28, rata: 'center', sesudah: 2400 }) + pWord_('Disusun oleh', { ukuran: 24, rata: 'center', sesudah: 80 }) + pWord_(S.user.nama, { tebal: true, ukuran: 28, rata: 'center' }) +
     pWord_('Wali Kelas ' + w.kelas.nama, { ukuran: 24, rata: 'center', sesudah: 2400 }) + pWord_(sekolah, { tebal: true, ukuran: 28, rata: 'center' });
 
-  const identitas = judul('Identitas kelas') + tabelWord_([3000, 6638], ident.map(([a, b]) => [pWord_(a, { sesudah: 60 }), pWord_(': ' + b, { sesudah: 60 })])) + pWord_('');
+  const identitas = judul('Identitas Kelas') + tabelWord_([380, 3000, 6258], ident.map(([a, b]) => [pWord_(''), pWord_(a, { sesudah: 60 }), pWord_(': ' + b, { sesudah: 60 })])) + pWord_('');
 
-  const siswa = judul('Data siswa') + sub('Biodata siswa') +
+  const siswa = judul('Data Siswa') + sub('Biodata Siswa') +
     tabel([['No', 560, 1], ['NISN', 1450, 1], ['Nama', 2800], ['L/P', 560, 1], ['Tempat, tanggal lahir', 2500], ['Alamat', 3300], ['HP siswa', 1500], ['Catatan khusus', 1900]],
       w.siswa.map((s, i) => [i + 1, s.nis, s.nama, s.bio.jk, [s.bio.tempatLahir, tgl(s.bio.tglLahir)].filter(Boolean).join(', '), s.bio.alamat, s.bio.hp, s.bio.catatan]), 'Belum ada siswa.') +
-    sub('Orang tua atau wali siswa') + tabel([['No', 560, 1], ['Nama siswa', 3200], ['Nama ayah', 2500], ['Nama ibu', 2500], ['Nama wali', 2100], ['Pekerjaan orang tua', 2010], ['HP/WA orang tua', 1700]],
+    sub('Orang Tua atau Wali Siswa') + tabel([['No', 560, 1], ['Nama siswa', 3200], ['Nama ayah', 2500], ['Nama ibu', 2500], ['Nama wali', 2100], ['Pekerjaan orang tua', 2010], ['HP/WA orang tua', 1700]],
       w.siswa.map((s, i) => [i + 1, s.nama, s.bio.ayah, s.bio.ibu, s.bio.wali, s.bio.kerjaOrtu, s.bio.hpOrtu]), 'Belum ada siswa.');
 
   const absen = w.hari.slice().sort().flatMap(t => Object.entries(w.d.harian[t] || {}).filter(x => nama(x[0]) && x[1].s !== 'H').map(x => [tglHari(t), nama(x[0]), UI_STATUS[x[1].s], x[1].k]));
-  const hadir = judul('Rekap kehadiran') + pWord_(w.dariMapel ? 'Rekap diambil dari presensi mata pelajaran wali kelas karena presensi harian belum diisi.' : !w.hari.length ? 'Belum ada presensi yang dicatat pada semester ini.' : `Rekap diambil dari presensi harian, ${w.hari.length} hari tercatat.`, { sesudah: 120 }) +
+  const hadir = judul('Kehadiran Siswa') + sub('Rekap Kehadiran') + pWord_(w.dariMapel ? 'Rekap diambil dari presensi mata pelajaran wali kelas karena presensi harian belum diisi.' : !w.hari.length ? 'Belum ada presensi yang dicatat pada semester ini.' : `Rekap diambil dari presensi harian, ${w.hari.length} hari tercatat.`, { kiri: 960, sesudah: 120 }) +
     tabel([['No', 560, 1], ['NISN', 1500, 1], ['Nama', 3478], ['Hadir', 820, 1], ['Izin', 820, 1], ['Sakit', 820, 1], ['Alpa', 820, 1], ['% Hadir', 820, 1]],
       w.siswa.map((s, i) => [i + 1, s.nis, s.nama, s.H, s.I, s.S, s.A, s.persen == null ? '-' : s.persen]), 'Belum ada siswa.') +
-    (w.dariMapel || !w.hari.length ? '' : sub('Rincian ketidakhadiran') + tabel([['Hari, tanggal', 2700], ['Nama', 3000], ['Status', 1100, 1], ['Keterangan', 2838]], absen, 'Tidak ada siswa yang tidak hadir.'));
-  const jurnal = judul('Jurnal wali kelas', true) + tabel([['No', 560, 1], ['Hari, tanggal', 2500], ['Kegiatan wali kelas', 3878], ['Keterangan', 2700]],
+    (w.dariMapel || !w.hari.length ? '' : sub('Rincian Ketidakhadiran') + tabel([['Hari, tanggal', 2700], ['Nama', 3000], ['Status', 1100, 1], ['Keterangan', 2838]], absen, 'Tidak ada siswa yang tidak hadir.'));
+  const jurnal = judul('Jurnal Wali Kelas', true) + tabel([['No', 560, 1], ['Hari, tanggal', 2500], ['Kegiatan wali kelas', 3878], ['Keterangan', 2700]],
     jurnalIni.map((j, i) => [i + 1, tglHari(j.tanggal), j.kegiatan, j.keterangan]), 'Belum ada kegiatan yang dicatat pada semester ini.');
 
-  const bina = judul('Pembinaan siswa') + tabel([['No', 560, 1], ['Tanggal', 1900], ['Nama', 2500], ['Jenis', 1700], ['Uraian', 3700], ['Tindak lanjut', 3010], ['Status', 1200, 1]],
+  const bina = judul('Pembinaan Siswa') + tabel([['No', 560, 1], ['Tanggal', 1900], ['Nama', 2500], ['Jenis', 1700], ['Uraian', 3700], ['Tindak lanjut', 3010], ['Status', 1200, 1]],
     binaIni.map((c, i) => [i + 1, tgl(c.tanggal), nama(c.idSiswa), c.jenis, c.uraian, c.tindakLanjut, c.selesai ? 'Selesai' : 'Berjalan']), 'Belum ada catatan pembinaan pada semester ini.') +
-    judul('Prestasi siswa') + tabel([['No', 560, 1], ['Tanggal', 2100], ['Nama', 3200], ['Prestasi', 5310], ['Keterangan', 3400]],
+    judul('Prestasi Siswa') + tabel([['No', 560, 1], ['Tanggal', 2100], ['Nama', 3200], ['Prestasi', 5310], ['Keterangan', 3400]],
       prestasiIni.map((c, i) => [i + 1, tgl(c.tanggal), nama(c.idSiswa), c.uraian, c.tindakLanjut]), 'Belum ada prestasi yang dicatat pada semester ini.');
 
   /* bagan: kisi 40 kolom; cabang digambar dengan garis tepi sel */
@@ -4408,34 +4409,34 @@ function laporanWali_(w, ttd){
   const satu = (x, warna) => ({ tinggi: 620, sel: [{ n: 14 }, kotak(x, 12, warna), { n: 14 }] });
   const cabang = (n, sisi) => ({ tinggi: 160, pas: true, sel: Array.from({ length: n }, (x, i) => [{ n: 20 / n, garis: 'r' + (i ? sisi : '') }, { n: 20 / n, garis: i < n - 1 ? sisi : '' }]).flat() });
   const deret = l => ({ tinggi: 700, sel: l.flatMap(x => [{ n: 1 }, kotak(x, 40 / l.length - 2), { n: 1 }]) });
-  const bagan = judul('Struktur kelas') + petakWord_(Array(40).fill(364), [satu({ jabatan: 'Wali kelas', nama: S.user.nama }, 'E2EFDA'), batang, satu(b.ketua), batang, satu(b.wakil), batang, cabang(4, 't'), deret(b.harian), cabang(4, 'b'),
+  const bagan = judul('Struktur Kelas') + petakWord_(Array(40).fill(364), [satu({ jabatan: 'Wali kelas', nama: S.user.nama }, 'E2EFDA'), batang, satu(b.ketua), batang, satu(b.wakil), batang, cabang(4, 't'), deret(b.harian), cabang(4, 'b'),
     batang, cabang(5, 't'), deret(b.seksi), cabang(5, 'b'), batang, satu({ jabatan: 'Anggota', nama: w.siswa.length + ' siswa' })]);
   const hari = [1, 2, 3, 4, 5, 6].filter(h => h < 6 || w.siswa.some(s => +pk[s.id] === 6)), regu = hari.map(h => w.siswa.filter(s => +pk[s.id] === h).map(s => s.nama));
-  const piket = judul('Jadwal piket', true) + (regu.some(r => r.length) ? tabelWord_(hari.map(() => Math.floor(14560 / hari.length)), [hari.map(h => pWord_(NAMA_HARI[h], { tebal: true, rata: 'center' })),
-    regu.map(r => pWord_(r.map((n, i) => `${i + 1}. ${n}`).join('\n') || '-'))], true) : pWord_('Jadwal piket belum diisi.'));
+  const piket = judul('Jadwal Piket', true) + (regu.some(r => r.length) ? tabelWord_(hari.map(() => Math.floor(14560 / hari.length)), [hari.map(h => pWord_(NAMA_HARI[h], { tebal: true, rata: 'center' })),
+    regu.map(r => pWord_(r.map((n, i) => `${i + 1}. ${n}`).join('\n') || '-'))], true) : kosongan('Jadwal piket belum diisi.'));
 
   const jp = jadwalKelas_(w), hariJp = [1, 2, 3, 4, 5, 6].filter(h => h < 6 || jp.some(j => j.hari === 6)), jam = [...new Set(jp.map(j => j.mulai + ' - ' + j.selesai))].sort();
-  const jadwal = judul('Jadwal pembelajaran', true) + tabel([['Jam', 1500, 1]].concat(hariJp.map(h => [NAMA_HARI[h], Math.floor(13060 / hariJp.length), 1])),
+  const jadwal = judul('Jadwal Pembelajaran', true) + tabel([['Jam', 1500, 1]].concat(hariJp.map(h => [NAMA_HARI[h], Math.floor(13060 / hariJp.length), 1])),
     jam.map(t => [t.replace(/:/g, '.')].concat(hariJp.map(h => jp.filter(j => j.hari === h && j.mulai + ' - ' + j.selesai === t).map(j => j.mapel + (j.guru ? `\n(${j.guru})` : '')).join('\n')))), 'Jadwal pembelajaran belum diisi.');
 
   const d = denahKelas_(w), meja = d.kolom * d.isi, lorong = 220, lebarKursi = Math.min(2200, Math.floor((14560 - (d.kolom - 1) * lorong) / meja)), kisi = [];
   for (let m = 0; m < d.kolom; m++){ if (m) kisi.push(lorong); for (let i = 0; i < d.isi; i++) kisi.push(lebarKursi); }
   const hurufKursi = lebarKursi < 1300 ? 14 : lebarKursi < 1700 ? 16 : 18, sisa = belumDuduk_(w, d);
-  const denah = judul('Denah duduk siswa') + (Object.keys(d.kursi).length ? petakWord_(kisi, [{ tinggi: 420, sel: [{ n: kisi.length, garis: 'tblr', warna: 'E2EFDA', isi: pWord_('Papan tulis (depan kelas)', { tebal: true, rata: 'center' }) }] }]
+  const denah = judul('Denah Duduk Siswa') + (Object.keys(d.kursi).length ? petakWord_(kisi, [{ tinggi: 420, sel: [{ n: kisi.length, garis: 'tblr', warna: 'E2EFDA', isi: pWord_('Papan tulis (depan kelas)', { tebal: true, rata: 'center' }) }] }]
     .concat(Array.from({ length: d.baris }, (x, r) => [{ tinggi: 160, pas: true, sel: [{ n: kisi.length }] },
       { tinggi: 620, sel: kisi.map((l, i) => { if (l === lorong && i % (d.isi + 1) === d.isi) return { n: 1 }; const k = i - Math.floor(i / (d.isi + 1)); return { n: 1, garis: 'tblr', isi: pWord_(nama(d.kursi[r + '-' + k]), { ukuran: hurufKursi, rata: 'center' }) }; }) }]).flat())) + pWord_('') +
-    (sisa.length ? pWord_('Belum mendapat kursi: ' + sisa.map(s => s.nama).join(', ')) : '') : pWord_('Denah duduk belum diisi.'));
+    (sisa.length ? pWord_('Belum mendapat kursi: ' + sisa.map(s => s.nama).join(', ')) : '') : kosongan('Denah duduk belum diisi.'));
 
   const aturan = butirTatib_(w, 'aturan'), komitmen = butirTatib_(w, 'komitmen');
-  const tatib = judul('Tata tertib kelas') + (aturan.length ? butir(aturan) : pWord_('Tata tertib kelas belum diisi.')) + pWord_('') +
-    judul('Komitmen kelas') + (komitmen.length ? pWord_(`Kami, siswa ${kelasIni}, berkomitmen untuk:`, { ukuran: 24, sesudah: 80, lengket: true }) + butir(komitmen) : pWord_('Komitmen kelas belum diisi.'));
+  const tatib = judul('Tata Tertib Kelas') + (aturan.length ? butir(aturan) : kosongan('Tata tertib kelas belum diisi.')) + pWord_('') +
+    judul('Komitmen Kelas') + (komitmen.length ? pWord_(`Kami, siswa ${kelasIni}, berkomitmen untuk:`, { kiri: 480, ukuran: 24, sesudah: 80, lengket: true }) + butir(komitmen) : kosongan('Komitmen kelas belum diisi.'));
 
   const inv = info_.inventaris || [];
-  const barang = judul('Inventaris kelas') + tabel([['No', 560, 1], ['Nama barang', 3078], ['Jumlah', 900, 1], ['Baik', 800, 1], ['Rusak ringan', 900, 1], ['Rusak berat', 900, 1], ['Keterangan', 2500]],
+  const barang = judul('Inventaris Kelas') + tabel([['No', 560, 1], ['Nama barang', 3078], ['Jumlah', 900, 1], ['Baik', 800, 1], ['Rusak ringan', 900, 1], ['Rusak berat', 900, 1], ['Keterangan', 2500]],
     inv.map((x, i) => [i + 1, x.nama, jumlahBarang_(x), x.baik, x.ringan, x.berat, x.ket]), 'Belum ada barang yang dicatat.');
   const angkaPenutup = [ps.length ? `rata-rata kehadiran siswa ${angka(ps.reduce((a, b) => a + b, 0) / ps.length)}%` : '', jurnalIni.length ? jurnalIni.length + ' kegiatan wali kelas' : '', binaIni.length ? binaIni.length + ' catatan pembinaan' : '', prestasiIni.length ? prestasiIni.length + ' prestasi siswa' : ''].filter(Boolean);
-  const penutup = judul('Penutup', true) + alinea(`Demikian Laporan Wali Kelas ${w.kelas.nama}${diSekolah} Semester ${sem} ini disusun berdasarkan data dan kegiatan yang tercatat selama semester berjalan.${angkaPenutup.length ? ` Pada semester ini tercatat ${angkaPenutup.length > 1 ? angkaPenutup.slice(0, -1).join(', ') + (angkaPenutup.length > 2 ? ',' : '') + ' dan ' + angkaPenutup.slice(-1) : angkaPenutup[0]}.` : ''}`) +
-    alinea(`Semoga laporan ini bermanfaat sebagai bahan evaluasi dan perencanaan pembinaan ${kelasIni} pada masa mendatang. Atas perhatian, dukungan, dan kerja sama semua pihak, kami mengucapkan terima kasih.`);
+  const penutup = judul('Penutup', true) + alinea(`Demikian Laporan Wali Kelas ${w.kelas.nama}${diSekolah} Semester ${sem} ini disusun berdasarkan data dan kegiatan yang tercatat selama semester berjalan.${angkaPenutup.length ? ` Pada semester ini tercatat ${angkaPenutup.length > 1 ? angkaPenutup.slice(0, -1).join(', ') + (angkaPenutup.length > 2 ? ',' : '') + ' dan ' + angkaPenutup.slice(-1) : angkaPenutup[0]}.` : ''}`, 480) +
+    alinea(`Semoga laporan ini bermanfaat sebagai bahan evaluasi dan perencanaan pembinaan ${kelasIni} pada masa mendatang. Atas perhatian, dukungan, dan kerja sama semua pihak, kami mengucapkan terima kasih.`, 480);
   const sah = pWord_('', { lengket: true }) + tabelWord_([5638, 4000], [[ttdWord_('Mengetahui,', jabatanKepala_(), ttd.kepala, ttd.nipKepala), ttdWord_(tempatTanggal_(), 'Wali Kelas ' + w.kelas.nama, S.user.nama, ttd.nipWali)]]);
 
   return dokumenWord_([{ isi: sampul, sampul: true }, { isi: pengantar }, { isi: pendahuluan }, { isi: identitas }, { isi: siswa, mendatar: true }, { isi: hadir + jurnal }, { isi: bina, mendatar: true }, { isi: bagan + piket + jadwal, mendatar: true }, { isi: denah, mendatar: true }, { isi: tatib }, { isi: barang + penutup + sah }]);
