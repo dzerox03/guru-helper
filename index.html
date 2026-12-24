@@ -993,6 +993,7 @@ const KOLOM = {
   Soal:      ['id', 'idTugas', 'nomor', 'pertanyaan', 'pilihan', 'kunci'], // pilihan = JSON array, kunci = indeks benar
   Materi:    ['id', 'idGuru', 'judul', 'deskripsi', 'kelas', 'fileId', 'fileNama', 'fileUrl', 'tautan', 'dibuat', 'kartu'],
   Sikap:     ['id', 'idKelas', 'idSiswa', 'tanggal', 'jenis', 'aspek', 'catatan'],
+  Susulan:   ['idTugas', 'idSiswa', 'sampai'], // izin mengerjakan kuis setelah tenggat
   Tanya:     ['id', 'idKelas', 'idSiswa', 'sumber', 'idSumber', 'isi', 'dibuat', 'jawaban', 'dijawab'] // sumber = materi | tugas
 };
 const ASPEK_SIKAP = ['Disiplin', 'Tanggung jawab', 'Kejujuran', 'Sopan santun', 'Kerja sama', 'Kepedulian', 'Keaktifan', 'Lainnya'];
@@ -1346,6 +1347,18 @@ function resetSandi(token, idSiswa) {
   });
 }
 
+/** Jumlah data yang ikut hilang bila siswa (daftar id) atau kelas dihapus, dari semua semester. */
+function dataTerhapus(token, idKelas, idSiswa) {
+  const u = auth_(token, 'guru');
+  cekKelas_(u, idKelas);
+  const hitung = function (n, cocok) { return ST.rowsMentah(n).filter(cocok).length; };
+  const ids = {};
+  siswaKelas_(idKelas).forEach(function (s) { if (!idSiswa || s.id === idSiswa) ids[s.id] = true; });
+  const milik = function (x) { return ids[x.idSiswa]; }, kelas = function (x) { return x.idKelas === idKelas; };
+  return { siswa: Object.keys(ids).length, nilai: hitung('Kumpul', milik), absen: hitung('Absen', milik), sikap: hitung('Sikap', milik),
+    tugas: hitung('Tugas', kelas), pertemuan: hitung('Pertemuan', kelas), jadwal: hitung('Jadwal', kelas), pengumuman: hitung('Pengumuman', kelas) };
+}
+
 /* --- tugas --- */
 function buatTugas(token, d) {
   const u = auth_(token, 'guru');
@@ -1449,9 +1462,10 @@ function monitor(token, idTugas) {
         id: s.id, nis: s.nis, nama: s.nama, status: status_(t, x), idKumpul: x ? x.id : '',
         waktu: x ? x.waktu : '', namaFile: x ? x.namaFile : '', url: x ? x.url : '',
         nilai: x ? x.nilai : '', komentar: x ? x.komentar : '', remedial: x ? (x.remedial || '') : '',
-        jawaban: x ? json_(x.jawaban, null) : null, fileId: x ? (x.fileId || '') : ''
+        jawaban: x ? json_(x.jawaban, null) : null, fileId: x ? (x.fileId || '') : '', susulan: susulan_(t.id, s.id)
       };
     }),
+    kuisTutup: adaSusulan_(),
     soal: soalTugas_(t.id, true)
   };
 }
@@ -1576,6 +1590,14 @@ function deskripsiRapor(token, idKelas) {
   return { kelas: r.kelas, kkm: r.setelan.kkm, siswa: r.siswa.map(function (s) {
     return { id: s.id, nis: s.nis, nama: s.nama, akhir: s.akhir, predikat: s.predikat, deskripsi: deskripsi_(s, r.tugas, r.setelan.kkm) };
   }) };
+}
+const DESK_DEMO = {};
+function dataDeskripsi(token, idKelas, semester) { auth_(token, 'guru'); return DESK_DEMO[idKelas + semester] || {}; }
+function simpanDeskripsi(token, idKelas, semester, data) {
+  auth_(token, 'guru');
+  const d = DESK_DEMO[idKelas + semester] = DESK_DEMO[idKelas + semester] || {};
+  Object.keys(data).forEach(function (id) { if (str_(data[id])) d[id] = str_(data[id]); else delete d[id]; });
+  return true;
 }
 function tabelNilai(token, idKelas) { return tabelNilai_(rekapNilai(token, idKelas)); }
 function eksporNilai(token, idKelas) {
@@ -1940,7 +1962,9 @@ function siswaData(token) {
     .sort(function (a, b) { return b.tenggat.localeCompare(a.tenggat); })
     .map(function (t) {
       const x = kumpul.find(function (y) { return y.idTugas === t.id; });
+      const izin = t.jenis === 'kuis' ? susulan_(t.id, u.id) : '', batas = izin && new Date(izin) > new Date(t.tenggat) ? izin : t.tenggat;
       return Object.assign(infoTugas_(t), {
+        batas: batas, susulan: batas !== t.tenggat, tutup: t.jenis === 'kuis' && adaSusulan_() && new Date() > new Date(batas),
         status: status_(t, x), waktu: x && x.namaFile ? x.waktu : '', namaFile: x ? x.namaFile : '',
         nilai: x ? x.nilai : '', komentar: x ? x.komentar : '', remedial: x ? (x.remedial || '') : '',
         jawaban: x ? json_(x.jawaban, null) : null,
@@ -1992,6 +2016,22 @@ function kumpulkan(token, idTugas, namaFile, mime, base64) {
 
 
 /* --- kuis pilihan ganda --- */
+/* Kuis tertutup saat tenggat, kecuali siswa yang diberi izin susulan. Aturan ini baru berlaku bila database sudah mendukungnya. */
+const adaSusulan_ = () => DEMO || !!(SNAP && SNAP.data.Susulan);
+function susulan_(idTugas, idSiswa) {
+  const x = ST.rowsMentah('Susulan').find(function (i) { return i.idTugas === idTugas && i.idSiswa === idSiswa; });
+  return x ? x.sampai : '';
+}
+function aturSusulan(token, idTugas, idSiswa, sampai) {
+  const u = auth_(token, 'guru'), t = cekTugas_(u, idTugas);
+  if (t.jenis !== 'kuis') err_('Tugas ini bukan kuis.');
+  if (sampai && new Date(sampai) <= new Date()) err_('Pilih waktu yang belum lewat.');
+  ST.lock(function () {
+    ST.remove('Susulan', ST.rowsMentah('Susulan').filter(function (i) { return i.idTugas === idTugas && i.idSiswa === idSiswa; }).map(function (i) { return i._row; }));
+    if (sampai) ST.append('Susulan', [{ idTugas: idTugas, idSiswa: idSiswa, sampai: sampai }]);
+  });
+  return monitor(token, idTugas);
+}
 function soalTugas_(idTugas, denganKunci) {
   return ST.rowsMentah('Soal').filter(function (q) { return q.idTugas === idTugas; })
     .sort(function (a, b) { return +a.nomor - +b.nomor; })
@@ -2041,6 +2081,7 @@ function kirimKuis(token, idTugas, jawaban) {
     const k = ST.rows('Kumpul').find(function (x) { return x.idTugas === idTugas && x.idSiswa === u.id; });
     if (k && k.jawaban) err_('Kuis ini sudah kamu kerjakan.');
     if (k && k.nilai !== '') err_('Tugas sudah dinilai.');
+    if (new Date() > new Date(Math.max(new Date(t.tenggat), new Date(susulan_(idTugas, u.id) || 0)))) err_('Kuis sudah ditutup. Minta izin susulan ke gurumu.');
     const v = {};
     soal.forEach(function (q) { const x = jawaban ? jawaban[q.id] : null; if (x != null && +x >= 0 && +x < q.pilihan.length) v[q.id] = +x; });
     const sk = skor_(soal, v);
@@ -2671,6 +2712,14 @@ async function rpc(fn, params) {
   }
   return data;
 }
+/* Fungsi database yang belum ditambahkan lewat file SQL */
+const tanpaFungsi_ = e => /could not find the function/i.test(e.message);
+/** Tanda pengenal acak perangkat ini, supaya percobaan masuk dari perangkat lain tidak mengunci akun di sini. */
+function idPerangkat_() {
+  let id = load('perangkat');
+  if (!id) { id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''); store('perangkat', id); }
+  return id;
+}
 async function berkas(body) {
   let r, j;
   try {
@@ -2721,6 +2770,15 @@ async function muatTanya_() {
     return (SNAP && SNAP.data.Tanya) || null;
   }
 }
+/** Izin susulan kuis; null berarti databasenya belum mendukung, jadi kuis tetap bisa dikirim terlambat seperti dulu. */
+async function muatSusulan_() {
+  if (S.tanpaSusulan) return null;
+  try { return await rpc('data_susulan', { p_token: S.user.token }); }
+  catch (e) {
+    if (tanpaFungsi_(e)) S.tanpaSusulan = true;
+    return (SNAP && SNAP.data.Susulan) || null;
+  }
+}
 /** Jalankan perubahan lalu kembalikan daftar terbaru. */
 async function ubahTanya_(t, fn, param) {
   await rpc(fn, Object.assign({ p_token: t }, param)); basi();
@@ -2731,8 +2789,8 @@ async function snap(maxUmur) {
   if (!SNAP_PROSES) {
     SNAP_PROSES = (async () => {
       try {
-        const [data, tj] = await Promise.all([rpc(S.user.role === 'guru' ? 'data_guru' : 'data_siswa', { p_token: S.user.token }), muatTanya_()]);
-        data.Tanya = tj;
+        const [data, tj, ss] = await Promise.all([rpc(S.user.role === 'guru' ? 'data_guru' : 'data_siswa', { p_token: S.user.token }), muatTanya_(), muatSusulan_()]);
+        data.Tanya = tj; data.Susulan = ss;
         (data.Tugas || []).forEach(t => {
           t.lampiranUrl = !t.lampiranId ? '' : t.lampiranId.indexOf('drive:') === 0 ? urlDrive(t.lampiranId.slice(6))
             : KONFIG.SUPABASE_URL + '/storage/v1/object/public/lampiran/' + t.lampiranId.split('/').map(encodeURIComponent).join('/');
@@ -2755,10 +2813,13 @@ const SEGAR = 15000; // data dianggap masih baru selama 15 detik
 const API = {
   async login(role, user, pass) {
     SNAP = null;
-    const r = await rpc('login', { p_peran: role, p_user: user, p_sandi: pass });
+    const p = { p_peran: role, p_user: user, p_sandi: pass };
+    const r = await rpc('login', Object.assign({ p_perangkat: idPerangkat_() }, p))
+      .catch(e => { if (tanpaFungsi_(e)) return rpc('login', p); throw e; });
     if (r && r.error) throw new Error(r.error);
     return r;
   },
+  kenaliPerangkat: t => rpc('kenali_perangkat', { p_token: t, p_perangkat: idPerangkat_() }),
   async gantiSandi(t, lama, baru) { const r = await rpc('ganti_sandi', { p_token: t, p_lama: lama, p_baru: baru }); SNAP = null; return r; },
   async daftarSemester(t) { await snap(SEGAR); return daftarSemester(t); },
   async logout(t) { SNAP = null; return rpc('logout', { p_token: t }); },
@@ -2776,6 +2837,11 @@ const API = {
   async hapusSiswa(t, id) { await rpc('hapus_siswa', { p_token: t, p_siswa: id }); basi(); return true; },
   async hapusSemuaSiswa(t, k) { const n = await rpc('hapus_semua_siswa', { p_token: t, p_kelas: k }); basi(); return n; },
   resetSandi: (t, id) => rpc('reset_sandi', { p_token: t, p_siswa: id }),
+  async dataTerhapus(t, k, id) { await snap(SEGAR); return dataTerhapus(t, k, id); },
+  async aturSusulan(t, idTugas, idSiswa, sampai) {
+    await rpc('atur_susulan', { p_token: t, p_tugas: idTugas, p_siswa: idSiswa, p_sampai: sampai || null });
+    basi(); await snap(0); return monitor(t, idTugas);
+  },
 
   async buatTugas(t, d) {
     const x = Object.assign({}, d);
@@ -2879,6 +2945,8 @@ const API = {
   // lain-lain
   async salinJadwal(t, dari, ke) { const n = await rpc('salin_jadwal', { p_token: t, p_dari: dari, p_ke: ke }); basi(); return n; },
   async deskripsiRapor(t, k) { await snap(SEGAR); return deskripsiRapor(t, k); },
+  dataDeskripsi: (t, k, sem) => rpc('data_deskripsi', { p_token: t, p_kelas: k, p_semester: sem }),
+  simpanDeskripsi: (t, k, sem, d) => rpc('simpan_deskripsi', { p_token: t, p_kelas: k, p_semester: sem, p_data: d }),
   async semuaData(t) { await snap(0); return semuaData(t); },
   async unggahBukti(t, idKelas, idSiswa, tanggal, f) {
     if (!DRIVE) throw new Error('Lampiran bukti memerlukan penyimpanan Google Drive (DRIVE_URL).');
@@ -3254,6 +3322,19 @@ function dialogIsi_(judul, isi, simpan, ok){
   };
   return p;
 }
+const TERHAPUS_SISWA = 'deskripsi rapor, pertanyaan ke guru, skor game, serta data orang tua dan pembinaan di Wali Kelas, bila ada';
+/** Konfirmasi hapus yang menyebutkan isinya. rincian = [[jumlah, keterangan]]; bila ada isinya, guru harus mengetik HAPUS. */
+function dialogHapus_(judul, rincian, lain, hapus){
+  const ada = rincian.filter(x => x[0]);
+  return dialogIsi_(judul, `<p style="margin:0">Yang ikut terhapus dari semua semester:</p>
+    <ul style="margin:8px 0;padding-left:20px">${ada.map(x => `<li><b>${x[0]}</b> ${x[1]}</li>`).join('')}<li>${lain}</li></ul>
+    <p>Data yang dihapus tidak bisa dikembalikan dari aplikasi.</p>
+    <p class="small muted">Salinan nilai dan presensi bisa diunduh dulu di Pengaturan. File di Google Drive tidak ikut terhapus.</p>
+    ${ada.length ? '<label>Ketik <b>HAPUS</b> untuk melanjutkan<input id="kfHapus" autocomplete="off"></label>' : ''}`, () => {
+    if (ada.length && $('#kfHapus').value.trim().toUpperCase() !== 'HAPUS') throw new Error('Belum dihapus. Ketik HAPUS untuk melanjutkan, atau tekan Batal.');
+    return hapus();
+  }, 'Hapus');
+}
 async function salin(teks, pesan){
   try { await navigator.clipboard.writeText(teks); toast(pesan || 'Tersalin'); }
   catch(e){ await modal('Salin manual', `<p class="small muted">Tekan lama pada teks, pilih semua, lalu Salin.</p><textarea rows="9" readonly>${esc(teks)}</textarea>`, 'Tutup', ''); }
@@ -3591,8 +3672,9 @@ function masuk(u){
     : [['beranda','Beranda','rumah'],['presensi','Presensi','presensi'],['tugas','Tugas','tugas'],['nilai','Nilai','nilai'],['menu','Menu','menu']])
     .map(m => `<button data-tab="${m[0]}">${ikon(m[2], 24)}<span>${m[1]}</span></button>`).join('');
   $$('#navBawah button').forEach(b => b.onclick = () => b.dataset.tab === 'menu' ? document.body.classList.toggle('menu-buka') : go(b.dataset.tab));
-  S.online = null; S.onlineSemua = false; S.tanpaOnline = false; S.galatOnline = false; S.tanpaTanya = false; S.tanyaBuka = ''; S.drafTanya = {}; S.tabTanya = ''; S.tanyaFilter = '';
+  S.online = null; S.onlineSemua = false; S.tanpaOnline = false; S.galatOnline = false; S.tanpaTanya = false; S.tanpaSusulan = false; S.tanyaBuka = ''; S.drafTanya = {}; S.tabTanya = ''; S.tanyaFilter = '';
   if (u.role === 'siswa') denyutOnline_();
+  if (!DEMO && load('dikenal_' + u.id) !== 1) API.kenaliPerangkat(u.token).then(() => store('dikenal_' + u.id, 1), () => {});
   if (u.role === 'siswa' && u.wajibGanti) return tampilWajibGanti();
   go('beranda');
 }
@@ -3627,8 +3709,10 @@ function setCrumb(hal){
 }
 /* Perubahan yang belum disimpan: tanya dulu sebelum halaman diganti */
 const isiPresensi_ = () => JSON.stringify([$$('.hisa button.on').map(b => b.dataset.s), $$('.ket').map(i => i.value), S.presBukti, ['#jJam', '#jMateri', '#jCatatan'].map(s => $(s).value)]);
-const adaUbah_ = () => !!(S.waliUbah || ($('#jMateri') && isiPresensi_() !== S.presAwal) || ($('#dlKom') && Object.keys(catatDraf_()).length) || remedialUbah_().length);
-const bolehPindah_ = async () => !adaUbah_() || await tanya('Perubahan di halaman ini belum disimpan. Tinggalkan tanpa menyimpan?');
+const adaUbah_ = () => !!(S.waliUbah || ($('#jMateri') && isiPresensi_() !== S.presAwal) || ($('#dlKom') && Object.keys(catatDraf_()).length) || deskUbah_() || remedialUbah_().length);
+const deskUbah_ = () => !!($('.desk') && S.deskUbah && Object.keys(S.deskUbah).length);
+const bolehPindah_ = async () => { if (deskUbah_()) await simpanDesk_().catch(() => {}); return bersihAtauTanya_(); };
+const bersihAtauTanya_ = async () => !adaUbah_() || await tanya('Perubahan di halaman ini belum disimpan. Tinggalkan tanpa menyimpan?');
 const pindah_ = fn => jalan(async () => { if (await bolehPindah_()) await fn(); });
 window.addEventListener('beforeunload', e => { if (S.user && adaUbah_()){ e.preventDefault(); e.returnValue = ''; } });
 
@@ -4161,17 +4245,19 @@ async function gNilai(idK){
       <div class="card" style="margin-top:12px"><h3>Daftar tugas</h3>${r.tugas.map((t, i) => `<div class="small"><b>T${i + 1}</b> · ${esc(katLabel(t.kategori))} · ${esc(t.judul)}</div>`).join('')}</div>`
       : '<div class="card"><p class="muted">Belum ada tugas atau siswa di kelas ini.</p></div>'}`;
   } else if (S.nilaiMode === 'deskripsi'){
-    const r = S.desk = await call('deskripsiRapor', S.user.token, id);
+    const r = S.desk = await muatDesk_(id); S.deskUbah = {};
     main.innerHTML = top + `
       <div class="card"><h2>Deskripsi capaian rapor</h2>
-        <p class="muted small">Dibuat otomatis dari nilai Tugas dan Ulangan Harian: materi dengan nilai tertinggi dan terendah tiap siswa. Kalimat bisa diubah langsung; perubahan tersimpan di perangkat ini. Nama materi diambil dari judul tugas (bagian setelah tanda “—” bila ada).</p>
+        <p class="muted small">Dibuat otomatis dari nilai Tugas dan Ulangan Harian: materi dengan nilai tertinggi dan terendah tiap siswa. Kalimat bisa diubah langsung. ${r.lokal ? 'Perubahan hanya tersimpan di perangkat ini sampai file perbaikan-5-10.sql dijalankan di Supabase.' : 'Perubahan tersimpan otomatis untuk semester ' + esc(namaSemester_(r.semester)) + ' dan terbuka juga di perangkat lain.'} Nama materi diambil dari judul tugas (bagian setelah tanda “—” bila ada).</p>
         <div class="row"><button class="btn sec sm" onclick="act.salinDeskripsi()">Salin semua untuk e-Rapor</button>
           <button class="btn sec sm" onclick="act.resetDeskripsi()">Kembalikan ke teks otomatis</button></div></div>
       ${r.siswa.map((s, i) => `<div class="card item">
         <div class="item-head"><div><b>${i + 1}. ${esc(s.nama)}</b> <span class="muted small">· NISN ${esc(s.nis)}</span></div>
           <div class="badges" style="margin:0">${s.akhir == null ? '<span class="badge mute">Belum ada nilai</span>' : `<span class="badge ${s.akhir < r.kkm ? 'bad' : 'ok'}">NA ${angka(s.akhir)} · ${esc(s.predikat)}</span>`}</div></div>
-        <textarea class="desk" id="ds_${s.id}" rows="2" oninput="act.ubahDeskripsi('${s.id}', this.value)" placeholder="Belum ada nilai Tugas/UH untuk dibuat deskripsi.">${esc(load('desk_' + id + '_' + s.id) || s.deskripsi)}</textarea>
-      </div>`).join('') || '<div class="card"><p class="muted">Belum ada siswa.</p></div>'}`;
+        <textarea class="desk" id="ds_${s.id}" rows="2" oninput="act.ubahDeskripsi('${s.id}', this.value)" placeholder="Belum ada nilai Tugas/UH untuk dibuat deskripsi.">${esc(r.teks[s.id] || s.deskripsi)}</textarea>
+      </div>`).join('') || '<div class="card"><p class="muted">Belum ada siswa.</p></div>'}
+      ${r.lokal || !r.siswa.length ? '' : `<div class="savebar"><span class="small muted" id="infoDesk">Semua perubahan tersimpan</span>
+        <button class="btn" onclick="jalan(simpanDesk_)">Simpan</button></div>`}`;
   } else if (S.nilaiMode === 'remedial'){
     renderRemedial(await call('daftarRemedial', S.user.token, id), top);
   } else {
@@ -4197,6 +4283,36 @@ async function gNilai(idK){
         4. Predikat: A ≥ 90, B ≥ 80, C ≥ KKM, D di bawah KKM.</p></div>`;
     act.hitungBobot();
   }
+}
+/* Deskripsi rapor yang diedit guru, per semester. Tanpa file SQL-nya, ketikan disimpan di perangkat seperti dulu. */
+const SEM_DESK_LAMA = '2026-1'; // semester saat deskripsi masih disimpan di perangkat tanpa keterangan semester
+async function muatDesk_(idKelas){
+  const sem = SEMESTER_AKTIF, t = S.user.token, kunci = s => 'desk_' + idKelas + '_' + s.id;
+  const [r, d] = await Promise.all([call('deskripsiRapor', t, idKelas), call('dataDeskripsi', t, idKelas, sem).catch(e => { if (tanpaFungsi_(e)) return null; throw e; })]);
+  const lama = {}; r.siswa.forEach(s => { const v = load(kunci(s)); if (v) lama[s.id] = v; });
+  if (d && sem === SEM_DESK_LAMA && Object.keys(lama).length){
+    const pindah = {}; Object.keys(lama).forEach(id => { if (!d[id]) pindah[id] = lama[id]; });
+    try {
+      if (Object.keys(pindah).length) await call('simpanDeskripsi', t, idKelas, sem, pindah);
+      r.siswa.forEach(s => store(kunci(s)));
+    } catch(e){ toast(e.message, true); }
+    Object.assign(d, pindah);
+  }
+  return Object.assign(r, { semester: sem, idKelas: idKelas, lokal: !d, teks: d || lama });
+}
+let antreDesk_ = Promise.resolve(), waktuDesk_;
+function simpanDesk_(){
+  clearTimeout(waktuDesk_);
+  const ket = teks => { const el = $('#infoDesk'); if (el) el.textContent = teks; };
+  return antreDesk_ = antreDesk_.catch(() => {}).then(async () => {
+    const d = S.desk, ubah = S.deskUbah, kirim = Object.assign({}, ubah);
+    if (!Object.keys(kirim).length) return;
+    ket('Menyimpan…');
+    try { await call('simpanDeskripsi', S.user.token, d.idKelas, d.semester, kirim); }
+    catch(e){ ket('Belum tersimpan'); throw e; }
+    Object.keys(kirim).forEach(id => { if (ubah[id] === kirim[id]) delete ubah[id]; });
+    ket(Object.keys(ubah).length ? 'Belum tersimpan' : 'Semua perubahan tersimpan');
+  });
 }
 const remedialUbah_ = () => !S.rem ? [] : S.rem.tugas.flatMap(t => t.siswa.map(s => ({ el: `#r_${t.id}_${s.id}`, lama: s.remedial })))
   .filter(x => $(x.el) && $(x.el).value.trim() !== x.lama).map(x => ({ el: x.el, nilai: $(x.el).value.trim() }));
@@ -4233,7 +4349,7 @@ async function gKelas(sel){
     </div>
     <div class="card">
       <div class="item-head"><h2>Siswa ${esc(kelas.nama)} (${siswa.length})</h2>
-        <div class="row">${siswa.length ? `<button class="btn danger sm" onclick="act.hapusSemuaSiswa('${idK}', ${siswa.length})">Hapus semua siswa</button>` : ''}
+        <div class="row">${siswa.length ? `<button class="btn danger sm" onclick="act.hapusSemuaSiswa('${idK}')">Hapus semua siswa</button>` : ''}
           <button class="btn danger sm" onclick="act.hapusKelas('${idK}')">Hapus kelas</button></div></div>
       ${siswa.length ? `<ul class="slist">${siswa.map((s, i) => `<li>
         <span class="no">${i + 1}</span>
@@ -4933,8 +5049,8 @@ function statusSiswa_(t){
 }
 function chipSisa_(t){
   if (t.jenis === 'kelas') return '<span class="sisa-chip" style="background:#eef2ff;color:#3730a3">Di kelas</span>';
-  const ms = new Date(t.tenggat) - Date.now(), hari = ms / 864e5;
-  if (ms < 0) return '<span class="sisa-chip" style="background:#fee2e2;color:#991b1b">Lewat tenggat</span>';
+  const ms = new Date(t.batas || t.tenggat) - Date.now(), hari = ms / 864e5;
+  if (ms < 0) return `<span class="sisa-chip" style="background:#fee2e2;color:#991b1b">${t.tutup ? 'Ditutup' : 'Lewat tenggat'}</span>`;
   const teks = ms < 3600e3 ? '< 1 jam lagi' : ms < 864e5 ? Math.floor(ms / 3600e3) + ' jam lagi' : Math.floor(hari) + ' hari lagi';
   const w = hari <= 1 ? 'background:#fee2e2;color:#b91c1c' : hari <= 3 ? 'background:#fef3c7;color:#92400e' : 'background:#f3f4f6;color:#374151';
   return `<span class="sisa-chip" style="${w}">${teks}</span>`;
@@ -4946,7 +5062,7 @@ function labelJenis_(t){
 function ringkasSiswa_(d){
   const list = d.tugas;
   const selesai = list.filter(t => statusSiswa_(t) !== 'belum').length;
-  const belum = list.filter(t => t.jenis !== 'kelas' && statusSiswa_(t) === 'belum' && new Date(t.tenggat) > new Date());
+  const belum = list.filter(t => t.jenis !== 'kelas' && statusSiswa_(t) === 'belum' && new Date(t.batas) > new Date());
   const ef = list.map(t => nilaiEfektif(t, d.kkm)).filter(e => e != null);
   const h = d.kehadiran;
   return { total: list.length, selesai: selesai, belum: belum,
@@ -4975,7 +5091,7 @@ async function sBeranda(){
   cekLencanaBaru_(ls);
   const jam = new Date().getHours();
   const salam = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
-  const dekat = r.belum.slice().sort((a, b) => a.tenggat.localeCompare(b.tenggat)).slice(0, 3);
+  const dekat = r.belum.map(t => Object.assign({}, t, { tenggat: t.batas })).sort((a, b) => a.tenggat.localeCompare(b.tenggat)).slice(0, 3);
   const hari = new Date().getDay() || 7;
   const ikT = t => t.jenis === 'kuis'
     ? `<div class="ik" style="background:#ede9fe;color:#6d28d9">${ikon('tugas', 22)}</div>`
@@ -5031,14 +5147,14 @@ function kartuTugasSiswa_(t){
   const dk = t.jenis === 'kelas', kz = t.jenis === 'kuis', lewat = new Date(t.tenggat) < new Date();
   return `<div class="card item" id="tg_${t.id}">
     <div class="item-head" style="align-items:flex-start"><div class="grow" style="display:flex;flex-direction:column;gap:4px">${labelJenis_(t)}<b style="font-size:16px">${esc(t.judul)}</b></div>${t.namaFile ? '' : chipSisa_(t)}</div>
-    <div class="muted small" style="margin-top:4px">${dk ? 'Dikerjakan di kelas · ' + tgl(t.tenggat) : 'Tenggat ' + tgl(t.tenggat)}</div>
+    <div class="muted small" style="margin-top:4px">${dk ? 'Dikerjakan di kelas · ' + tgl(t.tenggat) : t.susulan && !t.jawaban ? 'Izin susulan sampai <b>' + tgl(t.batas) + '</b>' : 'Tenggat ' + tgl(t.tenggat)}</div>
     ${t.deskripsi ? `<p class="pre">${esc(t.deskripsi)}</p>` : ''}
     ${lampiranHTML(t)}
     ${t.namaFile ? `<div class="file"><span>📎 ${esc(t.namaFile)}</span><span class="muted small">${tgl(t.waktu)}</span></div>
       <div class="row">${badge(t.status)}<span class="small muted">Menunggu dinilai Bu Eka</span></div>` : ''}
     ${dk ? '<div class="catatan">Tugas ini dikerjakan di kelas. Nilainya akan muncul setelah dicatat guru.</div>'
-    : kz ? (t.jawaban ? '' : t.soal.length ? `<button class="btn" style="width:100%;min-height:48px;margin-top:12px;border-radius:12px" onclick="act.kerjakanKuis('${t.id}')">Mulai kuis (${t.soal.length} soal)</button>
-        <div class="small muted" style="margin-top:8px">Hanya bisa dikirim sekali. Jawaban tersimpan otomatis di perangkat ini.${lewat ? ' Pengiriman sekarang ditandai terlambat.' : ''}</div>`
+    : kz ? (t.jawaban ? '' : t.tutup ? '<div class="catatan"><b>Kuis sudah ditutup.</b> Jika kamu berhalangan, minta izin susulan ke gurumu.</div>' : t.soal.length ? `<button class="btn" style="width:100%;min-height:48px;margin-top:12px;border-radius:12px" onclick="act.kerjakanKuis('${t.id}')">Mulai kuis (${t.soal.length} soal)</button>
+        <div class="small muted" style="margin-top:8px">Hanya bisa dikirim sekali${adaSusulan_() ? ', sebelum kuis ditutup' : ''}. Jawaban tersimpan otomatis di perangkat ini.${lewat ? ' Pengiriman sekarang ditandai terlambat.' : ''}</div>`
         : '<div class="catatan">Soal kuis belum tersedia.</div>')
     : `<label class="drop" id="dr_${t.id}">${ikon('materi', 20)}<span id="nm_${t.id}">${t.namaFile ? 'Ganti file' : 'Pilih file atau foto'}</span>
         <input type="file" id="f_${t.id}" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.zip" onchange="act.pilihFile('${t.id}', this)"></label>
@@ -5458,17 +5574,30 @@ function barisTeks_(teks, pemisah){ return [...new Set(teks.split(pemisah).map(x
 
 /* ================= Kuis: guru ================= */
 const HURUF = 'ABCDEF';
+/** Minta batas waktu susulan lalu simpan; hasilnya data pantauan terbaru, atau null bila batal. */
+async function dialogSusulan_(s, judul, isi){
+  const besok = new Date(Date.now() + 864e5); besok.setHours(23, 59, 0, 0);
+  let mon = null;
+  await dialogIsi_(judul, `<div class="form">${isi}<p style="margin:0"><b>${esc(s.nama)}</b> bisa mengerjakan kuis ini sampai:</p>
+    <label>Batas waktu<input id="ssSampai" type="datetime-local" value="${localDT(new Date(s.susulan || 0) > new Date() ? new Date(s.susulan) : besok)}"></label>
+    <p class="small muted" style="margin:0">Tenggat sudah lewat, jadi siswa yang sudah mengerjakan bisa melihat kunci jawaban. Pertimbangkan memberi soal yang berbeda.</p></div>`, async () => {
+    const v = $('#ssSampai').value;
+    if (!v) throw new Error('Isi batas waktunya dulu.');
+    mon = await call('aturSusulan', S.user.token, S.mon.tugas.id, s.id, new Date(v).toISOString());
+  }, 'Izinkan');
+  return mon;
+}
 function renderPantauKuis(scroll){
   const d = S.mon, soal = d.soal || [];
   const sudah = d.siswa.filter(s => s.jawaban), belum = d.siswa.filter(s => !s.jawaban && s.nilai === '');
-  const nilai = sudah.map(s => +s.nilai).filter(n => !isNaN(n));
+  const nilai = sudah.map(s => +s.nilai).filter(n => !isNaN(n)), lewat = new Date(d.tugas.tenggat) < new Date();
   const kom = (S.g && S.g.komentarCepat) || [];
   main.innerHTML = `
     <div class="row" style="justify-content:space-between"><button class="link" onclick="go('tugas')">← Kembali ke daftar tugas</button>
       <div class="row" style="margin:0"><button class="btn sec sm" onclick="pindah_(() => act.kelolaSoal('${d.tugas.id}'))">Kelola soal</button><button class="btn sec sm" onclick="act.editTugas('${d.tugas.id}', true)">Edit tugas</button></div></div>
     <datalist id="dlKom">${kom.map(k => `<option value="${esc(k)}">`).join('')}</datalist>
     <div class="card"><div class="item-head"><h2>${esc(d.tugas.judul)}</h2><span class="badge pri">Kuis online · ${soal.length} soal</span></div>
-      <div class="muted small">${esc(d.tugas.kelas)} · Tenggat ${tgl(d.tugas.tenggat)}</div>
+      <div class="muted small">${esc(d.tugas.kelas)} · Tenggat ${tgl(d.tugas.tenggat)}${d.kuisTutup ? (lewat ? ' · sudah ditutup' : ' · ditutup otomatis saat tenggat') : ''}</div>
       <div class="stats"><div class="s-ok"><b>${sudah.length}</b><span>Sudah mengerjakan</span></div>
         <div class="s-bad"><b>${belum.length}</b><span>Belum</span></div>
         <div class="s-pri"><b>${nilai.length ? angka(nilai.reduce((a, b) => a + b, 0) / nilai.length) : '-'}</b><span>Rata-rata</span></div></div>
@@ -5490,7 +5619,10 @@ function renderPantauKuis(scroll){
         <div class="muted small">NISN ${esc(s.nis)}${s.jawaban ? ' · dikirim ' + tgl(s.waktu) + ' · ' + esc(s.namaFile.replace('Kuis online · ', '')) : ''}</div></div>
         ${s.jawaban ? badge(s.status) : s.nilai !== '' ? '<span class="badge pri">Dinilai manual</span>' : badge('Belum', d.tugas.tenggat)}</div>
       ${s.jawaban ? `<div class="row"><button class="btn sec sm" onclick="act.lihatJawaban('${s.id}')">Lihat jawaban</button>
-        <button class="btn danger sm" onclick="act.ulangKuis('${s.id}')">Izinkan kerjakan ulang</button></div>` : ''}
+        <button class="btn danger sm" onclick="act.ulangKuis('${s.id}')">Izinkan kerjakan ulang</button></div>`
+        : d.kuisTutup && lewat && s.nilai === '' ? (new Date(s.susulan || 0) > new Date()
+          ? `<div class="row"><span class="small">Izin susulan sampai <b>${tgl(s.susulan)}</b></span><button class="btn sec sm" onclick="act.izinSusulan('${s.id}')">Ubah</button><button class="btn danger sm" onclick="act.cabutSusulan('${s.id}')">Cabut</button></div>`
+          : `<div class="row"><button class="btn sec sm" onclick="act.izinSusulan('${s.id}')">Beri izin susulan</button></div>`) : ''}
       <div class="nilai-row">
         <input type="number" min="0" max="100" inputmode="decimal" id="n_${s.id}" value="${esc(s.nilai)}" placeholder="Nilai">
         <input id="k_${s.id}" list="dlKom" value="${esc(s.komentar)}" placeholder="Komentar (opsional)">
@@ -5569,7 +5701,7 @@ function renderKuisSiswa(){
   main.innerHTML = `<div class="kuis1">
     <div class="kepala"><div class="tng">
       <button class="btn" style="background:rgba(255,255,255,.14);width:44px;height:44px;padding:0;flex:none" aria-label="Keluar, jawaban tersimpan" onclick="go('tugas')">✕</button>
-      <div class="grow"><b>${esc(t.judul)}</b><div class="small" style="color:#c7d2fe">${terisi} dari ${urut.length} terjawab · tersimpan otomatis</div></div>
+      <div class="grow"><b>${esc(t.judul)}</b><div class="small" style="color:#c7d2fe">${terisi} dari ${urut.length} terjawab · ${adaSusulan_() ? 'ditutup ' + tgl(t.batas) : 'tersimpan otomatis'}</div></div>
       <span style="font-weight:700;background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;flex:none">${i + 1}/${urut.length}</span></div>
       <div class="titik">${urut.map((x, k) => `<button aria-label="Soal ${k + 1}${jwb[x.id] != null ? ', sudah dijawab' : ''}" class="${k === i ? 'kini' : jwb[x.id] != null ? 'isi' : ''}" onclick="act.kuisKe(${k})"></button>`).join('')}</div></div>
     <div class="badan">
@@ -7590,15 +7722,20 @@ const act = {
   }),
 
   /* --- deskripsi rapor --- */
-  ubahDeskripsi(id, v){ store('desk_' + S.nilaiKelas + '_' + id, v); },
+  ubahDeskripsi(id, v){
+    if (S.desk.lokal) return store('desk_' + S.desk.idKelas + '_' + id, v);
+    S.deskUbah[id] = v; $('#infoDesk').textContent = 'Belum tersimpan';
+    clearTimeout(waktuDesk_); waktuDesk_ = setTimeout(() => { if (S.user && deskUbah_()) jalan(simpanDesk_); }, 1200);
+  },
   salinDeskripsi(){
     const rows = [['No', 'NISN', 'Nama', 'Nilai Akhir', 'Predikat', 'Deskripsi Capaian']].concat(S.desk.siswa.map((s, i) =>
       [i + 1, s.nis, s.nama, s.akhir == null ? '' : s.akhir, s.predikat, ($('#ds_' + s.id) || {}).value || '']));
     salin(keTSV(rows), 'Deskripsi tersalin, tempel di Excel atau e-Rapor');
   },
   resetDeskripsi: () => jalan(async () => {
-    if (!await tanya('Kembalikan semua deskripsi di kelas ini ke teks otomatis? Perubahan yang Anda ketik akan hilang.')) return;
-    S.desk.siswa.forEach(s => store('desk_' + S.nilaiKelas + '_' + s.id));
+    if (!await tanya('Kembalikan semua deskripsi di kelas ini untuk semester ini ke teks otomatis? Perubahan yang Anda ketik akan hilang.')) return;
+    if (S.desk.lokal) S.desk.siswa.forEach(s => store('desk_' + S.desk.idKelas + '_' + s.id));
+    else { S.desk.siswa.forEach(s => { S.deskUbah[s.id] = ''; }); await simpanDesk_(); }
     gNilai();
   }),
 
@@ -7675,9 +7812,19 @@ const act = {
           <div class="small" style="margin-top:4px">${j == null ? '<i class="muted">tidak dijawab</i>' : `<b style="color:${j === q.kunci ? 'var(--ok)' : 'var(--bad)'}">${j === q.kunci ? '✓' : '✗'} ${HURUF[j]}. ${esc(q.pilihan[j] || '')}</b>`}
           ${j !== q.kunci ? ` <span class="muted">· kunci ${HURUF[q.kunci]}</span>` : ''}</div></div>`; }).join(''), 'Tutup', '');
   },
+  izinSusulan: id => jalan(async () => {
+    const mon = await dialogSusulan_(S.mon.siswa.find(x => x.id === id), 'Izin susulan', '');
+    if (mon){ terimaPantau_(mon, [], window.scrollY); toast('Izin susulan tersimpan'); }
+  }),
+  cabutSusulan: id => jalan(async () => {
+    const mon = await call('aturSusulan', S.user.token, S.mon.tugas.id, id, '');
+    terimaPantau_(mon, [], window.scrollY); toast('Izin susulan dicabut');
+  }),
   ulangKuis: id => jalan(async () => {
     const s = S.mon.siswa.find(x => x.id === id);
-    if (!await tanya(`Hapus jawaban dan nilai kuis ${s.nama}, lalu izinkan mengerjakan ulang?`)) return;
+    if (S.mon.kuisTutup && new Date(S.mon.tugas.tenggat) < new Date()){
+      if (!await dialogSusulan_(s, 'Izinkan kerjakan ulang', '<p style="margin:0">Jawaban dan nilai kuis yang sekarang akan dihapus.</p>')) return;
+    } else if (!await tanya(`Hapus jawaban dan nilai kuis ${s.nama}, lalu izinkan mengerjakan ulang?`)) return;
     const y = window.scrollY;
     const mon = await call('simpanNilaiBanyak', S.user.token, S.mon.tugas.id, [{ idSiswa: id, nilai: '', komentar: '' }]);
     $('#n_' + id).value = s.nilai; $('#k_' + id).value = s.komentar;
@@ -7912,8 +8059,11 @@ const act = {
     toast('Kelas ditambahkan'); gKelas(id);
   }),
   hapusKelas: id => jalan(async () => {
-    if (!await tanya('Hapus kelas ini?')) return;
-    await call('hapusKelas', S.user.token, id); S.kelasSel = ''; toast('Kelas dihapus'); gKelas();
+    const k = S.g.kelas.find(x => x.id === id), d = await call('dataTerhapus', S.user.token, id);
+    if (d.siswa || d.tugas) throw new Error('Kosongkan dulu siswa dan tugas di kelas ini, termasuk tugas semester lalu.');
+    if (!await dialogHapus_('Hapus kelas ' + k.nama, [[d.pertemuan, 'jurnal mengajar dan rekap presensinya'], [d.jadwal, 'jadwal mengajar'], [d.pengumuman, 'pengumuman']],
+      'data Wali Kelas untuk kelas ini, bila ada: struktur, jurnal, inventaris, denah, dan jadwal pelajaran', () => call('hapusKelas', S.user.token, id))) return;
+    S.kelasSel = ''; toast('Kelas dihapus'); gKelas();
   }),
   tambahSiswa: () => jalan(async () => {
     const r = await call('tambahSiswa', S.user.token, S.kelasSel, $('#sTeks').value);
@@ -7921,22 +8071,18 @@ const act = {
     if (r.dilewati.length) await info('Baris yang dilewati', r.dilewati.join('\n'));
     gKelas();
   }),
-  hapusSemuaSiswa: (idK, n) => jalan(async () => {
-    const k = S.g.kelas.find(x => x.id === idK);
+  hapusSemuaSiswa: idK => jalan(async () => {
+    const k = S.g.kelas.find(x => x.id === idK), d = await call('dataTerhapus', S.user.token, idK);
     let jml = 0;
-    const ok = await dialogIsi_('Hapus semua siswa', `<p>Semua <b>${n} siswa</b> di kelas <b>${esc(k.nama)}</b> akan dihapus, beserta
-      <b>nilai, pengumpulan tugas, dan catatan presensinya</b>. Tindakan ini tidak bisa dibatalkan.</p>
-      <p class="small muted">File tugas yang sudah tersimpan di Google Drive/Storage tidak ikut terhapus.</p>
-      <label>Ketik <b>HAPUS</b> untuk melanjutkan<input id="kfHapus" autocomplete="off"></label>`, async () => {
-      if ($('#kfHapus').value.trim().toUpperCase() !== 'HAPUS') throw new Error('Belum dihapus. Ketik HAPUS untuk melanjutkan, atau tekan Batal.');
-      jml = await call('hapusSemuaSiswa', S.user.token, idK);
-    }, 'Hapus semua');
-    if (!ok) return;
+    if (!await dialogHapus_('Hapus semua siswa ' + k.nama, [[d.siswa, 'siswa beserta akunnya'], [d.nilai, 'nilai dan pengumpulan tugas'], [d.absen, 'catatan izin, sakit, dan alpa'], [d.sikap, 'catatan sikap']],
+      TERHAPUS_SISWA, async () => { jml = await call('hapusSemuaSiswa', S.user.token, idK); })) return;
     toast(jml + ' siswa dihapus dari ' + k.nama); gKelas();
   }),
   hapusSiswa: (id, el) => jalan(async () => {
-    if (!await tanya('Hapus siswa ' + el.dataset.nama + '?')) return;
-    await call('hapusSiswa', S.user.token, id); toast('Siswa dihapus'); gKelas();
+    const d = await call('dataTerhapus', S.user.token, S.kelasSel, id);
+    if (!await dialogHapus_('Hapus siswa ' + el.dataset.nama, [[d.nilai, 'nilai dan pengumpulan tugas'], [d.absen, 'catatan izin, sakit, dan alpa'], [d.sikap, 'catatan sikap']],
+      TERHAPUS_SISWA, () => call('hapusSiswa', S.user.token, id))) return;
+    toast('Siswa dihapus'); gKelas();
   }),
   reset: (id, el) => jalan(async () => {
     if (!await tanya('Kembalikan sandi ' + el.dataset.nama + ' menjadi NISN-nya?')) return;
