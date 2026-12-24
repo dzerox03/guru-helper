@@ -238,7 +238,7 @@ async function gLab(idK){
   const id = pilihKelas('labKelas'), ids = Object.keys(PK_LAB);
   let d = null;
   if (id) try { d = await call('dataGame', S.user.token, id); } catch (e) { if (!S.user) throw e; }
-  if (S.tab !== 'lab' || S.lab) return;
+  if (S.tab !== 'lab' || S.lab || id !== S.labKelas) return;
   const nilai = (s, i) => s.skor[pkKode_(i)], ikut = d ? d.siswa.filter(s => ids.some(i => nilai(s, i))) : [], belum = d ? d.siswa.filter(s => !ikut.includes(s)) : [];
   main.innerHTML = `<div class="card"><h2>Praktikum</h2><p class="small muted" style="margin:0">Buka praktikum untuk diperagakan di kelas. Kunci jawaban hanya terlihat di akun guru. Di dalamnya ada tombol untuk menjadikannya tugas laporan.</p></div>
     <div class="grid-game" style="margin-bottom:16px">${ids.map(i => pkPetak_({}, i)).join('')}</div>
@@ -601,7 +601,7 @@ Object.assign(act, {
   pkBuka(id){
     const st = pkSemua_()[id];
     S.lab = { id, E: PK_LAB[id], st: Object.assign(pkKosong_(), st), tahap: st && st.selesai ? 3 : st && (st.data || []).length ? 2 : 1 };
-    document.body.classList.add('main-game'); window.scrollTo(0, 0); renderLab_();
+    LANGKAH++; jejak_('lab/'); document.body.classList.add('main-game'); window.scrollTo(0, 0); renderLab_();
   },
   pkTahap(n){ S.lab.tahap = n; window.scrollTo(0, 0); renderLab_(); },
   pkTugas(){ const E = S.lab.E; S.isiTugas = { judul: 'Laporan Praktikum: ' + E.nama, desk: `Buka menu Lab Virtual, pilih ${E.nama}, lalu kerjakan sampai selesai. Tekan "Unduh laporan (Word)" dan unggah filenya di sini.` }; go('tugas'); },
