@@ -1723,6 +1723,26 @@ function rekapSemester(token, idKelas, sem) {
   return { kelas: infoKelas_(k), semester: sem, namaSemester: namaSemester_(sem), bulan: bulan, pertemuanBulan: nBulan,
     pertemuan: n, rataBulan: rataBulan, siswa: siswa };
 }
+/** Jurnal mengajar satu kelas untuk satu bulan ("2026-07") atau satu semester ("2026-1"). */
+function rekapJurnal(token, idKelas, periode) {
+  const u = auth_(token, 'guru');
+  const k = cekKelas_(u, idKelas);
+  const sem = /^\d{4}-[12]$/.test(periode);
+  if (!sem) cekBulan_(periode);
+  const cocok = function (x) { return x.idKelas === idKelas && (sem ? semesterDari_(x.tanggal) === periode : x.tanggal.slice(0, 7) === periode); };
+  const urut = {}, sk = {};
+  siswaKelas_(idKelas).forEach(function (s, i) { sk[s.id] = s; urut[s.id] = i; });
+  const ab = ST.rowsMentah('Absen').filter(function (a) { return cocok(a) && sk[a.idSiswa]; })
+    .sort(function (a, b) { return urut[a.idSiswa] - urut[b.idSiswa]; });
+  return {
+    kelas: infoKelas_(k),
+    pertemuan: ST.rowsMentah('Pertemuan').filter(cocok).sort(function (a, b) { return a.tanggal.localeCompare(b.tanggal); })
+      .map(function (p) {
+        return { tanggal: p.tanggal, jamKe: p.jamKe, materi: p.materi, catatan: p.catatan,
+          tidakHadir: ab.filter(function (a) { return a.tanggal === p.tanggal; }).map(function (a) { return { nama: sk[a.idSiswa].nama, status: a.status }; }) };
+      })
+  };
+}
 function tabelSemester_(r, batas) {
   const nm = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   const lb = r.bulan.map(function (b) { return nm[+b.slice(5) - 1] + ' ' + b.slice(0, 4); });
@@ -2667,6 +2687,7 @@ const API = {
   async hapusPresensi(t, k, tgl) { await rpc('hapus_presensi', { p_token: t, p_kelas: k, p_tanggal: tgl }); basi(); return true; },
   async rekapPresensi(t, k, b) { await snap(SEGAR); return rekapPresensi(t, k, b); },
   async tabelPresensi(t, k, b) { await snap(SEGAR); return tabelPresensi(t, k, b); },
+  async rekapJurnal(t, k, p) { await snap(SEGAR); return rekapJurnal(t, k, p); },
   async rekapSemester(t, k, sem) { await snap(SEGAR); return rekapSemester(t, k, sem); },
   async tabelSemester(t, k, sem, b) { await snap(SEGAR); return tabelSemester(t, k, sem, b); },
 
@@ -3098,6 +3119,81 @@ async function unduhXlsx(namaFile, lembar){
   });
   XLSX.writeFile(wb, namaFile.replace(/[\\/:*?"<>|]/g, '-') + '.xlsx');
   toast('File Excel diunduh');
+}
+
+/* --- File Word (.docx) dibuat langsung di perangkat, tanpa pustaka tambahan --- */
+/** Membungkus berkas teks menjadi ZIP tanpa kompresi. berkas: [[nama, isi], ...] */
+function zip_(berkas){
+  const enc = new TextEncoder(), isi = [], daftar = [];
+  const crc = b => { let c = -1; for (const x of b){ c ^= x; for (let i = 0; i < 8; i++) c = c >>> 1 ^ (c & 1 ? 0xEDB88320 : 0); } return ~c >>> 0; };
+  const biner = pasangan => { // [lebar byte, nilai], little-endian
+    const v = new DataView(new ArrayBuffer(pasangan.reduce((a, p) => a + p[0], 0)));
+    let o = 0;
+    pasangan.forEach(([n, x]) => { n === 4 ? v.setUint32(o, x, true) : v.setUint16(o, x, true); o += n; });
+    return new Uint8Array(v.buffer);
+  };
+  let posisi = 0, besarDaftar = 0;
+  berkas.forEach(([nama, teks]) => {
+    const n = enc.encode(nama), d = enc.encode(teks);
+    // versi, penanda UTF-8, tanpa kompresi, jam, tanggal (1-1-1980), CRC, ukuran, ukuran, panjang nama, ekstra
+    const umum = [[2, 20], [2, 0x800], [2, 0], [2, 0], [2, 0x21], [4, crc(d)], [4, d.length], [4, d.length], [2, n.length], [2, 0]];
+    const lokal = biner([[4, 0x04034b50], ...umum]);
+    const pusat = biner([[4, 0x02014b50], [2, 20], ...umum, [2, 0], [2, 0], [2, 0], [4, 0], [4, posisi]]);
+    isi.push(lokal, n, d); daftar.push(pusat, n);
+    posisi += lokal.length + n.length + d.length; besarDaftar += pusat.length + n.length;
+  });
+  const akhir = biner([[4, 0x06054b50], [2, 0], [2, 0], [2, berkas.length], [2, berkas.length], [4, besarDaftar], [4, posisi], [2, 0]]);
+  return new Blob([...isi, ...daftar, akhir], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+/** Paragraf Word. o: { rata, tebal, ukuran (setengah poin), sesudah, lengket, halamanBaru } */
+function pWord_(teks, o = {}){
+  const huruf = (o.tebal ? '<w:b/>' : '') + (o.ukuran ? `<w:sz w:val="${o.ukuran}"/>` : '');
+  const baris = String(teks == null ? '' : teks).replace(/[^\t\n\x20-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '').split('\n');
+  return `<w:p><w:pPr>${o.lengket ? '<w:keepNext/>' : ''}${o.halamanBaru ? '<w:pageBreakBefore/>' : ''}<w:spacing w:after="${o.sesudah || 0}"/>${o.rata ? `<w:jc w:val="${o.rata}"/>` : ''}</w:pPr>` +
+    `<w:r>${huruf ? `<w:rPr>${huruf}</w:rPr>` : ''}${baris.map(b => `<w:t xml:space="preserve">${esc(b)}</w:t>`).join('<w:br/>')}</w:r></w:p>`;
+}
+/** Tabel Word. baris: array sel (XML paragraf); berkepala: baris pertama jadi judul yang berulang di tiap halaman. */
+function tabelWord_(lebar, baris, berkepala){
+  return `<w:tbl><w:tblPr><w:tblW w:w="${lebar.reduce((a, b) => a + b)}" w:type="dxa"/>` +
+    (berkepala ? `<w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(s => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="808080"/>`).join('')}</w:tblBorders>` : '') +
+    `<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${berkepala ? 60 : 0}" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="${berkepala ? 60 : 0}" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
+    `<w:tblGrid>${lebar.map(l => `<w:gridCol w:w="${l}"/>`).join('')}</w:tblGrid>` +
+    baris.map((b, i) => `<w:tr><w:trPr><w:cantSplit/>${berkepala && !i ? '<w:tblHeader/>' : ''}</w:trPr>${b.map((sel, j) =>
+      `<w:tc><w:tcPr><w:tcW w:w="${lebar[j]}" w:type="dxa"/>${berkepala && !i ? '<w:shd w:val="clear" w:color="auto" w:fill="E2EFDA"/><w:vAlign w:val="center"/>' : ''}</w:tcPr>${sel}</w:tc>`).join('')}</w:tr>`).join('') + '</w:tbl>';
+}
+/** Rekap jurnal mengajar; tiap kelas mulai di halaman baru. rekap: hasil rekapJurnal */
+function dokumenJurnal_(rekap, periode, guru){
+  const sekolah = KONFIG.NAMA_SEKOLAH || '', lebar = [600, 2900, 1000, 4300, 2700, 3070];
+  const isi = rekap.map((r, n) => {
+    const kepala = ['No', 'Hari, tanggal', 'Jam ke', 'Materi', 'Siswa tidak hadir', 'Catatan'].map(t => pWord_(t, { tebal: true, rata: 'center' }));
+    const baris = r.pertemuan.map((p, i) => [pWord_(i + 1, { rata: 'center' }), pWord_(tglHari(p.tanggal)), pWord_(p.jamKe || '-', { rata: 'center' }), pWord_(p.materi || '-'),
+      pWord_(p.tidakHadir.map(a => `${a.nama} (${UI_STATUS[a.status]})`).join('\n') || 'Nihil'), pWord_(p.catatan || '-')]);
+    const ident = [['Nama guru', guru], ['Mata pelajaran', r.kelas.mapel || '-'], ['Kelas', r.kelas.nama], ['Periode', periode], ['Jumlah pertemuan', r.pertemuan.length]];
+    const ttd = (atas, jabatan, nama) => [atas, jabatan, '', '', ''].map(t => pWord_(t, { lengket: true })).join('') + pWord_(nama, { tebal: true, lengket: true }) + pWord_('NIP. ........................................');
+    return pWord_('REKAP JURNAL MENGAJAR', { tebal: true, ukuran: 28, rata: 'center', halamanBaru: n > 0, sesudah: sekolah ? 0 : 200 }) +
+      (sekolah ? pWord_(sekolah, { tebal: true, ukuran: 24, rata: 'center', sesudah: 200 }) : '') +
+      tabelWord_([2300, 12270], ident.map(([a, b]) => [pWord_(a), pWord_(': ' + b)])) + pWord_('') +
+      tabelWord_(lebar, [kepala].concat(baris), true) + pWord_('', { lengket: true }) +
+      tabelWord_([9570, 5000], [[ttd('Mengetahui,', /madrasah/i.test(sekolah) ? 'Kepala Madrasah' : 'Kepala Sekolah', '........................................'),
+        ttd('...................., ' + tglHari(hariIni()).replace(/^.*?, /, ''), 'Guru Mata Pelajaran', guru)]]);
+  }).join('');
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', PAKET = 'http://schemas.openxmlformats.org/package/2006', TIPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.';
+  return zip_([
+    ['[Content_Types].xml', `${X}<Types xmlns="${PAKET}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="${TIPE}document.main+xml"/><Override PartName="/word/styles.xml" ContentType="${TIPE}styles+xml"/><Override PartName="/word/footer1.xml" ContentType="${TIPE}footer+xml"/></Types>`],
+    ['_rels/.rels', `${X}<Relationships xmlns="${PAKET}/relationships"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/></Relationships>`],
+    ['word/_rels/document.xml.rels', `${X}<Relationships xmlns="${PAKET}/relationships"><Relationship Id="rId1" Type="${REL}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${REL}/footer" Target="footer1.xml"/></Relationships>`],
+    ['word/styles.xml', `${X}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="id-ID"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`],
+    ['word/footer1.xml', `${X}<w:ftr ${W}><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:r><w:t xml:space="preserve">Halaman </w:t></w:r><w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>`],
+    // A4 mendatar
+    ['word/document.xml', `${X}<w:document ${W} xmlns:r="${REL}"><w:body>${isi}<w:p><w:pPr><w:spacing w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p><w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`]
+  ]);
+}
+function unduhBlob_(blob, namaFile){
+  const a = document.createElement('a'), url = URL.createObjectURL(blob);
+  a.href = url; a.download = namaFile.replace(/[\\/:*?"<>|]/g, '-');
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 const keTSV = rows => rows.map(r => r.map(v => String(v == null ? '' : v).replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
 
@@ -3672,6 +3768,7 @@ async function gPresensi(idK){
           <span class="batang"><span style="height:${r.rataBulan[i] || 0}%;background:${r.rataBulan[i] != null && r.rataBulan[i] < batas ? 'var(--bad)' : 'var(--ok)'}"></span></span>
           <span class="small">${lb[i]}</span><span class="small muted">${r.pertemuanBulan[i]}×</span></div>`).join('')}</div>
         <div class="row" style="margin-top:12px"><button class="btn sec sm" onclick="act.unduhSemester()">Unduh Excel</button>
+          <button class="btn sec sm" onclick="act.unduhJurnal()">Unduh jurnal (Word)</button>
           <button class="btn sec sm" onclick="act.salinSemester()">Salin untuk Excel</button></div>
       </div>
       ${bawah.length ? `<div class="card" style="border-color:var(--bad)"><b style="color:var(--bad)">Perlu perhatian (${bawah.length} siswa)</b>
@@ -3693,6 +3790,7 @@ async function gPresensi(idK){
         <div class="stats dua"><div class="s-pri"><b>${r.pertemuan.length}</b><span>Pertemuan</span></div>
           <div class="${rata != null && rata < 80 ? 's-bad' : 's-ok'}"><b>${rata == null ? '-' : rata + '%'}</b><span>Rata-rata kehadiran</span></div></div>
         <div class="row" style="margin-top:12px"><button class="btn sec sm" onclick="act.unduhPresensi()">Unduh Excel</button>
+          <button class="btn sec sm" onclick="act.unduhJurnal()">Unduh jurnal (Word)</button>
           <button class="btn sec sm" onclick="salin(keTSV(S.tabelPres.presensi),'Tabel presensi tersalin, tempel di Excel')">Salin untuk Excel</button></div>
       </div>
       ${r.siswa.length ? `<div class="tbl-wrap"><table><thead><tr><th class="nama">Nama</th><th>H</th><th>I</th><th>S</th><th>A</th><th>% Hadir</th></tr></thead>
@@ -6772,6 +6870,21 @@ const act = {
       [{ nama: 'Presensi', rows: S.tabelPres.presensi }, { nama: 'Jurnal mengajar', rows: S.tabelPres.jurnal }]);
   }),
 
+  unduhJurnal: () => jalan(async () => {
+    const bulan = S.presBulan, sem = SEMESTER_AKTIF, k = S.g.kelas.find(x => x.id === S.presKelas);
+    const ok = await modal('Unduh jurnal mengajar', `<div class="form">
+      <label>Periode<select id="uPeriode"><option value="${bulan}">${namaBulan(bulan)}</option>
+        <option value="${sem}" ${S.presMode === 'semester' ? 'selected' : ''}>Semester ${esc(namaSemester_(sem))}</option></select></label>
+      <label>Kelas<select id="uKelas"><option value="${k.id}">${esc(k.nama)}</option>${S.g.kelas.length > 1 ? '<option value="">Semua kelas</option>' : ''}</select></label>
+      <p class="small muted" style="margin:0">Berisi tanggal, jam, materi, siswa tidak hadir, dan catatan, dengan kolom tanda tangan di akhir. Bisa diubah lagi di Word.</p></div>`, 'Unduh Word');
+    if (!ok) return;
+    const periode = $('#uPeriode').value, semua = !$('#uKelas').value;
+    const nama = periode === sem ? 'Semester ' + namaSemester_(sem) : namaBulan(periode);
+    const rekap = (await Promise.all((semua ? S.g.kelas : [k]).map(x => call('rekapJurnal', S.user.token, x.id, periode)))).filter(r => r.pertemuan.length);
+    if (!rekap.length) throw new Error('Belum ada jurnal tercatat pada ' + nama + '.');
+    unduhBlob_(dokumenJurnal_(rekap, nama, S.user.nama), 'Jurnal Mengajar ' + (semua ? 'Semua Kelas' : k.nama) + ' ' + nama + '.docx');
+    toast('File Word diunduh');
+  }),
   unduhSemester: () => jalan(async () => {
     const k = S.g.kelas.find(x => x.id === S.presKelas);
     const rows = await call('tabelSemester', S.user.token, S.presKelas, SEMESTER_AKTIF, load('batas_hadir') || 80);
