@@ -716,7 +716,18 @@ input,select,textarea{border-radius:14px;border:2px solid var(--line)}
 .daftar-online b,.daftar-online .small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .av-online{position:relative;flex:none;line-height:0}.av-online::after{content:"";position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#22b35e;border:2px solid var(--card)}
 .teks-online{color:var(--ok)}[data-aktif]{display:block}
-@media(max-width:560px){.slist li:has([data-aktif]){flex-wrap:wrap}.slist li:has([data-aktif])>.grow{flex:1 1 calc(100% - 100px)}.slist li:has([data-aktif])>.grow+.btn{margin-left:auto}}
+/* Kelas & Siswa */
+.daftar-kls{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px;margin-top:14px}
+.kartu-kls{appearance:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;min-width:0;min-height:76px;padding:14px 16px;border-radius:18px;border:2px solid var(--line);background:var(--card)}
+.kartu-kls>span{flex:1;min-width:0}.kartu-kls b{display:block;font-family:var(--judul);font-size:19px;line-height:1.25;overflow-wrap:anywhere}.kartu-kls small{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.kartu-kls:hover{border-color:var(--pri)}.kartu-kls:active{transform:scale(.98)}.kartu-kls:focus-visible,.btn-opsi:focus-visible{outline:3px solid var(--aksen);outline-offset:2px}
+.kartu-kls>svg{flex:none;color:var(--muted)}
+.siswa-kls .grow{min-width:0;overflow-wrap:anywhere}.siswa-kls>li[hidden]{display:none}
+.btn-opsi{appearance:none;border:0;background:none;color:var(--muted);cursor:pointer;width:44px;height:44px;margin-right:-8px;border-radius:12px;display:grid;place-items:center;flex:none}.btn-opsi:hover,.btn-opsi[aria-expanded=true]{background:var(--mute-soft);color:var(--ink)}
+#menuOpsi{position:fixed;z-index:35;width:200px;padding:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 34px rgba(20,26,60,.25)}
+#menuOpsi button{appearance:none;display:block;width:100%;min-height:46px;padding:10px 14px;border:0;border-radius:11px;background:none;color:inherit;font:inherit;font-weight:700;text-align:left;cursor:pointer}#menuOpsi button:hover,#menuOpsi button:focus-visible{background:var(--mute-soft);outline:none}
+#menuOpsi .bahaya{color:var(--bad);margin-top:13px}#menuOpsi .bahaya::before{content:"";position:absolute;left:14px;right:14px;margin-top:-17px;border-top:1px solid var(--line)}
+.zona-hapus{margin-top:32px}.zona-hapus .baris{gap:12px}
 .dash{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.dash .card{padding:18px;margin-bottom:16px}
 @media(max-width:899px){.dash{grid-template-columns:minmax(0,1fr);gap:0}}
 .judul-kartu{border:0;padding:0;font-size:20px;margin-bottom:10px}
@@ -3524,6 +3535,7 @@ function tutupLapis_(){
   }
   if (document.body.classList.contains('menu-buka')){ tutupMenu(); return true; }
   if (!$('#menuProfil').hidden){ tutupMenuProfil(); return true; }
+  if ($('#menuOpsi')){ tutupOpsi_(); return true; }
   return false;
 }
 window.addEventListener('popstate', e => {
@@ -4538,8 +4550,8 @@ async function gNilai(idK){
     main.innerHTML = top + `
       <div class="card"><h2>KKM &amp; bobot nilai ${esc(k.nama)}</h2>
         <div class="form">
-          <div class="dua-kol"><label>Mata pelajaran<input id="sMapel" value="${esc(st.mapel)}" placeholder="mis. Biologi"></label>
-            <label>KKM / KKTP<input id="sKKM" type="number" min="0" max="100" inputmode="decimal" value="${st.kkm}"></label></div>
+          <div><span class="small muted">Mata pelajaran</span><div><b>${st.mapel ? esc(st.mapel) : 'Belum diisi'}</b> · <button type="button" class="lnk" onclick="act.bukaKelas('${id}')">Ubah di Kelas &amp; Siswa</button></div></div>
+          <label>KKM / KKTP<input id="sKKM" type="number" min="0" max="100" inputmode="decimal" value="${st.kkm}"></label>
           <div><label style="margin:0 0 6px">Bobot per kategori (%)</label>
             <div class="dua-kol">${UI_KAT.map(c => `<label>${c[1]}<input class="bobot" data-k="${c[0]}" type="number" min="0" max="100" inputmode="numeric" value="${st.bobot[c[0]]}" oninput="act.hitungBobot()"></label>`).join('')}</div>
             <div class="small" id="totalBobot" style="margin-top:8px"></div></div>
@@ -4604,43 +4616,149 @@ function renderRemedial(r, top){
 }
 
 /* ================= GURU: Kelas & Siswa ================= */
-async function gKelas(sel){
-  const d = S.g = await call('guruData', S.user.token);
-  if (sel) S.kelasSel = sel;
-  const idK = pilihKelas('kelasSel'), kelas = d.kelas.find(k => k.id === idK);
-  const siswa = idK ? await call('daftarSiswa', S.user.token, idK, true) : [];
+const IKON_TITIK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>';
+/** Daftar kelas. Bila S.bukaKelas diisi, kelas itu langsung dibuka. */
+async function gKelas(){
+  S.kelasSel = '';
+  const d = S.g = await call('guruData', S.user.token), buka = S.bukaKelas;
+  S.bukaKelas = ''; setCrumb(S.label.kelas);
+  if (buka && d.kelas.some(k => k.id === buka)) return isiKelas_(buka);
   main.innerHTML = `
-    <div class="card"><h2>Kelas</h2>
-      <div class="row"><input id="kNama" placeholder="Nama kelas, mis. X IPA 1"><input id="kMapel" placeholder="Mapel (opsional)"><button class="btn" onclick="act.tambahKelas()">Tambah</button></div>
-      <div class="chips" style="margin-top:12px">${d.kelas.map(k => `<button class="chip ${k.id === idK ? 'on' : ''}" onclick="jalan(() => gKelas('${k.id}'))">${esc(k.nama)}<small>${k.jumlahKini}</small></button>`).join('')}</div>
-    </div>
-    ${kelas ? `
-    <div class="card"><h2>Tambah siswa ke ${esc(kelas.nama)}</h2>
-      <p class="muted small">Satu siswa per baris: <b>NISN</b> lalu <b>nama</b>, dipisah tab, titik koma, atau koma. Bisa salin langsung dua kolom dari Excel. Kata sandi awal siswa = NISN.</p>
-      <textarea id="sTeks" rows="5" placeholder="0081234567;Andi Pratama&#10;0089876543;Bunga Lestari"></textarea>
-      <div class="row" style="margin-top:10px"><button class="btn" onclick="act.tambahSiswa()">Tambah siswa</button></div>
-    </div>
+    <div class="card"><div class="item-head"><h2>Daftar kelas (${d.kelas.length})</h2><button class="btn" onclick="act.tambahKelas()">+ Kelas</button></div>
+      ${d.kelas.length ? `<div class="daftar-kls">${d.kelas.map(k => `<button class="kartu-kls" onclick="act.bukaKelas('${k.id}')">
+        <span><b>${esc(k.nama)}</b><small>${k.mapel ? esc(k.mapel) : 'Mapel belum diisi'}</small><small>${k.jumlahKini} siswa</small></span>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')}</div>`
+        : '<p class="muted" style="margin:10px 0 0">Belum ada kelas. Tekan <b>+ Kelas</b> untuk membuat kelas pertama, lalu tambahkan siswanya.</p>'}
+    </div>`;
+}
+/** Isi satu kelas: daftar siswa lebih dulu, tombol hapus massal paling bawah. */
+async function isiKelas_(id){
+  if (!S.user || S.tab !== 'kelas') return;
+  const d = S.g = await call('guruData', S.user.token), kelas = d.kelas.find(k => k.id === id);
+  if (!kelas) return gKelas();
+  const baru = S.kelasSel !== id;
+  if (baru) S.cariSiswa = '';
+  S.kelasSel = id;
+  setCrumb(S.label.kelas + ' / ' + kelas.nama.replace(/ \/ /g, '/'));
+  const siswa = S.kelasSiswa = await call('daftarSiswa', S.user.token, id, true);
+  main.innerHTML = `
     <div class="card">
-      <div class="item-head"><h2>Siswa ${esc(kelas.nama)} (${siswa.length})</h2>
-        <div class="row"><button class="btn sec sm" onclick="act.ubahKelas('${idK}')">Ubah nama kelas</button>
-          ${siswa.length ? `<button class="btn sec sm" onclick="act.pindahSiswa('${idK}')">Pindah / naik kelas</button>
-          <button class="btn danger sm" onclick="act.hapusSemuaSiswa('${idK}')">Hapus semua siswa</button>` : ''}
-          <button class="btn danger sm" onclick="act.hapusKelas('${idK}')">Hapus kelas</button></div></div>
-      ${siswa.length ? `<ul class="slist">${siswa.map((s, i) => `<li>
+      <div><b>${kelas.mapel ? esc(kelas.mapel) : 'Mapel belum diisi'}</b> <span class="muted">· ${siswa.length} siswa</span></div>
+      <div class="row" style="margin-top:12px"><button class="btn" onclick="act.tambahSiswa()">+ Siswa</button>
+        <button class="btn sec" onclick="act.editKelas('${id}')">Edit kelas</button>
+        ${siswa.length ? `<button class="btn sec" onclick="act.pindahSiswa('${id}')">Pindah / naik kelas</button>` : ''}</div>
+      ${siswa.length ? `<input id="cariSiswa" type="search" style="margin-top:16px" placeholder="Cari nama atau NISN" aria-label="Cari nama atau NISN" autocomplete="off" value="${esc(S.cariSiswa || '')}" oninput="saringSiswa_(this.value)">
+      <ul class="slist siswa-kls" style="margin-top:6px">${siswa.map((s, i) => `<li data-cari="${esc((s.nama + ' ' + s.nis).toLowerCase())}">
         <span class="no">${i + 1}</span>
         <span data-av="${s.id}">${avatarHTML(s, 36)}</span>
         <div class="grow"><b>${esc(s.nama)}</b><div class="muted small">NISN ${esc(s.nis)}<span data-aktif="${s.id}"></span></div></div>
-        <button class="btn sec sm" onclick="act.ubahSiswa('${s.id}', this)" data-nama="${esc(s.nama)}" data-nis="${esc(s.nis)}">Edit</button>
-        <button class="btn sec sm" onclick="act.reset('${s.id}', this)" data-nama="${esc(s.nama)}">Reset sandi</button>
-        <button class="btn danger sm" onclick="act.hapusSiswa('${s.id}', this)" data-nama="${esc(s.nama)}">Hapus</button>
-      </li>`).join('')}</ul>` : '<p class="muted">Belum ada siswa di kelas ini.</p>'}
-    </div>` : ''}`;
+        <button class="btn-opsi" aria-haspopup="menu" aria-expanded="false" aria-label="Pilihan untuk ${esc(s.nama)}" onclick="event.stopPropagation();opsiSiswa_(this, '${s.id}')">${IKON_TITIK}</button>
+      </li>`).join('')}</ul><p class="muted" id="cariKosong" hidden style="margin:12px 0 0">Tidak ada siswa yang cocok di kelas ini.</p>`
+        : '<p class="muted" style="margin:16px 0 0">Belum ada siswa di kelas ini. Tekan <b>+ Siswa</b> untuk mengetik satu per satu, menempel daftar, atau mengambil dari Excel.</p>'}
+    </div>
+    <div class="card zona-hapus"><h3>Hapus data</h3>
+      ${siswa.length ? `<div class="baris"><div class="grow small muted">Menghapus ${siswa.length} siswa beserta akun dan nilainya.</div><button class="btn danger sm" onclick="act.hapusSemuaSiswa('${id}')">Hapus semua siswa</button></div>` : ''}
+      <div class="baris"><div class="grow small muted">Kelas bisa dihapus setelah siswa dan tugasnya kosong.</div><button class="btn danger sm" onclick="act.hapusKelas('${id}')">Hapus kelas</button></div></div>`;
+  if (baru) window.scrollTo(0, 0);
+  saringSiswa_(S.cariSiswa || '');
   tampilOnline_(); denyutOnline_();
   if (siswa.some(x => x.adaFoto)) {
-    const f = await call('fotoKelas', S.user.token, idK).catch(() => ({}));
-    Object.keys(f || {}).forEach(id => { const el = document.querySelector(`[data-av="${id}"]`); if (el) el.innerHTML = avatarHTML({ foto: f[id] }, 36); });
+    const f = await call('fotoKelas', S.user.token, id).catch(() => ({}));
+    Object.keys(f || {}).forEach(x => { const el = document.querySelector(`[data-av="${x}"]`); if (el) el.innerHTML = avatarHTML({ foto: f[x] }, 36); });
   }
 }
+function saringSiswa_(teks){
+  S.cariSiswa = teks;
+  const q = teks.toLowerCase().trim().replace(/\s+/g, ' ');
+  let ada = 0;
+  $$('.siswa-kls>li').forEach(li => { li.hidden = !li.dataset.cari.includes(q); if (!li.hidden) ada++; });
+  if ($('#cariKosong')) $('#cariKosong').hidden = ada > 0;
+}
+/* Menu titik tiga satu siswa. Menempel di layar, dan dibuka ke atas bila ruang di bawah tidak cukup. */
+function opsiSiswa_(btn, id){
+  const buka = btn.getAttribute('aria-expanded') === 'true';
+  tutupOpsi_();
+  if (buka) return;
+  tandaiLapis_();
+  const m = document.createElement('div'), r = btn.getBoundingClientRect();
+  m.id = 'menuOpsi'; m.setAttribute('role', 'menu');
+  m.innerHTML = `<button role="menuitem" onclick="act.ubahSiswa('${id}')">Edit</button><button role="menuitem" onclick="act.reset('${id}')">Reset sandi</button><button role="menuitem" class="bahaya" onclick="act.hapusSiswa('${id}')">Hapus siswa</button>`;
+  document.body.appendChild(m);
+  const batas = window.innerHeight - ($('#navBawah') ? $('#navBawah').offsetHeight : 0) - 8;
+  m.style.left = Math.max(8, r.right - m.offsetWidth) + 'px';
+  m.style.top = (r.bottom + 4 + m.offsetHeight > batas ? Math.max(8, r.top - m.offsetHeight - 4) : r.bottom + 4) + 'px';
+  btn.setAttribute('aria-expanded', 'true');
+  m.firstChild.focus({ preventScroll: true });
+}
+function tutupOpsi_(){
+  const m = $('#menuOpsi'); if (!m) return;
+  m.remove(); $$('.btn-opsi[aria-expanded=true]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+}
+document.addEventListener('click', tutupOpsi_);
+window.addEventListener('scroll', tutupOpsi_, { passive: true });
+window.addEventListener('resize', tutupOpsi_);
+document.addEventListener('keydown', e => {
+  if (!$('#menuOpsi')) return;
+  if (e.key === 'Escape'){ const b = $('.btn-opsi[aria-expanded=true]'); tutupOpsi_(); if (b) b.focus(); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+    e.preventDefault();
+    const b = $$('#menuOpsi button'), i = b.indexOf(document.activeElement);
+    b[(i + (e.key === 'ArrowDown' ? 1 : b.length - 1)) % b.length].focus();
+  }
+});
+const isianKelas_ = (nama, mapel) => `<label>Nama kelas<input id="kNama" maxlength="60" autocomplete="off" value="${esc(nama)}" placeholder="mis. X IPA 1"></label>
+  <label>Mata pelajaran<input id="kMapel" maxlength="80" autocomplete="off" list="kMapelAda" value="${esc(mapel)}" placeholder="mis. Biologi"></label>
+  <datalist id="kMapelAda">${[...new Set(S.g.kelas.map(k => k.mapel).filter(Boolean))].map(m => `<option value="${esc(m)}">`).join('')}</datalist>`;
+
+/* --- siswa baru dari Excel --- */
+const LEMBAR_SISWA = 'Siswa baru';
+async function unduhTemplateBaru_(namaKelas){
+  await muatXlsx_();
+  const BARIS = 50, ws = XLSX.utils.aoa_to_sheet([['No', 'NISN', 'Nama']].concat(Array.from({ length: BARIS }, (_, i) => [i + 1, '', ''])));
+  for (let r = 1; r <= BARIS; r++) ws[XLSX.utils.encode_cell({ r: r, c: 1 })].z = '@'; // format teks supaya nol di depan NISN tidak hilang
+  ws['!cols'] = [{ wch: 5 }, { wch: 16 }, { wch: 38 }];
+  const pt = XLSX.utils.aoa_to_sheet([['Cara mengisi'], [`1. Isi NISN dan nama siswa di lembar "${LEMBAR_SISWA}". Jangan mengubah judul kolom.`],
+    ['2. Contoh: NISN 0081234567, nama Andi Pratama.'], ['3. Kolom No boleh dikosongkan, dan barisnya boleh ditambah.'],
+    ['4. Simpan, lalu di aplikasi buka Kelas & Siswa, pilih kelasnya, tekan + Siswa, lalu pilih Excel.'], ['Kata sandi awal setiap siswa sama dengan NISN-nya.']]);
+  pt['!cols'] = [{ wch: 95 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, LEMBAR_SISWA); XLSX.utils.book_append_sheet(wb, pt, 'Petunjuk');
+  XLSX.writeFile(wb, `Template Siswa Baru ${namaKelas}`.replace(/[\\/:*?"<>|]/g, '-') + '.xlsx');
+  toast('Template diunduh');
+}
+/** rows: isi satu lembar Excel. ada: { NISN: nama kelas } siswa yang sudah terdaftar. teksSemua: angka dari CSV terbaca sebagai teks.
+    Hasil: { baru: [{ nis, nama }], lewat: [teks], nol: jumlah NISN yang nol depannya dikembalikan }, atau null bila judul kolom tidak ada. */
+function bacaSiswaBaru_(rows, ada, teksSemua){
+  const KOLOM_NAMA = ['nama', 'namasiswa', 'namalengkap', 'namapesertadidik'];
+  let k = -1, kNis = -1, kNama = -1, nisn = false;
+  for (let i = 0; i < Math.min(rows.length, 15) && k < 0; i++) {
+    const x = (rows[i] || []).map(kunciKolom_), n = x.findIndex(v => v === 'nisn' || v === 'nisnisn');
+    kNis = n >= 0 ? n : x.indexOf('nis'); kNama = x.findIndex(v => KOLOM_NAMA.includes(v)); nisn = n >= 0;
+    if (kNis >= 0 && kNama >= 0) k = i;
+  }
+  if (k < 0) return null;
+  const baru = [], lewat = [], sudah = {};
+  let nol = 0;
+  rows.slice(k + 1).forEach((r, i) => {
+    const sel = r[kNis], nama = String(r[kNama] == null ? '' : r[kNama]).replace(/\s+/g, ' ').trim();
+    let nis = String(sel == null ? '' : sel).trim().replace(/^'/, ''), pulih = false;
+    if (!nis && !nama) return;
+    const sebut = `Baris ${k + i + 2}${nama ? ` (${nama})` : ''}: `;
+    // NISN selalu 10 angka; Excel membuang nol di depan bila selnya berformat angka
+    if (nisn && (teksSemua || typeof sel === 'number') && /^[1-9]\d{6,8}$/.test(nis)) { nis = nis.padStart(10, '0'); pulih = true; }
+    if (!nis) return lewat.push(sebut + 'NISN kosong.');
+    if (!nama) return lewat.push(sebut + `nama untuk NISN ${nis} kosong.`);
+    if (/[\s;,]/.test(nis)) return lewat.push(sebut + `NISN "${nis}" tidak valid.`);
+    const kunci = nisImpor_(nis);
+    if (ada[kunci]) return lewat.push(sebut + `NISN ${nis} sudah terdaftar di ${ada[kunci]}.`);
+    if (sudah[kunci]) return lewat.push(sebut + `NISN ${nis} sama dengan baris ${sudah[kunci]}.`);
+    sudah[kunci] = k + i + 2;
+    if (pulih) nol++;
+    baru.push({ nis: nis, nama: nama });
+  });
+  return { baru: baru, lewat: lewat, nol: nol };
+}
+const daftarLewat_ = l => l.length ? `<p style="margin:12px 0 4px"><b style="color:var(--warn)">Dilewati (${l.length})</b></p><ul class="small" style="margin:0;padding-left:18px">${l.slice(0, 30).map(p => `<li>${esc(p)}</li>`).join('')}${l.length > 30 ? `<li>dan ${l.length - 30} lainnya</li>` : ''}</ul>` : '';
 
 /* ================= GURU: Wali Kelas ================= */
 const TAB_WALI = [['ringkas', 'Ringkasan'], ['hadir', 'Presensi harian'], ['jurnal', 'Jurnal'], ['siswa', 'Data siswa'], ['bina', 'Pembinaan & prestasi'], ['struktur', 'Struktur & piket'], ['jadwal', 'Jadwal pelajaran'], ['denah', 'Denah duduk'], ['tatib', 'Tata tertib'], ['barang', 'Inventaris']];
@@ -8348,29 +8466,42 @@ const act = {
   },
   simpanSetelan: () => jalan(async () => {
     const bobot = {}; $$('.bobot').forEach(el => bobot[el.dataset.k] = el.value);
-    await call('simpanSetelan', S.user.token, S.nilaiKelas, { mapel: $('#sMapel').value, kkm: $('#sKKM').value, bobot, kosongNol: $('#sNol').checked });
+    await call('simpanSetelan', S.user.token, S.nilaiKelas, { mapel: S.g.kelas.find(k => k.id === S.nilaiKelas).mapel, kkm: $('#sKKM').value, bobot, kosongNol: $('#sNol').checked });
     S.g = await call('guruData', S.user.token);
     toast('Pengaturan nilai tersimpan');
   }),
 
+  bukaKelas: id => jalan(async () => {
+    if (S.tab === 'kelas') return isiKelas_(id);
+    S.bukaKelas = id; go('kelas');
+  }),
   tambahKelas: () => jalan(async () => {
-    const id = await call('tambahKelas', S.user.token, $('#kNama').value, $('#kMapel').value);
-    toast('Kelas ditambahkan'); gKelas(id);
+    let id;
+    if (!await dialogIsi_('Kelas baru', isianKelas_('', (S.g.kelas[0] || {}).mapel || ''), async () => {
+      id = await call('tambahKelas', S.user.token, $('#kNama').value, $('#kMapel').value);
+    }, 'Tambah')) return;
+    toast('Kelas ditambahkan'); await isiKelas_(id);
   }),
-  ubahKelas: id => jalan(async () => {
+  editKelas: id => jalan(async () => {
     const k = S.g.kelas.find(x => x.id === id);
-    if (!await dialogIsi_('Ubah nama kelas', `<label>Nama kelas<input id="ukNama" maxlength="60" value="${esc(k.nama)}"></label>
-      <p class="small muted">Bila satu kelas naik bersama-sama, cukup ubah namanya, misalnya X IPA 1 menjadi XI IPA 1. Siswa dan nilainya tetap, dan arsip semester lama memakai nama baru.</p>`,
-      () => perluSql_(call('ubahKelas', S.user.token, id, $('#ukNama').value)))) return;
-    toast('Nama kelas diubah'); gKelas(id);
+    let terubah = false; // nama bisa sudah tersimpan walau mapelnya gagal lalu dibatalkan
+    if (!await dialogIsi_('Edit kelas', isianKelas_(k.nama, k.mapel) + `
+      <p class="small muted">Bila satu kelas naik bersama-sama, cukup ubah namanya, misalnya X IPA 1 menjadi XI IPA 1. Siswa dan nilainya tetap, dan arsip semester lama memakai nama baru.</p>`, async () => {
+      const nama = $('#kNama').value.trim(), mapel = $('#kMapel').value.trim();
+      if (!nama) throw new Error('Nama kelas wajib diisi.');
+      if (nama !== k.nama) { await perluSql_(call('ubahKelas', S.user.token, id, nama)); terubah = true; }
+      if (mapel !== k.mapel) await call('simpanSetelan', S.user.token, id, Object.assign({}, k.setelan, { mapel: mapel }));
+    })) { if (terubah) await isiKelas_(id); return; }
+    toast('Kelas diperbarui'); await isiKelas_(id);
   }),
-  ubahSiswa: (id, el) => jalan(async () => {
+  ubahSiswa: id => jalan(async () => {
+    const s = S.kelasSiswa.find(x => x.id === id);
     let sandi = false;
-    if (!await dialogIsi_('Edit siswa', `<label>Nama<input id="usNama" value="${esc(el.dataset.nama)}"></label>
-      <label>NISN<input id="usNis" inputmode="numeric" value="${esc(el.dataset.nis)}"></label>
+    if (!await dialogIsi_('Edit siswa', `<label>Nama<input id="usNama" value="${esc(s.nama)}"></label>
+      <label>NISN<input id="usNis" inputmode="numeric" value="${esc(s.nis)}"></label>
       <p class="small muted">NISN dipakai siswa untuk masuk. Nilai dan presensinya tidak berubah.</p>`,
       async () => { sandi = await perluSql_(call('ubahSiswa', S.user.token, id, $('#usNama').value, $('#usNis').value)); })) return;
-    toast('Data siswa diperbarui' + (sandi ? '. Sandi awalnya ikut menjadi NISN baru.' : '')); gKelas();
+    toast('Data siswa diperbarui' + (sandi ? '. Sandi awalnya ikut menjadi NISN baru.' : '')); await isiKelas_(S.kelasSel);
   }),
   pindahSiswa: idK => jalan(async () => {
     const asal = S.g.kelas.find(x => x.id === idK), siswa = await call('daftarSiswa', S.user.token, idK, true);
@@ -8399,37 +8530,99 @@ const act = {
         tujuan = idBaru;
       }
       n = await perluSql_(call('pindahSiswa', S.user.token, ids, tujuan, $('#pkMulai').value));
-    }, 'Pindahkan')) { if (idBaru) gKelas(); return; }
-    toast(`${n} siswa dipindahkan ke ${nama}`); gKelas();
+    }, 'Pindahkan')) { if (idBaru) await isiKelas_(idK); return; }
+    toast(`${n} siswa dipindahkan ke ${nama}`); await isiKelas_(idK);
   }),
   hapusKelas: id => jalan(async () => {
     const k = S.g.kelas.find(x => x.id === id), d = await call('dataTerhapus', S.user.token, id);
     if (d.siswa || d.tugas) throw new Error('Kosongkan dulu siswa dan tugas di kelas ini, termasuk tugas semester lalu.');
     if (!await dialogHapus_('Hapus kelas ' + k.nama, [[d.pertemuan, 'jurnal mengajar dan rekap presensinya'], [d.jadwal, 'jadwal mengajar'], [d.pengumuman, 'pengumuman']],
       'data Wali Kelas untuk kelas ini, bila ada: struktur, jurnal, inventaris, denah, dan jadwal pelajaran', () => call('hapusKelas', S.user.token, id))) return;
-    S.kelasSel = ''; toast('Kelas dihapus'); gKelas();
+    toast('Kelas dihapus'); await gKelas();
   }),
   tambahSiswa: () => jalan(async () => {
-    const r = await call('tambahSiswa', S.user.token, S.kelasSel, $('#sTeks').value);
-    toast(r.ditambah + ' siswa ditambahkan' + (r.dilewati.length ? ', ' + r.dilewati.length + ' dilewati' : ''));
-    if (r.dilewati.length) await info('Baris yang dilewati', r.dilewati.join('\n'));
-    gKelas();
+    const idK = S.kelasSel, k = S.g.kelas.find(x => x.id === idK), t = S.user.token;
+    let cara = 'satu', hasil = null, lewat = [], jml = 0;
+    const kirim = async teks => {
+      const r = await call('tambahSiswa', t, idK, teks);
+      if (!r.ditambah && !jml) throw new Error('Belum ada yang ditambahkan. ' + (r.dilewati[0] || 'Isi data siswa dulu.'));
+      jml += r.ditambah; lewat = lewat.concat(r.dilewati);
+    };
+    const ok = await dialogIsi_('Tambah siswa ' + k.nama, `
+      <div class="seg" id="tsCara"><button type="button" class="on" data-cara="satu">Satu siswa</button><button type="button" data-cara="tempel">Tempel</button><button type="button" data-cara="excel">Excel</button></div>
+      <div data-isi="satu"><label>NISN<input id="tsNis" inputmode="numeric" autocomplete="off"></label><label>Nama lengkap<input id="tsNama" autocomplete="off"></label></div>
+      <div data-isi="tempel" hidden><p class="muted small" style="margin:0 0 8px">Satu siswa per baris: <b>NISN</b> lalu <b>nama</b>. Bisa salin langsung dua kolom dari Excel.</p>
+        <textarea id="sTeks" rows="6" aria-label="Daftar NISN dan nama" placeholder="0081234567;Andi Pratama&#10;0089876543;Bunga Lestari"></textarea></div>
+      <div data-isi="excel" hidden><p class="muted small" style="margin:0 0 10px">Isi NISN dan nama di template, lalu pilih filenya. File Excel lain juga bisa, asalkan punya kolom NISN dan Nama.</p>
+        <div class="row" style="justify-content:flex-start;margin:0"><button type="button" class="btn sec sm" id="tsTemplate">Unduh template</button><button type="button" class="btn sm" id="tsPilih">Pilih file Excel</button></div>
+        <input type="file" id="tsFile" accept=".xlsx,.xls,.csv" aria-label="File Excel siswa baru" hidden><div id="tsHasil"></div></div>
+      <p class="small muted">Kata sandi awal siswa sama dengan NISN-nya.</p>`, async () => {
+      if (cara === 'satu') {
+        const nis = $('#tsNis').value.trim(), nama = $('#tsNama').value.replace(/\s+/g, ' ').trim();
+        if (!nis || !nama) throw new Error('NISN dan nama wajib diisi.');
+        if (/[\s;,]/.test(nis)) throw new Error('NISN tidak valid.');
+        return kirim(nis + '\t' + nama);
+      }
+      if (cara === 'tempel') return kirim($('#sTeks').value);
+      if (!hasil) throw new Error('Pilih file Excel dulu.');
+      if (!hasil.baru.length) throw new Error('Tidak ada siswa baru di file ini.');
+      const semua = hasil.baru.length;
+      while (hasil.baru.length) { // sedikit demi sedikit; yang sudah tersimpan tidak dikirim ulang bila terputus
+        const bagian = hasil.baru.slice(0, 25);
+        const r = await call('tambahSiswa', t, idK, bagian.map(s => s.nis + '\t' + s.nama).join('\n'));
+        jml += r.ditambah; lewat = lewat.concat(r.dilewati); hasil.baru.splice(0, bagian.length);
+        if (hasil.baru.length) toast(`Menyimpan ${semua - hasil.baru.length} dari ${semua} siswa…`);
+      }
+    }, 'Tambah', () => {
+      $$('#tsCara button').forEach(b => b.onclick = () => {
+        cara = b.dataset.cara;
+        $$('#tsCara button').forEach(x => x.classList.toggle('on', x === b));
+        $$('#mIsi [data-isi]').forEach(x => { x.hidden = x.dataset.isi !== cara; });
+      });
+      $('#tsTemplate').onclick = () => jalan(() => unduhTemplateBaru_(k.nama));
+      $('#tsPilih').onclick = () => $('#tsFile').click();
+      $('#tsFile').onchange = e => jalan(async () => {
+        const f = e.target.files[0], wadah = $('#tsHasil'); e.target.value = '';
+        if (!f) return;
+        hasil = null; wadah.innerHTML = '';
+        if (f.size > 5 * 1048576) throw new Error('File Excel maksimal 5 MB.');
+        await muatXlsx_();
+        let wb;
+        try { wb = XLSX.read(await f.arrayBuffer(), { type: 'array', raw: true }); } catch(x){ throw new Error('File tidak bisa dibaca. Pakai file Excel (.xlsx).'); }
+        const ada = {}, daftar = await Promise.all(S.g.kelas.map(x => call('daftarSiswa', t, x.id, true)));
+        daftar.forEach((l, i) => l.forEach(s => { ada[nisImpor_(s.nis)] = S.g.kelas[i].nama; }));
+        let h = null;
+        for (const n of [LEMBAR_SISWA].concat(wb.SheetNames)) {
+          if (!h && wb.Sheets[n]) h = bacaSiswaBaru_(XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }), ada, /\.csv$/i.test(f.name));
+        }
+        if (!h) throw new Error('Kolom NISN dan Nama tidak ditemukan. Pakai template dari tombol Unduh template.');
+        if (!wadah.isConnected) return;
+        hasil = h;
+        wadah.innerHTML = `<p style="margin:14px 0 6px"><b>${h.baru.length} siswa baru</b> di ${esc(f.name)}${h.baru.length ? '. Periksa, lalu tekan Tambah.' : ''}</p>
+          ${h.nol ? `<p class="small muted" style="margin:0 0 6px">Nol di depan ${h.nol} NISN yang hilang di Excel sudah dikembalikan.</p>` : ''}
+          ${h.baru.length ? `<div style="max-height:30vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 12px">${h.baru.map(s => `<div class="small" style="padding:6px 0"><b>${esc(s.nama)}</b> <span class="muted">· ${esc(s.nis)}</span></div>`).join('')}</div>` : ''}${daftarLewat_(h.lewat)}`;
+      });
+    });
+    if (!ok) { if (jml) await isiKelas_(idK); return; }
+    toast(jml + ' siswa ditambahkan' + (lewat.length ? ', ' + lewat.length + ' dilewati' : ''));
+    await isiKelas_(idK);
+    if (lewat.length) await info('Baris yang dilewati', lewat.join('\n'));
   }),
   hapusSemuaSiswa: idK => jalan(async () => {
     const k = S.g.kelas.find(x => x.id === idK), d = await call('dataTerhapus', S.user.token, idK);
     let jml = 0;
     if (!await dialogHapus_('Hapus semua siswa ' + k.nama, [[d.siswa, 'siswa beserta akunnya'], [d.nilai, 'nilai dan pengumpulan tugas'], [d.absen, 'catatan izin, sakit, dan alpa'], [d.sikap, 'catatan sikap']],
       TERHAPUS_SISWA, async () => { jml = await call('hapusSemuaSiswa', S.user.token, idK); })) return;
-    toast(jml + ' siswa dihapus dari ' + k.nama); gKelas();
+    toast(jml + ' siswa dihapus dari ' + k.nama); await isiKelas_(idK);
   }),
-  hapusSiswa: (id, el) => jalan(async () => {
-    const d = await call('dataTerhapus', S.user.token, S.kelasSel, id);
-    if (!await dialogHapus_('Hapus siswa ' + el.dataset.nama, [[d.nilai, 'nilai dan pengumpulan tugas'], [d.absen, 'catatan izin, sakit, dan alpa'], [d.sikap, 'catatan sikap']],
+  hapusSiswa: id => jalan(async () => {
+    const s = S.kelasSiswa.find(x => x.id === id), d = await call('dataTerhapus', S.user.token, S.kelasSel, id);
+    if (!await dialogHapus_('Hapus siswa ' + s.nama, [[d.nilai, 'nilai dan pengumpulan tugas'], [d.absen, 'catatan izin, sakit, dan alpa'], [d.sikap, 'catatan sikap']],
       TERHAPUS_SISWA, () => call('hapusSiswa', S.user.token, id))) return;
-    toast('Siswa dihapus'); gKelas();
+    toast('Siswa dihapus'); await isiKelas_(S.kelasSel);
   }),
-  reset: (id, el) => jalan(async () => {
-    if (!await tanya('Kembalikan sandi ' + el.dataset.nama + ' menjadi NISN-nya?')) return;
+  reset: id => jalan(async () => {
+    if (!await tanya('Kembalikan sandi ' + S.kelasSiswa.find(x => x.id === id).nama + ' menjadi NISN-nya?')) return;
     await call('resetSandi', S.user.token, id); toast('Sandi direset ke NISN');
   }),
 
@@ -8453,21 +8646,15 @@ const act = {
   }),
   ubahProfilGuru: () => jalan(async () => {
     await pastikanGuru();
-    const p = S.g.profil, kelas = S.g.kelas, lama = p.username || '';
+    const p = S.g.profil, lama = p.username || '';
     let hasil;
     if (!await dialogIsi_('Ubah data guru', `
       <label>Nama lengkap dan gelar<input id="pgNama" maxlength="100" autocomplete="off" value="${esc(p.nama)}"></label>
       <label>Username<input id="pgUser" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(lama)}"></label>
       <div id="pgKunci" hidden><label>Kata sandi Anda<input id="pgSandi" type="password" autocomplete="current-password"></label>
         <p class="small muted">Diperlukan untuk mengganti username. Mulai berikutnya, masuk dengan username baru dan kata sandi yang sama.</p></div>
-      ${kelas.length ? `<b style="display:block;margin-top:16px">Mata pelajaran tiap kelas</b>${kelas.map(k => `<label>${esc(k.nama)}<input data-pgmapel="${k.id}" maxlength="80" autocomplete="off" value="${esc(k.mapel)}" placeholder="mis. Biologi"></label>`).join('')}` : ''}
-      <p class="small muted">Jumlah kelas dan siswa dihitung otomatis.</p>`, async () => {
-      const mapel = {};
-      $$('#mIsi [data-pgmapel]').forEach(i => {
-        const k = kelas.find(x => x.id === i.dataset.pgmapel);
-        if (i.value.trim() !== k.mapel) mapel[k.id] = i.value.trim();
-      });
-      hasil = await perluSql_(call('ubahProfilGuru', S.user.token, { nama: $('#pgNama').value, username: $('#pgUser').value, sandi: $('#pgSandi').value, mapel: mapel }));
+      <p class="small muted">Mata pelajaran diatur di menu Kelas &amp; Siswa, lewat tombol Edit kelas.</p>`, async () => {
+      hasil = await perluSql_(call('ubahProfilGuru', S.user.token, { nama: $('#pgNama').value, username: $('#pgUser').value, sandi: $('#pgSandi').value }));
     }, 'Simpan', () => {
       $('#pgUser').oninput = e => { $('#pgKunci').hidden = e.target.value.trim() === lama; };
       pasangMata($('#mIsi'));
