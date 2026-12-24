@@ -6891,7 +6891,7 @@ function susunTTS_(bank, maksKata, maksLebar, maksTinggi, sudah){
 const selKata_ = k => k.kata.split('').map((_, i) => (k.r + (k.d ? i : 0)) + ',' + (k.c + (k.d ? 0 : i)));
 /* Soal per materi ada di tts-soal.js. Tersimpan di perangkat: ttsPapan[materi] = teka-teki yang belum selesai,
    ttsSudah[materi] = kata yang sudah terjawab, ttsTamat[materi] = berapa kali semua soal materi itu habis. */
-const BERKAS_TTS = 'tts-soal.js?v=1'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+const BERKAS_TTS = 'tts-soal.js?v=2'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
 function materiTTS_(){
   const guru = kataGuru_();
   return SOAL_TTS.concat(guru.length >= 6 ? [{ id: 'guru', nama: 'Dari guru', ikon: '👩‍🏫', soal: guru }] : []);
