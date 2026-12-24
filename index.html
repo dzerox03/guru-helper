@@ -6741,6 +6741,8 @@ const SOAL_LARI = {
     ['Tempat janin berkembang?', 'Rahim', 'Ovarium', 'Lambung'], ['Hydra berkembang biak dengan?', 'Tunas', 'Spora', 'Stek'], ['Kucing berkembang biak dengan?', 'Melahirkan', 'Bertelur', 'Bertunas']]
 };
 
+/** keterangan kemajuan di daftar pilihan game. Jumlah soal sengaja tidak pernah ditampilkan ke siswa; kemajuannya cukup lewat bilah. */
+const ketMaju_ = (n, tamat) => (n ? 'Sedang berjalan' : tamat ? 'Siap diulang' : 'Belum dimainkan') + (tamat ? ' · tamat ' + tamat + '×' : '');
 const acak_ = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 /** kata dari kartu belajar guru yang berupa satu kata */
 function kataGuru_(){
@@ -6796,8 +6798,8 @@ const PETAK_GAME = [
   ['tts', '#0f766e', 'Latihan soal per materi', [[11, 31, 'S'], [31, 31, 'E'], [51, 31, 'L'], [71, 31, ''], [91, 31, ''], [31, 11, 'G'], [31, 51, 'N'], [71, 51, '']].map(k => `<rect x="${k[0]}" y="${k[1]}" width="18" height="18" rx="3" fill="#fff"/><text x="${k[0] + 9}" y="${k[1] + 14}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">${k[2]}</text>`).join('')],
   ['lari', '#be123c', 'Pilih materi, avatar, dan kecepatan', '<path d="M48 14 10 78h100L72 14z" fill="#fff" opacity=".22"/><path d="M56 14 44 78M64 14 76 78" stroke="#fff" stroke-width="1.5" opacity=".6"/><ellipse cx="60" cy="58" rx="17" ry="13" fill="#fb7185"/><ellipse cx="60" cy="54" rx="9" ry="4" fill="#e11d48"/><circle cx="54" cy="61" r="2.5" fill="#fff"/><circle cx="66" cy="61" r="2.5" fill="#fff"/><circle cx="33" cy="52" r="6" fill="#7dd3fc"/><circle cx="82" cy="36" r="5" fill="#86efac"/>'],
   ['kata', '#7c3aed', 'Pilih materi, kumpulkan poin', [0, 1, 2, 3, 4, 5].map(i => `<ellipse cx="60" cy="22" rx="8" ry="13" fill="#fde68a" transform="rotate(${i * 60} 60 40)"/>`).join('') + '<circle cx="60" cy="40" r="8" fill="#b45309"/>'],
-  ['organ', '#0369a1', '100 level gambar biologi', '<path d="M44 78c0-26-2-34 10-38v-6a11 11 0 1 1 12 0v6c12 4 10 12 10 38z" fill="#f8cfa8"/><path d="M62 52c6-3 9 3 6 8-2 3-4 5-6 6-3-2-6-5-5-9 1-3 3-5 5-5z" fill="#dc2626"/><path d="M66 58h24" stroke="#fff" stroke-width="2"/><rect x="88" y="51" width="24" height="14" rx="5" fill="#fff"/><path d="M50 26H32" stroke="#fff" stroke-width="2"/><rect x="8" y="19" width="24" height="14" rx="5" fill="#fff"/>'],
-  ['ekosistem', '#15803d', '200 rantai, 1.000 soal', '<g font-size="22" text-anchor="middle"><text x="18" y="48">🌾</text><text x="60" y="48">🐸</text><text x="102" y="48">🦅</text></g><path d="M33 40h10m-4-4 4 4-4 4M75 40h10m-4-4 4 4-4 4" stroke="#fff" stroke-width="2.5" fill="none"/>'],
+  ['organ', '#0369a1', 'Gambar biologi, level demi level', '<path d="M44 78c0-26-2-34 10-38v-6a11 11 0 1 1 12 0v6c12 4 10 12 10 38z" fill="#f8cfa8"/><path d="M62 52c6-3 9 3 6 8-2 3-4 5-6 6-3-2-6-5-5-9 1-3 3-5 5-5z" fill="#dc2626"/><path d="M66 58h24" stroke="#fff" stroke-width="2"/><rect x="88" y="51" width="24" height="14" rx="5" fill="#fff"/><path d="M50 26H32" stroke="#fff" stroke-width="2"/><rect x="8" y="19" width="24" height="14" rx="5" fill="#fff"/>'],
+  ['ekosistem', '#15803d', 'Susun rantai, lalu jawab soalnya', '<g font-size="22" text-anchor="middle"><text x="18" y="48">🌾</text><text x="60" y="48">🐸</text><text x="102" y="48">🦅</text></g><path d="M33 40h10m-4-4 4 4-4 4M75 40h10m-4-4 4 4-4 4" stroke="#fff" stroke-width="2.5" fill="none"/>'],
   ['memori', '#be185d', 'Pilih materi, cari pasangan kartu', [[22, 12], [50, 12], [78, 12], [22, 44], [50, 44], [78, 44]].map((p, i) => `<rect x="${p[0]}" y="${p[1]}" width="22" height="26" rx="4" fill="${i === 1 || i === 3 ? '#fde68a' : '#fff'}" opacity="${i === 1 || i === 3 ? 1 : .55}"/>`).join('')],
   ['kilat', '#c2410c', 'Pilih materi, jawab dalam 60 detik', '<rect x="38" y="12" width="44" height="54" rx="7" fill="#fff" transform="rotate(8 60 40)"/><path d="m52 42 7 7 13-16" stroke="#16a34a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="m14 34 12 12m0-12L14 46" stroke="#fecaca" stroke-width="4" stroke-linecap="round"/><path d="m94 40 6 6 10-12" stroke="#bbf7d0" stroke-width="4" fill="none" stroke-linecap="round"/>'],
   ['pilah', '#4d7c0f', 'Masukkan ke kelompoknya', '<g font-size="24" text-anchor="middle"><text x="60" y="34">🦎</text></g><path d="M12 52h28l-4 20H16zM46 52h28l-4 20H50zM80 52h28l-4 20H84z" fill="#fff" opacity=".9"/>'],
@@ -6929,7 +6931,7 @@ async function pilihTTS(){
     <div class="tts-materi">${materiTTS_().map(m => {
       const n = sudahTTS_(st, m).length, tamat = (st.ttsTamat || {})[m.id], lanjut = (st.ttsPapan || {})[m.id];
       return `<button onclick="act.ttsMateri('${m.id}')"><span class="ik" aria-hidden="true">${m.ikon}</span><span class="grow"><b>${esc(m.nama)}</b>
-        <small>${n ? n + ' dari ' + m.soal.length + ' soal terjawab' : m.soal.length + ' soal'}${tamat ? ' · tamat ' + tamat + '×' : ''}</small>
+        <small>${ketMaju_(n, tamat)}</small>
         <i class="bar"><i style="width:${Math.round(n / m.soal.length * 100)}%"></i></i></span>${lanjut ? '<em>Lanjutkan</em>' : '<span class="muted" aria-hidden="true">›</span>'}</button>`;
     }).join('')}</div></div>`;
 }
@@ -6956,11 +6958,11 @@ function catatTTS_(){
   const st = load(kunciGame_()) || {}, T = S.game, m = materiTTS_().find(x => x.id === T.topik);
   if (!m) return '';
   let sudah = [...new Set(sudahTTS_(st, m).concat(T.kata.map(k => k.kata)))].filter(w => m.soal.some(k => k[0] === w));
-  const n = sudah.length, tamat = n >= m.soal.length;
+  const tamat = sudah.length >= m.soal.length;
   if (tamat) { sudah = []; st.ttsTamat = st.ttsTamat || {}; st.ttsTamat[m.id] = (st.ttsTamat[m.id] || 0) + 1; }
   st.ttsSudah = st.ttsSudah || {}; st.ttsSudah[m.id] = sudah;
   store(kunciGame_(), st);
-  return tamat ? `Hebat! Semua ${m.soal.length} soal materi ini sudah terjawab.` : `${n} dari ${m.soal.length} soal materi ini sudah terjawab.`;
+  return tamat ? 'Hebat! Semua soal materi ini sudah terjawab.' : '';
 }
 function renderTTS(){
   const T = S.game;
@@ -6990,7 +6992,7 @@ function segarTTS(tandai){
   if (a.top < z.top) bk.scrollTop -= z.top - a.top + 30; else if (a.bottom > z.bottom) bk.scrollTop += a.bottom - z.bottom + 30;
   $('#ttsPet').innerHTML = `<b>${A.no} ${A.d ? 'Menurun' : 'Mendatar'}</b> <span class="muted">(${A.kata.length} huruf)</span><br>${esc(A.pet)}`;
   const penuh = k => selKata_(k).every(s => T.isi[s]);
-  $('#gKet').textContent = T.kata.filter(penuh).length + ' dari ' + T.kata.length + ' kata terisi' + (T.bantuan ? ' · ' + T.bantuan + '× bantuan' : '');
+  $('#gKet').textContent = T.kata.filter(penuh).length + ' kata terisi' + (T.bantuan ? ' · ' + T.bantuan + '× bantuan' : '');
   $('#ttsDaftar').innerHTML = [0, 1].map(d => `<h3 style="margin:${d ? 14 : 0}px 0 4px">${d ? 'Menurun' : 'Mendatar'}</h3>` + T.kata.map((k, i) => k.d === d
     ? `<button class="tts-baris ${i === T.aktif ? 'on' : ''}" onclick="act.ttsKe(${i}, true)"><b>${k.no}</b><span>${esc(k.pet)} <span class="muted">(${k.kata.length})</span></span>${penuh(k) ? '<b style="color:var(--ok)">✓</b>' : ''}</button>` : '').join('')).join('');
   simpanTTS_();
@@ -7021,7 +7023,7 @@ async function pilihTebak(){
     <div class="tts-materi">${materiTTS_().map(m => {
       const D = dataTebak_(st, m.id), n = sudahTebak_(D, m), poin = Math.max(D.poin, D.puncak);
       return `<button onclick="act.tebakMateri('${m.id}')"><span class="ik" aria-hidden="true">${m.ikon}</span><span class="grow"><b>${esc(m.nama)}</b>
-        <small>${n ? n + ' dari ' + m.soal.length + ' kata' : m.soal.length + ' kata'}${poin ? ' · ' + poin + ' poin' : ''}${D.tamat ? ' · tamat ' + D.tamat + '×' : ''}</small>
+        <small>${ketMaju_(n, D.tamat)}${poin ? ' · ' + poin + ' poin' : ''}</small>
         <i class="bar"><i style="width:${Math.round(n / m.soal.length * 100)}%"></i></i></span>${D.kini ? '<em>Lanjutkan</em>' : '<span class="muted" aria-hidden="true">›</span>'}</button>`;
     }).join('')}</div></div>`;
 }
@@ -7057,12 +7059,12 @@ function simpanTebak_(){
 }
 /** akhir babak (10 kata) atau akhir materi */
 function selesaiTebak_(){
-  const { m, D } = S.game, B = D.babak, tamat = !D.kini, n = sudahTebak_(D, m), poin = D.poin;
+  const { m, D } = S.game, B = D.babak, tamat = !D.kini, poin = D.poin;
   D.babak = null;
   if (tamat) { D.puncak = Math.max(D.puncak, D.poin); D.tamat++; D.sudah = []; D.gagal = []; D.poin = 0; }
   const total = simpanTebak_(), target = BINTANG.kata.find(b => total < b);
   layarSelesai_('kata', tamat ? 'Materi ini tamat!' : B.benar >= 8 ? 'Luar biasa!' : B.benar >= 5 ? 'Bagus!' : 'Ayo terus berlatih!', total,
-    `total poin Tebak Kata<br><b>${esc(m.nama)}</b><br><span class="small muted">${B.benar} dari ${B.n} kata tertebak, +${B.poin} poin<br>${tamat ? `Semua ${m.soal.length} kata tertebak dengan ${poin} poin` : `${n} dari ${m.soal.length} kata di materi ini sudah tertebak`}${target ? `<br>${target - total} poin lagi untuk bintang berikutnya` : ''}</span>`,
+    `total poin Tebak Kata<br><b>${esc(m.nama)}</b><br><span class="small muted">${B.benar} kata tertebak, +${B.poin} poin${tamat ? `<br>Semua kata di materi ini tertebak dengan ${poin} poin` : ''}${target ? `<br>${target - total} poin lagi untuk bintang berikutnya` : ''}</span>`,
     daftarIstilah_('Pelajari lagi', m.soal.filter(k => B.gagal.indexOf(k[0]) >= 0)),
     `<button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.tebakMateri('${m.id}')">${tamat ? 'Ulangi materi ini' : 'Lanjut ke kata berikutnya'}</button>
     <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="act.mainGame('kata')">Pilih materi lain</button>`);
@@ -7079,9 +7081,9 @@ function renderTebak(){
   const { m, D } = S.game, K = D.kini, kata = K.kata, pet = m.soal.find(k => k[0] === kata)[1], n = sudahTebak_(D, m), status = {};
   K.tebakan.forEach(h => status[h] = kata.indexOf(h) >= 0 ? 'ok' : 'no');
   const menang = K.tutup && K.salah < 6;
-  main.innerHTML = `<div class="g-tebak">${kepalaGame_(esc(m.nama), `${n} dari ${m.soal.length} kata tertebak`, '#7c3aed', `<span class="g-skor" style="text-align:center;line-height:1.1">${D.poin}<small style="display:block;font-size:12px;font-weight:600">poin</small></span>`, "act.mainGame('kata')")}
+  main.innerHTML = `<div class="g-tebak">${kepalaGame_(esc(m.nama), 'Tebak Kata', '#7c3aed', `<span class="g-skor" style="text-align:center;line-height:1.1">${D.poin}<small style="display:block;font-size:12px;font-weight:600">poin</small></span>`, "act.mainGame('kata')")}
     <div class="tebak-maju"><i style="width:${n / m.soal.length * 100}%"></i></div>
-    <div class="card" style="text-align:center"><div class="small muted">Kata ${D.babak.n + (K.tutup ? 0 : 1)} dari ${BABAK_TEBAK}</div>${bungaSVG_(6 - K.salah)}
+    <div class="card" style="text-align:center"><div class="small muted">Kata ${D.babak.n + (K.tutup ? 0 : 1)}</div>${bungaSVG_(6 - K.salah)}
       <p style="font-size:16px;font-weight:600;margin:6px 0 14px">${esc(pet)}</p>
       <div class="tebak-kata" aria-label="Kata ${kata.length} huruf">${kata.split('').map(h => `<span class="${K.tutup && K.tebakan.indexOf(h) < 0 ? 'buka' : ''}">${K.tutup || K.tebakan.indexOf(h) >= 0 ? h : ''}</span>`).join('')}</div>
       ${K.tutup ? `<div class="umpan ${menang ? 'ok' : 'no'}" style="margin:14px 0 10px">${menang ? 'Benar! +' + (10 - K.salah) + ' poin' : 'Kelopaknya habis. Jawabannya ' + kata + '. Kata ini akan muncul lagi nanti.'}</div>
@@ -7130,11 +7132,11 @@ function antreLari_(id){
 function catatLari_(id, tanya){
   const st = load(kunciGame_()) || {}, m = materiLari_().find(x => x.id === id);
   let sudah = [...new Set(sudahLari_(st, m).concat(sidikSoal_(tanya)))];
-  const n = sudah.length, total = m.soal.length;
-  if (n >= total) { sudah = []; st.lariTamat = st.lariTamat || {}; st.lariTamat[id] = (st.lariTamat[id] || 0) + 1; }
+  const tamat = sudah.length >= m.soal.length;
+  if (tamat) { sudah = []; st.lariTamat = st.lariTamat || {}; st.lariTamat[id] = (st.lariTamat[id] || 0) + 1; }
   st.lariSudah = st.lariSudah || {}; st.lariSudah[id] = sudah;
   store(kunciGame_(), st);
-  return n >= total ? `Hebat! Semua ${total} soal ${esc(m.nama)} sudah kamu jawab benar.` : `${esc(m.nama)}: ${n} dari ${total} soal sudah kamu jawab benar.`;
+  return tamat ? `Hebat! Semua soal ${esc(m.nama)} sudah kamu jawab benar.` : '';
 }
 function aturLari_(ubah){
   const st = load(kunciGame_()) || {}, a = Object.assign({ avatar: 'eritrosit', laju: 'sedang' }, st.lariAtur, ubah);
@@ -7160,7 +7162,7 @@ async function pilihLari(){
     <div class="lr-materi">${materiLari_().map(m => {
       const n = sudahLari_(st, m).length, tamat = (st.lariTamat || {})[m.id];
       return `<button onclick="act.lariMateri('${m.id}')"><span class="ik" aria-hidden="true">${m.ikon}</span><span class="grow"><b>${esc(m.nama)}</b>
-        <small>${n ? n + ' dari ' + m.soal.length + ' soal dijawab benar' : m.soal.length + ' soal'}${tamat ? ' · tamat ' + tamat + '×' : ''}</small>
+        <small>${ketMaju_(n, tamat)}</small>
         <i class="bar"><i style="width:${Math.round(n / m.soal.length * 100)}%"></i></i></span><span class="muted" aria-hidden="true">›</span></button>`;
     }).join('')}</div></div>`;
 }
@@ -7361,7 +7363,7 @@ function putaranLari_(w){
     if (G.gerbang.z <= 0) {
       const g = G.gerbang, i = Math.round(G.x) + 1; G.gerbang = null; G.soalDi = G.jarak + 95; G.baris = 40;
       if (i === g.benar) {
-        G.benar++; G.beruntun++; G.skor += 50; G.maju = catatLari_(G.materi, g.tanya);
+        G.benar++; G.beruntun++; G.skor += 50; G.maju = catatLari_(G.materi, g.tanya) || G.maju;
         const tambah = G.beruntun % 3 === 0 && G.nyawa < 3; if (tambah) G.nyawa++;
         pesanLari_('<b style="color:var(--ok)">Benar! +50</b>' + (tambah ? ' · bonus 1 nyawa' : ''));
       } else { G.beruntun = 0; G.salah.push([g.pilihan[g.benar], g.tanya]); lukaLari_('Jawaban yang benar: ' + g.pilihan[g.benar]); }
@@ -7556,7 +7558,7 @@ async function pilihOrgan(){
     if (langkah !== LANGKAH) return; // siswa sudah pindah halaman
   }
   const st = load(kunciGame_()) || {}, hasil = st.organLevel || {}, buka = levelOrgan_(st), lulus = Object.keys(hasil).length;
-  main.innerHTML = `<div class="g-tebak">${kepalaGame_('Pasang Organ', lulus ? `${lulus} dari ${LEVEL_ORGAN.length} level selesai` : 'Mulai dari level 1', '#0369a1', `<span class="g-skor" style="text-align:center;line-height:1.1">${totalOrgan_(st)}<small style="display:block;font-size:12px;font-weight:600">poin</small></span>`)}
+  main.innerHTML = `<div class="g-tebak">${kepalaGame_('Pasang Organ', lulus ? `${lulus} level selesai` : 'Mulai dari level 1', '#0369a1', `<span class="g-skor" style="text-align:center;line-height:1.1">${totalOrgan_(st)}<small style="display:block;font-size:12px;font-weight:600">poin</small></span>`)}
     <button class="btn" style="width:100%;min-height:52px;border-radius:14px;margin-bottom:14px" onclick="act.organMain(${buka})">${lulus || buka > 1 ? 'Main' : 'Mulai'} level ${buka}: ${LEVEL_ORGAN[buka - 1].judul}</button>
     ${[...new Set(LEVEL_ORGAN.map(P => P.tingkat))].map(t => `<h3 style="margin:0">${t}</h3><div class="organ-level">${LEVEL_ORGAN.map((P, i) => {
       const n = i + 1, h = hasil[n], kunci = n > buka;
@@ -7592,7 +7594,7 @@ function renderOrgan(){
       : habis ? `<div class="organ-info" aria-live="polite"><b style="color:var(--bad)">Nyawamu habis</b>Pelajari jawaban di bawah, lalu coba lagi.</div><button class="btn" style="width:100%;min-height:50px" onclick="act.organMain(${G.n})">Ulangi level ${G.n}</button>`
       : `<div class="organ-info" aria-live="polite"><span>${G.pilih ? `Sekarang ketuk nomor letak <b>${G.pilih}</b>` : G.info || 'Seret nama ke nomor yang tepat, atau ketuk nama lalu ketuk nomornya'}</span></div>
       <div class="organ-nama">${sisa.slice(0, NAMA_TAMPIL).map(n => `<button class="${n === G.pilih ? 'on' : ''}" onpointerdown="act.organAmbil(event,'${n}')" onclick="if(!event.detail)act.organPilih('${n}')">${n}</button>`).join('')}</div>
-      ${sisa.length > NAMA_TAMPIL ? `<p class="small muted" style="text-align:center;margin:8px 0 0">${sisa.length - NAMA_TAMPIL} nama lain muncul setelah ada yang terpasang</p>` : ''}`}
+      ${sisa.length > NAMA_TAMPIL ? `<p class="small muted" style="text-align:center;margin:8px 0 0">Nama lain muncul setelah ada yang terpasang</p>` : ''}`}
     ${P.titik.some((t, i) => nama(i)) ? `<ul class="organ-daftar card">${P.titik.map((t, i) => nama(i) ? `<li class="${kls(i)}"><b>${i + 1}</b><span><strong>${nama(i)}</strong><small>${t[1]}</small></span></li>` : '').join('')}</ul>` : ''}</div>`;
 }
 
@@ -7616,7 +7618,7 @@ async function pilihRantai(){
     <div class="tts-materi">${[{ id: 'semua', nama: 'Semua tempat', ikon: '🌏' }].concat(TEMPAT_RANTAI).map(T => {
       const isi = rantaiDi_(T.id), n = selesaiDi_(D, T.id), poin = isi.reduce((a, x) => a + (D.poin[x.id] || 0), 0);
       return `<button onclick="act.rantaiTempat('${T.id}')"><span class="ik" aria-hidden="true">${T.ikon}</span><span class="grow"><b>${esc(T.nama)}</b>
-        <small>${n ? n + ' dari ' : ''}${isi.length} rantai${n ? '' : ' · ' + (isi.length * 5).toLocaleString('id-ID') + ' soal'}${poin ? ' · ' + poin + ' poin' : ''}</small>
+        <small>${n && n === isi.length ? 'Siap diulang' : ketMaju_(n)}${poin ? ' · ' + poin + ' poin' : ''}</small>
         <i class="bar"><i style="width:${Math.round(n / isi.length * 100)}%"></i></i></span>${D.kini[T.id] ? '<em>Lanjutkan</em>' : '<span class="muted" aria-hidden="true">›</span>'}</button>`;
     }).join('')}</div></div>`;
 }
@@ -7658,11 +7660,11 @@ function soalBaruRantai_(){
   K.jawab = null; K.opsi = acak_(s.slice(1, 4));
 }
 function selesaiRantai_(tamat){
-  const { D, tempat } = S.game, B = D.babak[tempat], n = selesaiDi_(D, tempat), semua = rantaiDi_(tempat).length;
+  const { D, tempat } = S.game, B = D.babak[tempat];
   delete D.babak[tempat];
   const total = simpanRantai_(), target = BINTANG.ekosistem.find(b => total < b), nama = tempat === 'semua' ? 'Semua tempat' : TEMPAT_RANTAI.find(T => T.id === tempat).nama;
   layarSelesai_('ekosistem', tamat ? 'Semua rantai di sini selesai!' : B.benar >= B.n * 4 ? 'Ekosistem seimbang!' : B.benar >= B.n * 2.5 ? 'Bagus!' : 'Ayo terus berlatih!', total,
-    `total poin Rantai Makanan<br><b>${esc(nama)}</b><br><span class="small muted">${B.n} rantai tersusun, ${B.benar} dari ${B.n * 5} soal benar, +${B.poin} poin<br>${n} dari ${semua} rantai sudah dimainkan${target ? `<br>${target - total} poin lagi untuk bintang berikutnya` : ''}</span>`,
+    `total poin Rantai Makanan<br><b>${esc(nama)}</b><br><span class="small muted">${B.n} rantai tersusun, ${B.benar} soal benar, +${B.poin} poin${target ? `<br>${target - total} poin lagi untuk bintang berikutnya` : ''}</span>`,
     daftarIstilah_('Pelajari lagi', B.salah),
     `<button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.rantaiTempat('${tempat}')">${tamat ? 'Ulangi dari awal' : 'Lanjut ke ronde berikutnya'}</button>
     <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="act.mainGame('ekosistem')">Pilih tempat lain</button>`);
@@ -7675,11 +7677,11 @@ function renderRantai(){
     ${G.pesan ? `<div class="umpan no" style="margin-bottom:10px">${G.pesan}</div>` : ''}
     <div class="pilih-hewan">${K.acak.filter(i => i >= K.susun).map(i => `<button onclick="act.rantaiPilih(${i})"><em>${r[i][1]}</em>${r[i][0]}</button>`).join('')}</div>`
     : `<div class="card"><div class="rantai-baris">${r.map((x, i) => `${i ? '<i aria-label="dimakan">→</i>' : ''}<span><em>${x[1]}</em>${x[0]}</span>`).join('')}</div></div>
-    <div class="card"><div class="small muted">Soal ${K.q + 1} dari 5</div><p style="font-size:16px;font-weight:600;margin:6px 0 0">${esc(s[0])}</p>
+    <div class="card"><div class="small muted">Soal ${K.q + 1}</div><p style="font-size:16px;font-weight:600;margin:6px 0 0">${esc(s[0])}</p>
       <div class="rantai-opsi">${K.opsi.map((o, i) => `<button class="btn sec ${K.jawab === null ? '' : o === s[1] ? 'ok' : o === K.jawab ? 'no' : ''}" ${K.jawab === null ? '' : 'disabled'} onclick="act.rantaiJawab(${i})">${esc(o)}</button>`).join('')}</div>
       ${K.jawab === null ? '' : `<div class="umpan ${benar ? 'ok' : 'no'}" style="margin-top:12px" role="status">${benar ? 'Benar! +10 poin. ' : 'Belum tepat. '}${esc(s[4])}</div>
         <button class="btn" id="rtLanjut" style="width:100%;min-height:50px;margin-top:10px" onclick="act.rantaiLanjut()">${!tutup ? 'Soal berikutnya' : D.babak[tempat].n >= BABAK_RANTAI || n >= semua ? 'Lihat hasil' : 'Ronde berikutnya'}</button>`}</div>`;
-  main.innerHTML = `<div class="g-tebak g-rantai">${kepalaGame_('Rantai Makanan', `Ronde ${tutup ? n : Math.min(n + 1, semua)} dari ${semua}: ${esc(R.tempat.nama)}`, WARNA_RANTAI, skorRantai_(totalRantai_(D)), "act.mainGame('ekosistem')")}
+  main.innerHTML = `<div class="g-tebak g-rantai">${kepalaGame_('Rantai Makanan', `Ronde ${tutup ? n : Math.min(n + 1, semua)}: ${esc(R.tempat.nama)}`, WARNA_RANTAI, skorRantai_(totalRantai_(D)), "act.mainGame('ekosistem')")}
     <div class="tebak-maju"><i style="width:${n / semua * 100}%"></i></div>${isi}</div>`;
 }
 
@@ -7704,7 +7706,7 @@ async function pilihMemori(){
   main.innerHTML = `<div class="g-tebak g-memori">${kepalaGame_('Kartu Memori', 'Pilih materi yang ingin kamu mainkan', '#be185d')}
     <div class="tts-materi">${materiMemori_().map(m => {
       const D = dataMemori_(st, m.id), n = sudahMemori_(D, m);
-      return barisMateri_(m, n, (n ? n + ' dari ' + m.soal.length + ' pasang ditemukan' : m.soal.length + ' pasang kartu') + (D.tamat ? ' · tamat ' + D.tamat + '×' : ''), 'act.memoriMateri');
+      return barisMateri_(m, n, ketMaju_(n, D.tamat), 'act.memoriMateri');
     }).join('')}</div></div>`;
 }
 function mulaiMemori(id){
@@ -7720,11 +7722,11 @@ function mulaiMemori(id){
 function catatMemori_(){
   const st = load(kunciGame_()) || {}, { m, pasangan } = S.game, D = dataMemori_(st, m.id);
   D.sudah = m.soal.map(k => k[0]).filter(w => D.sudah.indexOf(w) >= 0 || pasangan.some(k => k[0] === w));
-  const n = D.sudah.length, tamat = n >= m.soal.length;
+  const tamat = D.sudah.length >= m.soal.length;
   if (tamat) { D.sudah = []; D.tamat++; }
   st.memoriMateri = st.memoriMateri || {}; st.memoriMateri[m.id] = D;
   store(kunciGame_(), st);
-  return tamat ? `Hebat! Semua ${m.soal.length} pasang di materi ini sudah ditemukan.` : `${n} dari ${m.soal.length} pasang di materi ini sudah ditemukan.`;
+  return tamat ? 'Hebat! Semua pasangan di materi ini sudah ditemukan.' : '';
 }
 function selesaiMemori_(){
   const G = S.game, maju = catatMemori_();
@@ -7738,7 +7740,7 @@ function selesaiMemori_(){
 const hurufMemori_ = t => { const n = Math.max(...t.split(/\s+/).map(w => w.length)); return n > 6 ? `style="font-size:min(${n > 9 ? '11px,3vw' : n > 8 ? '12px,3.4vw' : '13px,3.9vw'})"` : ''; };
 function renderMemori(){
   const G = S.game;
-  main.innerHTML = `<div class="g-tebak g-memori">${kepalaGame_(esc(G.m.nama), `${Object.keys(G.cocok).length} dari ${PASANG_MEMORI} pasang · ${G.coba} percobaan`, '#be185d', '', "act.mainGame('memori')")}
+  main.innerHTML = `<div class="g-tebak g-memori">${kepalaGame_(esc(G.m.nama), `${Object.keys(G.cocok).length} pasang cocok · ${G.coba} percobaan`, '#be185d', '', "act.mainGame('memori')")}
     <p class="small muted" style="text-align:center">Cocokkan petunjuk dengan jawabannya.</p>
     <div class="memori">${G.kartu.map((k, i) => { const b = G.buka.includes(i) || G.cocok[k.p];
       return `<button class="${b ? 'buka' : ''} ${G.cocok[k.p] ? 'cocok' : ''} ${k.j ? 'jwb' : k.t.length > 50 ? 'pjg' : ''}" ${b && k.j ? hurufMemori_(k.t) : ''} ${b ? 'disabled' : ''} aria-label="${b ? esc(k.t) : 'Kartu ' + (i + 1) + ' tertutup'}" onclick="act.memoriBuka(${i})">${b ? esc(k.t) : ikon('game', 30)}</button>`; }).join('')}</div></div>`;
@@ -7756,13 +7758,13 @@ async function pilihKilat(){
   main.innerHTML = `<div class="g-tebak g-kilat">${kepalaGame_('Benar atau Salah', 'Pilih materi yang ingin kamu mainkan', '#c2410c')}
     <div class="tts-materi">${materiLari_().map(m => {
       const D = dataKilat_(st, m.id), n = sudahKilat_(D, m).length;
-      return barisMateri_(m, n, (n ? n + ' dari ' + m.soal.length + ' soal dijawab tepat' : m.soal.length + ' soal') + (D.tamat ? ' · tamat ' + D.tamat + '×' : ''), 'act.kilatMateri');
+      return barisMateri_(m, n, ketMaju_(n, D.tamat), 'act.kilatMateri');
     }).join('')}</div></div>`;
 }
 function mulaiKilat(id){
   const m = materiLari_().find(x => x.id === id);
   if (!m) return pilihKilat();
-  S.game = { jenis: 'kilat', m: m, skor: 0, benar: 0, n: 0, runtun: 0, antre: [], gagal: [], akhir: Date.now() + 60000 };
+  S.game = { jenis: 'kilat', m: m, skor: 0, benar: 0, runtun: 0, antre: [], gagal: [], akhir: Date.now() + 60000 };
   soalKilat_(); renderKilat(); detakKilat_(S.game);
 }
 /** soal yang belum pernah dijawab tepat didahulukan; diambil dari belakang */
@@ -7784,8 +7786,8 @@ function catatKilat_(){
   store(kunciGame_(), st);
 }
 function selesaiKilat_(){
-  const G = S.game, m = G.m, n = sudahKilat_(dataKilat_(load(kunciGame_()) || {}, m.id), m).length;
-  layarSelesai_('kilat', 'Waktu habis!', G.skor, `<b>${esc(m.nama)}</b><br>${G.benar} dari ${G.n} pernyataan tepat<br><span class="small muted">${G.tamat ? `Hebat! Semua ${m.soal.length} soal di materi ini sudah dijawab tepat.` : `${n} dari ${m.soal.length} soal di materi ini sudah dijawab tepat.`}</span>`,
+  const G = S.game, m = G.m;
+  layarSelesai_('kilat', 'Waktu habis!', G.skor, `<b>${esc(m.nama)}</b><br>${G.benar} pernyataan tepat${G.tamat ? '<br><span class="small muted">Hebat! Semua soal di materi ini sudah dijawab tepat.</span>' : ''}`,
     daftarIstilah_('Pelajari lagi', G.gagal.slice(0, 8)),
     `<button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.kilatMateri('${m.id}')">Main lagi</button>
     <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="act.mainGame('kilat')">Pilih materi lain</button>`);
@@ -8190,7 +8192,7 @@ function renderKebun(){
 }
 
 /* ---------- Pertahanan Tubuh (isi permainan ada di imun.js, soalnya di imun-soal.js) ---------- */
-const BERKAS_IMUN = ['imun-soal.js?v=1', 'imun.js?v=1']; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+const BERKAS_IMUN = ['imun-soal.js?v=1', 'imun.js?v=2']; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
 async function bukaImun(){
   S.game = null;
   const tunggu = BERKAS_IMUN.map(b => muatSkrip_(b, 'Pertahanan Tubuh belum bisa dimuat.')).filter(Boolean);
@@ -8290,7 +8292,7 @@ Object.assign(aksiGame, {
   kilatMateri(id){ document.body.classList.add('main-game'); window.scrollTo(0, 0); mulaiKilat(id); },
   kilatJawab(j){
     const G = S.game; if (!G || G.jenis !== 'kilat') return;
-    const tepat = j === G.betul; G.n++;
+    const tepat = j === G.betul;
     if (tepat) { catatKilat_(); G.benar++; G.runtun++; const p = 10 + Math.min(10, Math.floor(G.runtun / 3) * 2); G.skor += p; G.info = `<b style="color:var(--ok)">Tepat! +${p}</b>`; G.hasil = 'ok'; }
     else { G.runtun = 0; G.skor = Math.max(0, G.skor - 5); G.info = `<b style="color:var(--bad)">${esc(G.q[0])} ${esc(G.q[1])}</b>`; G.hasil = 'no'; if (!G.gagal.some(x => x[1] === G.q[0])) G.gagal.push([G.q[1], G.q[0]]); }
     soalKilat_(); renderKilat();
