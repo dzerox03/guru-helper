@@ -367,7 +367,7 @@ body.gelap .memori .jwb.buka{color:#f9a8d4}
 .pl-benda{position:absolute;left:50%;display:flex;flex-direction:column;align-items:center;color:#1c2333;white-space:nowrap} .pl-benda em{font-size:52px}
 .pl-info{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:18px;color:#1c2333;pointer-events:none;padding:12px}
 .pl-keranjang{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.pl-keranjang button{min-height:72px;border:0;border-radius:8px 8px 22px 22px;background:#4d7c0f;color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;touch-action:manipulation;padding:4px}
+.pl-keranjang button{min-height:72px;border:0;border-radius:8px 8px 22px 22px;background:#4d7c0f;color:#fff;font:inherit;font-weight:700;font-size:clamp(12px,3.6vw,14px);cursor:pointer;touch-action:manipulation;padding:4px 2px}
 .pl-keranjang .ok{background:#15803d;outline:3px solid #86efac} .pl-keranjang .no{background:#b91c1c}
 .kebun-svg{width:min(210px,60vw)}
 .kebun-rawat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
@@ -7516,7 +7516,7 @@ document.addEventListener('keydown', e => {
   } else if (G.jenis === 'tts') {
     if (/^[A-Z]$/.test(h)) act.ttsKetik(h); else if (e.key === 'Backspace') { e.preventDefault(); act.ttsKetik('HAPUS'); }
   } else if (G.jenis === 'kilat') { if (e.key === 'ArrowLeft') act.kilatJawab(false); else if (e.key === 'ArrowRight') act.kilatJawab(true); }
-  else if (G.jenis === 'pilah') { if (/^[1-3]$/.test(e.key)) act.pilahMasuk(+e.key - 1); }
+  else if (G.jenis === 'pilah') { if (/^[1-3]$/.test(e.key) && +e.key <= G.P.k.length) act.pilahMasuk(+e.key - 1); }
   else if (G.jenis === 'tebak' && /^[A-Z]$/.test(h)) act.tebakHuruf(h);
 });
 
@@ -7815,15 +7815,131 @@ function detakKilat_(G){
   setTimeout(() => detakKilat_(G), 200);
 }
 
-/* ---------- Pilah Makhluk Hidup ---------- */
+/* ---------- Pilah Makhluk Hidup ----------
+   20 set, masing-masing 20 soal; satu babak memakai 10 soal acak. j: judul set, k: nama kelompok, i: anggota tiap kelompok ("Nama=gambar", dipisah titik koma).
+   Gambar berupa emoji (dipilih yang ada di HP lama) atau nama gambar di GBR_PILAH.
+   h: kalimat koreksi, {b} = nama benda dan {k} = kelompoknya. */
 const PILAH = [
-  { k: ['Mamalia', 'Reptil', 'Amfibi'], i: [['Sapi', '🐄', 0], ['Lumba-lumba', '🐬', 0], ['Kelelawar', '🦇', 0], ['Paus', '🐋', 0], ['Gajah', '🐘', 0], ['Ular', '🐍', 1], ['Buaya', '🐊', 1], ['Penyu', '🐢', 1], ['Cicak', '🦎', 1], ['Katak', '🐸', 2], ['Kodok', '🐸', 2]] },
-  { k: ['Ikan', 'Burung', 'Serangga'], i: [['Lele', '🐟', 0], ['Hiu', '🦈', 0], ['Ikan buntal', '🐡', 0], ['Ikan badut', '🐠', 0], ['Penguin', '🐧', 1], ['Elang', '🦅', 1], ['Bebek', '🦆', 1], ['Ayam', '🐔', 1], ['Lebah', '🐝', 2], ['Semut', '🐜', 2], ['Kupu-kupu', '🦋', 2], ['Nyamuk', '🦟', 2]] },
-  { k: ['Herbivora', 'Karnivora', 'Omnivora'], i: [['Sapi', '🐄', 0], ['Kambing', '🐐', 0], ['Rusa', '🦌', 0], ['Kelinci', '🐇', 0], ['Gajah', '🐘', 0], ['Singa', '🦁', 1], ['Harimau', '🐅', 1], ['Elang', '🦅', 1], ['Buaya', '🐊', 1], ['Ayam', '🐔', 2], ['Tikus', '🐀', 2], ['Beruang madu', '🐻', 2]] },
-  { k: ['Produsen', 'Konsumen', 'Pengurai'], i: [['Padi', '🌾', 0], ['Rumput', '🌿', 0], ['Pohon mangga', '🌳', 0], ['Bunga matahari', '🌻', 0], ['Ular', '🐍', 1], ['Belalang', '🦗', 1], ['Katak', '🐸', 1], ['Rusa', '🦌', 1], ['Jamur', '🍄', 2], ['Bakteri pembusuk', '🦠', 2]] }
-];
+  { j: 'Kelas hewan bertulang belakang', k: ['Mamalia', 'Reptil', 'Amfibi'], i: [
+    'Sapi=🐄; Lumba-lumba=🐬; Kelelawar=🦇; Paus=🐋; Gajah=🐘; Kucing=🐈; Kuda=🐎',
+    'Ular=🐍; Buaya=🐊; Penyu=🐢; Cicak=🦎; Komodo=🦎; Bunglon=🦎; Biawak=🦎',
+    'Katak=🐸; Kodok=🐸; Katak pohon=🐸; Salamander=salamander; Aksolotl=salamander; Katak tanduk=🐸'] },
+  { j: 'Kelompok hewan', k: ['Ikan', 'Burung', 'Serangga'], i: [
+    'Lele=🐟; Hiu=🦈; Ikan buntal=🐡; Ikan badut=🐠; Tongkol=🐟; Pari=pari; Gurami=🐟',
+    'Penguin=🐧; Elang=🦅; Bebek=🦆; Ayam=🐔; Burung hantu=🦉; Merak=🦚',
+    'Lebah=🐝; Semut=🐜; Kupu-kupu=🦋; Nyamuk=🦟; Belalang=🦗; Capung=capung; Jangkrik=🦗'] },
+  { j: 'Jenis makanan', k: ['Herbivora', 'Karnivora', 'Omnivora'], i: [
+    'Sapi=🐄; Kambing=🐐; Rusa=🦌; Kelinci=🐇; Gajah=🐘; Kuda=🐎; Kerbau=🐃',
+    'Singa=🦁; Harimau=🐅; Elang=🦅; Buaya=🐊; Ular=🐍; Macan tutul=🐆; Serigala=🐺',
+    'Ayam=🐔; Tikus=🐀; Beruang madu=🐻; Babi hutan=🐗; Monyet ekor panjang=🐒; Bebek=🦆'] },
+  { j: 'Peran dalam ekosistem', k: ['Produsen', 'Konsumen', 'Pengurai'], i: [
+    'Padi=🌾; Rumput=🌿; Pohon mangga=🌳; Bunga matahari=🌻; Kaktus=🌵; Alga hijau=alga; Jagung=🌽',
+    'Ular=🐍; Belalang=🦗; Katak=🐸; Rusa=🦌; Elang=🦅; Kelinci=🐇; Kambing=🐐',
+    'Jamur kayu=🍄; Bakteri pembusuk=🦠; Jamur tiram=🍄; Kapang roti=kapang; Jamur merang=🍄; Jamur kuping=🍄'] },
+  { j: 'Tumbuhan berbiji', k: ['Monokotil', 'Dikotil', 'Gymnospermae'], i: [
+    'Padi=🌾; Jagung=🌽; Kelapa=🥥; Pisang=🍌; Nanas=🍍; Tulip=🌷; Kurma=🌴',
+    'Mangga=🥭; Cabai=🌶️; Tomat=🍅; Bunga matahari=🌻; Mawar=🌹; Kacang tanah=🥜; Semangka=🍉',
+    'Pinus=🌲; Melinjo=🌳; Damar=🌲; Ginkgo=🌳; Pakis haji=🌴; Sequoia=🌲'] },
+  { j: 'Kelompok tumbuhan', k: ['Lumut', 'Paku', 'Tumbuhan berbiji'], i: [
+    'Marchantia=lumut; Sphagnum=lumut; Polytrichum=lumut; Anthoceros=lumut; Funaria=lumut; Riccia=lumut',
+    'Suplir=paku; Semanggi (Marsilea)=🍀; Selaginella=paku; Azolla=paku; Tanduk rusa=paku; Ekor kuda (Equisetum)=paku; Salvinia=paku',
+    'Padi=🌾; Pinus=🌲; Mawar=🌹; Jagung=🌽; Kelapa=🥥; Melinjo=🌳; Mangga=🥭'] },
+  { j: 'Punya tulang belakang atau tidak?', k: ['Vertebrata', 'Invertebrata'], i: [
+    'Ikan mas=🐟; Katak=🐸; Ular=🐍; Elang=🦅; Kucing=🐈; Kelelawar=🦇; Penyu=🐢; Hiu=🦈; Penguin=🐧; Cicak=🦎',
+    'Cumi-cumi=🦑; Udang=🦐; Kepiting=🦀; Laba-laba=🕷️; Kupu-kupu=🦋; Siput=🐌; Gurita=🐙; Cacing tanah=cacing; Ubur-ubur=ubur; Bintang laut=bintang'] },
+  { j: 'Filum hewan laut', k: ['Porifera', 'Cnidaria', 'Echinodermata'], i: [
+    'Spons mandi=spons; Spongilla=spons; Euplectella=spons; Scypha=spons; Poterion=spons; Leucosolenia=spons; Clathrina=spons',
+    'Ubur-ubur=ubur; Anemon laut=anemon; Hydra=anemon; Karang=karang; Obelia=karang; Physalia=ubur; Aurelia=ubur',
+    'Bintang laut=bintang; Bulu babi=bulubabi; Teripang=teripang; Bintang ular=bintangular; Dolar pasir=dolar; Mahkota duri=bintang'] },
+  { j: 'Filum cacing', k: ['Cacing pipih', 'Cacing gilig', 'Cacing gelang'], i: [
+    'Planaria=cacing; Cacing pita sapi=cacing; Cacing pita babi=cacing; Cacing hati=cacing; Schistosoma=cacing; Cacing pita ikan=cacing; Clonorchis=cacing',
+    'Cacing perut (Ascaris)=cacing; Cacing kremi=cacing; Cacing tambang=cacing; Cacing filaria=cacing; Trichinella=cacing; Cacing cambuk=cacing; Cacing mata (Loa loa)=cacing',
+    'Cacing tanah=cacing; Lintah=cacing; Pacet=cacing; Cacing palolo=cacing; Cacing wawo=cacing; Nereis=cacing'] },
+  { j: 'Filum hewan', k: ['Mollusca', 'Arthropoda', 'Chordata'], i: [
+    'Siput=🐌; Cumi-cumi=🦑; Gurita=🐙; Kerang=kerang; Tiram=kerang; Sotong=🦑; Bekicot=🐌',
+    'Udang=🦐; Kepiting=🦀; Laba-laba=🕷️; Kalajengking=🦂; Semut=🐜; Lobster=🦞',
+    'Ikan mas=🐟; Katak=🐸; Ular=🐍; Elang=🦅; Kucing=🐈; Kelelawar=🦇; Penyu=🐢'] },
+  { j: 'Kelompok Arthropoda', k: ['Insecta', 'Arachnida', 'Crustacea'], i: [
+    'Semut=🐜; Lebah=🐝; Kupu-kupu=🦋; Nyamuk=🦟; Belalang=🦗; Kecoak=serangga; Kepik=🐞',
+    'Laba-laba=🕷️; Kalajengking=🦂; Tarantula=🕷️; Tungau=tungau; Caplak=tungau; Laba-laba serigala=🕷️',
+    'Udang=🦐; Kepiting=🦀; Lobster=🦞; Rajungan=🦀; Kelomang=🐚; Udang galah=🦐; Kepiting bakau=🦀'] },
+  { j: 'Kelas Mollusca', k: ['Gastropoda', 'Bivalvia', 'Cephalopoda'], i: [
+    'Siput=🐌; Bekicot=🐌; Keong mas=🐌; Keong sawah=🐌; Abalon=🐚; Siput laut=🐌; Keong macan=🐚',
+    'Kerang hijau=kerang; Kerang darah=kerang; Tiram=kerang; Kima=kerang; Remis=kerang; Kerang mutiara=kerang; Kerang bambu=kerang',
+    'Cumi-cumi=🦑; Gurita=🐙; Sotong=🦑; Nautilus=🐚; Gurita cincin biru=🐙; Cumi-cumi raksasa=🦑'] },
+  { j: 'Divisi jamur', k: ['Zygomycota', 'Ascomycota', 'Basidiomycota'], i: [
+    'Rhizopus oryzae=kapang; Rhizopus stolonifer=kapang; Rhizopus oligosporus=kapang; Mucor mucedo=kapang; Pilobolus=kapang; Mucor racemosus=kapang',
+    'Saccharomyces cerevisiae=khamir; Penicillium=kapang; Aspergillus=kapang; Neurospora crassa=kapang; Morel=🍄; Truffle=🍄; Neurospora sitophila=kapang',
+    'Jamur merang=🍄; Jamur tiram=🍄; Jamur kuping=🍄; Shiitake=🍄; Jamur kancing=🍄; Amanita=🍄; Ganoderma=🍄'] },
+  { j: 'Protista', k: ['Mirip hewan', 'Mirip tumbuhan', 'Mirip jamur'], h: '{b} termasuk protista {k}', i: [
+    'Amoeba=amoeba; Paramecium=paramecium; Plasmodium=🦠; Trypanosoma=🦠; Balantidium coli=paramecium; Entamoeba histolytica=amoeba; Giardia lamblia=🦠',
+    'Spirogyra=alga; Chlorella=alga; Sargassum=alga; Volvox=alga; Diatom=alga; Eucheuma=alga; Ulva=alga',
+    'Physarum=lendir; Dictyostelium=lendir; Saprolegnia=kapang; Phytophthora infestans=kapang; Plasmopara viticola=kapang; Stemonitis=lendir'] },
+  { j: 'Bentuk sel bakteri', k: ['Bulat (kokus)', 'Batang (basil)', 'Spiral'], h: '{b} berbentuk {k}', i: [
+    'Staphylococcus aureus=🦠; Streptococcus mutans=🦠; Streptococcus pyogenes=🦠; Neisseria gonorrhoeae=🦠; Neisseria meningitidis=🦠; Streptococcus pneumoniae=🦠; Staphylococcus epidermidis=🦠',
+    'Escherichia coli=🦠; Salmonella typhi=🦠; Bacillus anthracis=🦠; Clostridium tetani=🦠; Lactobacillus casei=🦠; Mycobacterium tuberculosis=🦠; Bacillus subtilis=🦠',
+    'Treponema pallidum=🦠; Leptospira interrogans=🦠; Spirillum minus=🦠; Helicobacter pylori=🦠; Borrelia burgdorferi=🦠; Rhodospirillum rubrum=🦠'] },
+  { j: 'Kingdom', k: ['Monera', 'Protista', 'Fungi'], i: [
+    'Escherichia coli=🦠; Nostoc=🦠; Anabaena=🦠; Oscillatoria=🦠; Lactobacillus=🦠; Salmonella typhi=🦠; Spirulina=🦠',
+    'Amoeba=amoeba; Paramecium=paramecium; Euglena=paramecium; Plasmodium=🦠; Spirogyra=alga; Diatom=alga',
+    'Jamur tiram=🍄; Ragi roti=khamir; Penicillium=kapang; Jamur kuping=🍄; Rhizopus=kapang; Jamur merang=🍄; Shiitake=🍄'] },
+  { j: 'Cara berkembang biak', k: ['Ovipar', 'Vivipar', 'Ovovivipar'], i: [
+    'Ayam=🐔; Bebek=🦆; Penyu=🐢; Katak=🐸; Buaya=🐊; Cicak=🦎; Elang=🦅',
+    'Sapi=🐄; Kucing=🐈; Kambing=🐐; Paus=🐋; Kelelawar=🦇; Gajah=🐘; Kelinci=🐇',
+    'Kadal kebun=🦎; Ular boa=🐍; Ular derik=🐍; Ikan guppy=🐠; Pari=pari; Hiu macan=🦈'] },
+  { j: 'Alat pernapasan', k: ['Paru-paru', 'Insang', 'Trakea'], h: '{b} bernapas dengan {k}', i: [
+    'Kucing=🐈; Elang=🦅; Ular=🐍; Paus=🐋; Penyu=🐢; Lumba-lumba=🐬; Ayam=🐔',
+    'Ikan mas=🐟; Hiu=🦈; Udang=🦐; Kepiting=🦀; Kerang=kerang; Berudu=berudu; Ikan badut=🐠',
+    'Belalang=🦗; Semut=🐜; Kupu-kupu=🦋; Lebah=🐝; Nyamuk=🦟; Kecoak=serangga'] },
+  { j: 'Fauna Indonesia', k: ['Asiatis', 'Peralihan', 'Australis'], h: '{b} termasuk fauna {k}', i: [
+    'Gajah Sumatra=🐘; Harimau Sumatra=🐅; Orang utan=🐵; Badak Jawa=🦏; Beruang madu=🐻; Banteng=🐂; Bekantan=🐒',
+    'Anoa=🐃; Babirusa=🐗; Komodo=🦎; Burung maleo=🐦; Tarsius Sulawesi=🐵; Monyet hitam Sulawesi=🐒; Julang Sulawesi=🐦',
+    'Cenderawasih=🐦; Kanguru pohon=🦘; Kasuari=🐦; Kakatua raja=🦜; Walabi=🦘; Mambruk=🐦'] },
+  { j: 'Metamorfosis serangga', k: ['Sempurna', 'Tidak sempurna'], h: 'Metamorfosis {b}: {k}', i: [
+    'Kupu-kupu=🦋; Nyamuk=🦟; Lebah=🐝; Semut=🐜; Kumbang koksi=🐞; Ngengat=🦋; Ulat sutra=🐛; Lalat=serangga; Tawon=🐝; Kumbang tanduk=serangga',
+    'Belalang=🦗; Jangkrik=🦗; Kecoak=serangga; Capung=capung; Rayap=serangga; Wereng=serangga; Walang sangit=serangga; Belalang sembah=🦗; Kutu daun=serangga; Kutu busuk=serangga'] }
+].map(P => Object.assign(P, { i: P.i.flatMap((t, n) => t.split('; ').map(x => x.split('=').concat(n))) }));
+const NAMA_LATIN = /^(Gymnospermae|Porifera|Cnidaria|Echinodermata|Mollusca|Arthropoda|Chordata|Insecta|Arachnida|Crustacea|Gastropoda|Bivalvia|Cephalopoda|\w+mycota|Monera|Protista|Fungi)$/;
+const lingkar_ = (n, r1, r2, x, y) => Array.from({ length: n }, (_, i) => { const a = i * 2 * Math.PI / n - Math.PI / 2, c = Math.cos(a), s = Math.sin(a); return `M${(x + c * r1).toFixed(1)} ${(y + s * r1).toFixed(1)}L${(x + c * r2).toFixed(1)} ${(y + s * r2).toFixed(1)}`; }).join('');
+const GBR_PILAH = {
+  salamander: '<g stroke="#9a3412" stroke-width="4" stroke-linecap="round"><path d="M22 24l-6-9M22 32l-6 9M38 24l6-9M38 32l6 9"/></g><path d="M4 28c0-7 10-9 14-5h22c8 0 14 4 22 12-10 0-14-2-22-2H18c-4 4-14 2-14-5z" fill="#f97316"/><circle cx="10" cy="25" r="1.8" fill="#1c1917"/><g fill="#fde68a"><circle cx="24" cy="27" r="2"/><circle cx="33" cy="29" r="2"/></g>',
+  pari: '<path d="M32 40q4 8 14 14" stroke="#475569" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M32 6c8 6 20 12 28 22-10 2-20 8-28 16-8-8-18-14-28-16C12 18 24 12 32 6z" fill="#64748b"/><circle cx="27" cy="17" r="2" fill="#fff"/><circle cx="37" cy="17" r="2" fill="#fff"/>',
+  capung: '<g fill="#bae6fd" stroke="#0284c7" stroke-width="1.5"><ellipse cx="17" cy="17" rx="15" ry="4.5" transform="rotate(12 17 17)"/><ellipse cx="47" cy="17" rx="15" ry="4.5" transform="rotate(-12 47 17)"/><ellipse cx="18" cy="27" rx="13" ry="4.5" transform="rotate(-14 18 27)"/><ellipse cx="46" cy="27" rx="13" ry="4.5" transform="rotate(14 46 27)"/></g><path d="M32 14v38" stroke="#0f766e" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="10" r="6" fill="#115e59"/>',
+  serangga: '<path d="M22 22L10 14M20 31H7M22 40l-11 9M42 22l12-8M44 31h13M42 40l11 9M28 10l-6-8M36 10l6-8" stroke="#451a03" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="32" rx="13" ry="20" fill="#92400e"/><circle cx="32" cy="12" r="7" fill="#78350f"/><path d="M32 20v31" stroke="#451a03" stroke-width="2"/>',
+  tungau: '<path d="M20 22L7 14M18 29H4M18 36L5 43M23 43l-8 10M44 22l13-8M46 29h14M46 36l13 7M41 43l8 10" stroke="#44403c" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="32" cy="32" rx="16" ry="17" fill="#a16207"/><ellipse cx="32" cy="13" rx="6" ry="5" fill="#713f12"/>',
+  cacing: '<path d="M7 40c6-18 14-18 20-6s14 10 16-4 8-14 14-14" stroke="#be7a72" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  berudu: '<path d="M26 28c12-10 18 10 34-2-10 16-22 14-34 10z" fill="#65a30d" opacity=".8"/><ellipse cx="19" cy="30" rx="15" ry="12" fill="#3f6212"/><circle cx="12" cy="26" r="2.2" fill="#fff"/>',
+  kerang: '<path d="M32 50C14 46 4 32 6 22 12 8 24 6 32 6s20 2 26 16c2 10-8 24-26 28z" fill="#fdba74" stroke="#9a3412" stroke-width="2"/><path d="M32 49V8M31 49L18 10M33 49l13-39M30 49L8 20M34 49l22-29" stroke="#9a3412" stroke-width="1.6"/><path d="M24 48h16l-3 5H27z" fill="#c2410c"/>',
+  spons: '<path d="M14 52C6 34 8 12 18 8c6-2 8 4 14 4s8-6 14-4c10 4 12 26 4 44z" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><g fill="#b45309"><circle cx="20" cy="20" r="3"/><circle cx="32" cy="24" r="4"/><circle cx="45" cy="20" r="3"/><circle cx="22" cy="35" r="3.5"/><circle cx="40" cy="36" r="4"/><circle cx="30" cy="45" r="2.5"/></g>',
+  ubur: '<path d="M16 28c-4 8 4 12 0 22M27 28c-4 8 4 14 0 25M38 28c4 8-4 14 0 25M48 28c4 8-4 12 0 22" stroke="#c084fc" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M8 30C8 14 18 4 32 4s24 10 24 26q-6-5-12 0-6-5-12 0-6-5-12 0-6-5-12 0z" fill="#d8b4fe" stroke="#9333ea" stroke-width="2"/>',
+  anemon: '<path d="M22 30C16 20 6 22 8 10M27 28c-4-10-8-12-6-24M32 28V3M37 28c4-10 8-12 6-24M42 30c6-10 16-8 14-20" stroke="#f472b6" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M19 28h26l-3 24H22z" fill="#db2777"/>',
+  karang: '<path d="M32 53V28M32 40L16 28V12M16 24L7 17M32 32l16-10V8M48 20l9-6M32 28V6" stroke="#fb7185" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  bintang: '<path d="M32 4l8 17 19 2-14 13 4 18-17-9-17 9 4-18L5 23l19-2z" fill="#fb923c" stroke="#c2410c" stroke-width="3" stroke-linejoin="round"/><g fill="#fed7aa"><circle cx="32" cy="30" r="2.5"/><circle cx="32" cy="17" r="2"/><circle cx="46" cy="27" r="2"/><circle cx="18" cy="27" r="2"/><circle cx="41" cy="43" r="2"/><circle cx="23" cy="43" r="2"/></g>',
+  bintangular: '<path d="M32 28C30 16 38 12 32 2M32 28c12-2 14 4 28-6M32 28c6 10 14 10 14 25M32 28c-8 8-6 14-18 24M32 28C22 24 16 30 4 20" stroke="#a16207" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="32" cy="28" r="8" fill="#ca8a04" stroke="#713f12" stroke-width="2"/>',
+  bulubabi: `<path d="${lingkar_(22, 10, 26, 32, 28)}" stroke="#312e81" stroke-width="2.5" stroke-linecap="round"/><circle cx="32" cy="28" r="14" fill="#4338ca"/>`,
+  teripang: '<path d="M6 34c0-12 12-16 26-14s26 0 26 10-10 16-26 14S6 44 6 34z" fill="#78716c" stroke="#44403c" stroke-width="2"/><g fill="#d6d3d1"><circle cx="18" cy="30" r="2"/><circle cx="28" cy="27" r="2"/><circle cx="38" cy="29" r="2"/><circle cx="48" cy="28" r="2"/><circle cx="24" cy="37" r="2"/><circle cx="36" cy="38" r="2"/></g>',
+  dolar: `<circle cx="32" cy="28" r="24" fill="#e7e5e4" stroke="#a8a29e" stroke-width="2.5"/><path d="${lingkar_(5, 4, 16, 32, 28)}" stroke="#a8a29e" stroke-width="6" stroke-linecap="round"/>`,
+  lumut: '<path d="M12 52V34M22 52V26M32 52V32M42 52V24M52 52V34" stroke="#a16207" stroke-width="2"/><g fill="#a16207"><ellipse cx="12" cy="31" rx="3" ry="5"/><ellipse cx="22" cy="22" rx="3" ry="5"/><ellipse cx="32" cy="28" rx="3" ry="5"/><ellipse cx="42" cy="20" rx="3" ry="5"/><ellipse cx="52" cy="31" rx="3" ry="5"/></g><path d="M3 54q3-14 9-6 4-12 10-2 4-12 10 0 5-12 10 1 6-11 10 1 7-6 9 6z" fill="#4d7c0f"/>',
+  paku: '<path d="M32 54C32 34 34 20 46 6" stroke="#166534" stroke-width="3" fill="none" stroke-linecap="round"/><g fill="#22c55e"><ellipse cx="22" cy="42" rx="11" ry="3.6" transform="rotate(18 22 42)"/><ellipse cx="43" cy="42" rx="11" ry="3.6" transform="rotate(-24 43 42)"/><ellipse cx="24" cy="31" rx="10" ry="3.3" transform="rotate(18 24 31)"/><ellipse cx="45" cy="32" rx="10" ry="3.3" transform="rotate(-20 45 32)"/><ellipse cx="29" cy="20" rx="8" ry="2.8" transform="rotate(20 29 20)"/><ellipse cx="48" cy="22" rx="8" ry="2.8" transform="rotate(-14 48 22)"/><ellipse cx="37" cy="10" rx="6" ry="2.3" transform="rotate(24 37 10)"/></g>',
+  alga: '<path d="M18 53c-10-14 8-20-2-34M32 53c-10-18 10-28 0-48M46 53c10-14-8-20 2-34" stroke="#15803d" stroke-width="6" fill="none" stroke-linecap="round"/>',
+  kapang: '<path d="M4 50h56M14 50V26M27 50V14M40 50V24M52 50V16M14 50l-7 5M27 50l-6 5M40 50l6 5" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/><g fill="#334155"><circle cx="14" cy="21" r="6"/><circle cx="27" cy="9" r="6"/><circle cx="40" cy="19" r="6"/><circle cx="52" cy="11" r="6"/></g>',
+  khamir: '<g fill="#fef3c7" stroke="#b45309" stroke-width="2.5"><ellipse cx="24" cy="32" rx="16" ry="19"/><ellipse cx="45" cy="18" rx="9" ry="11"/><circle cx="50" cy="42" r="8"/></g><circle cx="24" cy="34" r="5" fill="#b45309"/>',
+  lendir: '<path d="M6 44c4-10 12-4 14-14s-6-14 2-20 10 4 14 8 10-8 16-2-4 12-2 18 12 6 8 14-14 0-20 2-8 6-16 4-18-4-16-10z" fill="#facc15" stroke="#ca8a04" stroke-width="2.5"/>',
+  amoeba: '<path d="M8 34c-6-8 4-12 10-12s2-14 10-14 6 10 14 10 14-4 16 4-10 8-8 14 6 12-2 14-10-8-18-6-10 8-16 4 0-8-6-14z" fill="#a5b4fc" stroke="#4f46e5" stroke-width="2.5"/><circle cx="32" cy="30" r="6" fill="#4f46e5"/><circle cx="44" cy="26" r="3" fill="#e0e7ff"/>',
+  paramecium: '<path d="M8 28C8 16 20 10 34 12s22 8 22 17-12 15-26 15S8 38 8 28z" fill="none" stroke="#0f766e" stroke-width="7" stroke-dasharray="1.5 3"/><path d="M8 28C8 16 20 10 34 12s22 8 22 17-12 15-26 15S8 38 8 28z" fill="#99f6e4" stroke="#0f766e" stroke-width="2"/><ellipse cx="33" cy="29" rx="8" ry="5" fill="#0f766e"/><circle cx="18" cy="27" r="3" fill="#fff"/><circle cx="47" cy="29" r="3" fill="#fff"/>'
+};
+const gambarPilah_ = g => GBR_PILAH[g] ? `<svg viewBox="0 0 64 56" width="76" height="66" aria-hidden="true">${GBR_PILAH[g]}</svg>` : `<em>${g}</em>`;
+const koreksiPilah_ = (P, b) => (P.h || '{b} termasuk {k}').replace('{b}', b[0]).replace('{k}', NAMA_LATIN.test(P.k[b[2]]) ? P.k[b[2]] : P.k[b[2]].toLowerCase());
+/* Set yang belum dimainkan disimpan di perangkat, jadi set baru muncul berulang hanya setelah semuanya pernah keluar. */
+function ambilSetPilah_(){
+  const st = load(kunciGame_()) || {}, akhir = st.pilahAkhir;
+  let sisa = (st.pilahSisa || []).filter(j => PILAH.some(P => P.j === j));
+  if (!sisa.length) { sisa = acak_(PILAH.map(P => P.j)); if (sisa[sisa.length - 1] === akhir) sisa.reverse(); }
+  st.pilahAkhir = sisa.pop(); st.pilahSisa = sisa; store(kunciGame_(), st);
+  return PILAH.find(P => P.j === st.pilahAkhir);
+}
 function mulaiPilah(){
-  const G = S.game = { jenis: 'pilah', skor: 0, nyawa: 3, n: 0, set: acak_(PILAH), s: 0, antre: [], y: 0, gagal: [], jeda: true, w: 0 };
+  const G = S.game = { jenis: 'pilah', skor: 0, nyawa: 3, n: 0, s: 0, antre: [], y: 0, gagal: [], jeda: true, w: 0 };
   main.innerHTML = `<div class="g-tebak">${kepalaGame_('Pilah Makhluk Hidup', '', '#4d7c0f', '<span class="g-skor" id="plSkor">0</span>')}
     <div class="pilah" id="plArena"><div class="pl-benda" id="plBenda"></div><div class="pl-info" id="plInfo"></div></div>
     <div class="pl-keranjang" id="plKr"></div></div>`;
@@ -7831,16 +7947,17 @@ function mulaiPilah(){
   setPilah_(); requestAnimationFrame(w => putarPilah_(G, w));
 }
 function setPilah_(){
-  const G = S.game, P = G.set[G.s % G.set.length];
+  const G = S.game, P = ambilSetPilah_();
   G.P = P; G.sisa = 10; G.antre = []; G.jeda = true;
+  $('#plKr').style.gridTemplateColumns = `repeat(${P.k.length},minmax(0,1fr))`;
   $('#plKr').innerHTML = P.k.map((k, i) => `<button onclick="act.pilahMasuk(${i})">${k}</button>`).join('');
-  $('#plBenda').innerHTML = ''; $('#plInfo').innerHTML = `<b>Pilah menjadi</b><br>${P.k.join(' · ')}`;
-  setTimeout(() => { if (S.game === G) { $('#plInfo').innerHTML = ''; G.jeda = false; bendaPilah_(); } }, 1700);
+  $('#plBenda').innerHTML = ''; $('#plInfo').innerHTML = `<b>${P.j}</b><br>${P.k.join(' · ')}`;
+  setTimeout(() => { if (S.game === G) { $('#plInfo').innerHTML = ''; G.jeda = false; bendaPilah_(); } }, 2200);
   ketPilah_();
 }
 function bendaPilah_(){
   const G = S.game; if (!G.antre.length) G.antre = acak_(G.P.i);
-  G.b = G.antre.pop(); G.y = 0; $('#plBenda').innerHTML = `<em>${G.b[1]}</em><b>${G.b[0]}</b>`;
+  G.b = G.antre.pop(); G.y = 0; $('#plBenda').innerHTML = `${gambarPilah_(G.b[1])}<b>${G.b[0]}</b>`;
 }
 function ketPilah_(){ const G = S.game; $('#gKet').innerHTML = `<span aria-label="${G.nyawa} nyawa">${'♥'.repeat(G.nyawa)}<span style="opacity:.35">${'♥'.repeat(3 - G.nyawa)}</span></span> · babak ${G.s + 1}`; $('#plSkor').textContent = G.skor; }
 function putarPilah_(G, w){
@@ -8182,7 +8299,7 @@ Object.assign(aksiGame, {
     const G = S.game; if (!G || G.jenis !== 'pilah' || G.jeda) return;
     const b = G.b, benar = i === b[2]; G.jeda = true;
     if (benar) G.skor += 10 + G.s * 2; else { G.nyawa--; if (!G.gagal.some(x => x[0] === b[0] && x[1] === G.P.k[b[2]])) G.gagal.push([b[0], G.P.k[b[2]]]); }
-    $('#plInfo').innerHTML = benar ? '<b style="color:#15803d">Tepat!</b>' : `<b style="color:#b91c1c">${b[0]} termasuk ${G.P.k[b[2]].toLowerCase()}</b>`;
+    $('#plInfo').innerHTML = benar ? '<b style="color:#15803d">Tepat!</b>' : `<b style="color:#b91c1c">${koreksiPilah_(G.P, b)}</b>`;
     if (i >= 0) $$('#plKr button')[i].classList.add(benar ? 'ok' : 'no');
     $('#plBenda').innerHTML = ''; ketPilah_();
     setTimeout(() => {
