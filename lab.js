@@ -1,5 +1,5 @@
 /* =====================================================================
-   LAB VIRTUAL — enam praktikum biologi untuk siswa dan guru.
+   LAB VIRTUAL — kerangka dan enam praktikum pertama. Praktikum lain ada di lab-sma.js.
    Dimuat oleh index.html saat menu Lab Virtual pertama kali dibuka.
    Setelah mengubah file ini, naikkan nomor versinya di index.html
    (BERKAS_LAB) dan di sw.js (INTI) supaya HP mengambil yang baru.
@@ -203,10 +203,13 @@ const pkGeser_ = (id, label, min, maks, langkah, nilai, satuan) => `<div class="
   <input type="range" id="${id}" min="${min}" max="${maks}" step="${langkah}" value="${nilai}" oninput="act.pkAtur('${id}',+this.value,'${satuan}')"></div>`;
 
 /* ---------- Halaman daftar praktikum ---------- */
+const PK_TOPIK = [['Sel dan metabolisme', ['mikroskop', 'osmosis', 'enzim', 'respirasi', 'mitosis']], ['Tumbuhan', ['fotosint', 'potometer', 'tumbuh']], ['Tubuh manusia', ['makanan', 'darah', 'nadi', 'urine']],
+  ['Genetika, evolusi, dan bioteknologi', ['silang', 'dihibrid', 'protein', 'gel', 'seleksi']], ['Keanekaragaman dan lingkungan', ['kunci', 'gram', 'kuadrat']]];
+const pkDaftar_ = st => PK_TOPIK.map(([judul, ids]) => `<h2 class="sec-title">${judul}</h2><div class="grid-game">${ids.map(i => pkPetak_(st, i)).join('')}</div>`).join('');
 const pkPetak_ = (st, id) => {
   const E = PK_LAB[id], x = st[id] || {};
   return `<button class="petak" onclick="act.pkBuka('${id}')"><span class="g-gambar" style="background:${E.warna}"><svg viewBox="0 0 120 80" aria-hidden="true">${E.gbr}</svg></span>
-    <span class="g-isi"><b>${E.nama}</b><small>${E.ket}</small><small>${x.terbaik != null ? `<span class="pk-sudah">✓ Selesai, nilai ${x.terbaik}</span>` : (x.data || []).length ? 'Sedang dikerjakan' : 'Sekitar ' + E.waktu + ' menit'}</small></span></button>`;
+    <span class="g-isi"><b>${E.nama}</b><small>${E.ket}</small><small>${E.sma ? 'SMA' : 'SMP–SMA'}</small><small>${x.terbaik != null ? `<span class="pk-sudah">✓ Selesai, nilai ${x.terbaik}</span>` : (x.data || []).length ? 'Sedang dikerjakan' : 'Sekitar ' + E.waktu + ' menit'}</small></span></button>`;
 };
 async function tampilLab_(){
   S.lab = null;
@@ -214,7 +217,7 @@ async function tampilLab_(){
   const st = pkSemua_(), ids = Object.keys(PK_LAB), n = ids.filter(i => st[i] && st[i].terbaik != null).length;
   main.innerHTML = `<div class="card"><div class="item-head"><h2>Pilih praktikum</h2><b style="white-space:nowrap">${n}/${ids.length} selesai</b></div>
       <p class="small muted" style="margin:0">Lakukan percobaan, catat datanya, jawab pertanyaan, lalu tulis kesimpulan. Laporannya bisa diunduh dalam bentuk Word untuk dikumpulkan. Pekerjaanmu tersimpan di perangkat ini.</p></div>
-    <div class="grid-game">${ids.map(i => pkPetak_(st, i)).join('')}</div>`;
+    ${pkDaftar_(st)}`;
   pkSusulkan_(st);
 }
 /** Nilai yang belum sampai ke server, misalnya karena sinyal hilang, dikirim lagi. */
@@ -235,17 +238,20 @@ function API_LAB_(id, skor){
 async function gLab(idK){
   await pastikanGuru();
   if (idK) S.labKelas = idK;
+  const tab = `<div class="seg">${[['', 'Praktikum'], ['hasil', 'Hasil siswa']].map(t => `<button class="${(S.tabLab || '') === t[0] ? 'on' : ''}" onclick="S.tabLab='${t[0]}';gLab()">${t[1]}</button>`).join('')}</div>`;
+  if (S.tabLab !== 'hasil') {
+    if (S.tab === 'lab' && !S.lab) main.innerHTML = `${tab}<div class="card"><p class="small muted" style="margin:0">Buka praktikum untuk diperagakan di kelas. Kunci jawaban hanya terlihat di akun guru. Di dalamnya ada tombol untuk menjadikannya tugas laporan.</p></div>${pkDaftar_({})}`;
+    return;
+  }
   const id = pilihKelas('labKelas'), ids = Object.keys(PK_LAB);
   let d = null;
   if (id) try { d = await call('dataGame', S.user.token, id); } catch (e) { if (!S.user) throw e; }
-  if (S.tab !== 'lab' || S.lab || id !== S.labKelas) return;
-  const nilai = (s, i) => s.skor[pkKode_(i)], ikut = d ? d.siswa.filter(s => ids.some(i => nilai(s, i))) : [], belum = d ? d.siswa.filter(s => !ikut.includes(s)) : [];
-  main.innerHTML = `<div class="card"><h2>Praktikum</h2><p class="small muted" style="margin:0">Buka praktikum untuk diperagakan di kelas. Kunci jawaban hanya terlihat di akun guru. Di dalamnya ada tombol untuk menjadikannya tugas laporan.</p></div>
-    <div class="grid-game" style="margin-bottom:16px">${ids.map(i => pkPetak_({}, i)).join('')}</div>
-    <h2 class="sec-title">Hasil siswa</h2>${id ? chipsKelas(id, 'gLab') : ''}
+  if (S.tab !== 'lab' || S.lab || id !== S.labKelas || S.tabLab !== 'hasil') return;
+  const nilai = (s, i) => s.skor[pkKode_(i)], ikut = d ? d.siswa.filter(s => ids.some(i => nilai(s, i))) : [], belum = d ? d.siswa.filter(s => !ikut.includes(s)) : [], isi = ids.filter(i => ikut.some(s => nilai(s, i)));
+  main.innerHTML = `${tab}${id ? chipsKelas(id, 'gLab') : ''}
     <div class="card">${!id ? '<p class="muted" style="margin:0">Belum ada kelas.</p>' : !d ? '<p class="muted" style="margin:0">Hasil siswa belum bisa dimuat. Praktikum tetap bisa dibuka.</p>' : `
       <p class="small muted">${ikut.length} dari ${d.siswa.length} siswa sudah menyelesaikan praktikum. Angkanya adalah nilai terbaik dari pertanyaan, 0 sampai 100.</p>
-      ${ikut.length ? `<div class="tbl-wrap" style="margin:0"><table><thead><tr><th class="nama">Nama</th>${ids.map(i => `<th style="white-space:normal;min-width:92px">${PK_LAB[i].nama}</th>`).join('')}</tr></thead><tbody>${ikut.map(s => `<tr><td class="nama">${esc(s.nama)}</td>${ids.map(i => `<td>${nilai(s, i) ? nilai(s, i).terbaik : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
+      ${ikut.length ? `<div class="tbl-wrap" style="margin:0"><table><thead><tr><th class="nama">Nama</th><th>Selesai</th>${isi.map(i => `<th style="white-space:normal;min-width:92px">${PK_LAB[i].nama}</th>`).join('')}</tr></thead><tbody>${ikut.map(s => `<tr><td class="nama">${esc(s.nama)}</td><td>${isi.filter(i => nilai(s, i)).length}/${ids.length}</td>${isi.map(i => `<td>${nilai(s, i) ? nilai(s, i).terbaik : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
       ${belum.length ? `<p class="small" style="margin:12px 0 0"><b>Belum menyelesaikan praktikum:</b> ${belum.map(s => esc(s.nama)).join(', ')}</p>` : ''}
       <p class="small muted" style="margin:10px 0 0">Nilai dihitung di HP siswa dan tidak masuk ke nilai rapor. Untuk menilai kesimpulannya, minta siswa mengumpulkan laporan Word lewat tugas.</p>`}</div>`;
 }
