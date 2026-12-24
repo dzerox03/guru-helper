@@ -832,6 +832,8 @@ body.gelap #nav button.on{background:var(--isi)}
 .enggang-terbang{left:0;top:57%;width:50px;animation:terbang 20s -4s infinite linear}@keyframes terbang{from{transform:translateX(-140px)}to{transform:translateX(min(100vw,1200px))}}
 /* enggang melintas di depan tanaman, di belakang Bu Eka dan balon ucapan */
 .enggang-terbang,body[data-tema=hutan] .pg-guru{z-index:1}
+/* Membran sel tinggi: Bu Eka berdiri di depannya, bukan di belakang */
+body[data-tema=sel] .pg-guru{z-index:1}
 .enggang-terbang .sayap{transform-origin:66px 44px;animation:kibas 1.1s infinite alternate ease-in-out}@keyframes kibas{to{transform:scaleY(-.55)}}
 .kupu{left:52%;top:40%;width:30px}
 .talawang{right:5px;bottom:40px;width:32px}
