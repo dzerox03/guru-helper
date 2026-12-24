@@ -367,7 +367,7 @@ PK_COBA.potometer = (L, el) => {
       ${u.k === 'l' ? '<path d="M262 40 120 20v110l142-62z" fill="#fff0a3" opacity=".6"/><path d="m258 38 28-12v56l-28-12z" fill="#45566b"/><ellipse cx="260" cy="54" rx="6" ry="17" fill="#fde047"/>' : ''}
       <path d="M52 150h36v54H52z" fill="#bfe3f5" stroke="#5f8aa6" stroke-width="3"/><path d="M50 144h40v12H50z" fill="#b45309"/><path d="M88 194h262" stroke="#5f8aa6" stroke-width="14"/><path d="M86 194h264" stroke="#bfe3f5" stroke-width="9"/><ellipse id="pkGel" cy="194" rx="5" ry="4.4" fill="#fff" stroke="#3b82b0"/>
       ${Array.from({ length: 51 }, (_, i) => `<path d="M${340 - i * 4.6} 183v-${i % 10 ? i % 5 ? 4 : 7 : 11}" stroke="#1d2748" stroke-width="1"/>${i % 10 ? '' : `<text x="${340 - i * 4.6}" y="168" text-anchor="middle" font-size="11" fill="#1d2748">${i}</text>`}`).join('')}
-      <text x="225" y="152" text-anchor="middle" font-size="11" fill="#1d2748" id="pkWaktu"></text>`) +
+      <text x="350" y="20" text-anchor="end" font-size="13" fill="#1d2748" id="pkWaktu"></text>`) +
     `<div class="card"><div id="pkAtur">${pkOpsi_('Keadaan', 'k', Object.keys(PK_UAP).map(k => [k, (L.st.data.some(d => d.k === k) ? '✓ ' : '') + PK_UAP[k][0]]))}</div>${pkTombol_('Jalankan 10 menit', 'pkPotometer')}</div>`;
   pkTulis_('#pkGel', { cx: 340 });
 };
@@ -454,7 +454,7 @@ PK_COBA.gel = (L, el) => {
   u.jalan = false;
   const lajur = [['Ladder', PK_LADDER]].concat(K.lajur), X = i => 58 + i * 64;
   el.innerHTML = pkMeja_('Gel elektroforesis ' + K.nama, 250, `<rect width="360" height="250" fill="#1f2937"/><rect x="26" y="26" width="324" height="194" rx="6" fill="${u.f === 3 ? '#141032' : '#9fb4d6'}"/>
-      ${lajur.map((l, i) => `<rect x="${X(i) - 20}" y="34" width="40" height="7" rx="2" fill="${u.f === 3 ? '#322b66' : u.f ? '#1d4ed8' : '#7488ad'}"/><g data-pita="${i}">${u.f === 3 ? l[1].map(b => `<rect x="${X(i) - 19}" y="${pkJarak_(b)}" width="38" height="4.5" rx="2" fill="#a5b4fc"/>`).join('') : ''}</g><text x="${X(i)}" y="238" text-anchor="middle" font-size="10.5" fill="#fff">${l[0]}</text>`).join('')}
+      ${lajur.map((l, i) => `<rect x="${X(i) - 20}" y="34" width="40" height="7" rx="2" fill="${u.f === 3 ? '#322b66' : u.f ? '#1d4ed8' : '#7488ad'}"/><g data-pita="${i}">${u.f === 3 ? l[1].map(b => `<rect x="${X(i) - 19}" y="${pkJarak_(b)}" width="38" height="4.5" rx="2" fill="#a5b4fc"/>`).join('') : ''}</g><text x="${X(i)}" y="238" text-anchor="middle" font-size="10.5" fill="#fff">${l[0].replace("Tersangka", "Ters.")}</text>`).join('')}
       ${u.f === 3 ? PK_LADDER.map(b => `<text x="${X(0) - 23}" y="${pkJarak_(b) + 6}" text-anchor="end" font-size="9" fill="#fff">${b}</text>`).join('') : ''}<g id="pkMuka"></g>
       <text x="180" y="18" text-anchor="middle" font-size="12" fill="#fff" id="pkWaktu">${u.f === 3 ? 'Ukuran dalam pasang basa (bp)' : 'Kutub negatif (−)'}</text><text x="344" y="216" text-anchor="end" font-size="12" fill="${u.f === 3 ? '#fff' : '#1d2748'}">+</text>`, false) +
     `<div class="card"><div id="pkAtur">${pkOpsi_('Kasus', 'k', PK_KASUS.map((x, i) => [i, (L.st.data.some(d => d.k === i) ? '✓ ' : '') + x.nama]))}</div>
