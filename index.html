@@ -842,7 +842,7 @@ body.gelap[data-tema=lab]{--bg:#161c22;--card:#242e38;--ink:#f3f1e8;--muted:#b4b
 .kupu .sy{transform-origin:20px 16px;animation:kepak .5s infinite alternate ease-in-out}@keyframes kepak{to{transform:scaleX(.45)}}
 .kunang{width:6px;height:6px;border-radius:50%;background:#ffe77a;animation:kedip 2.6s infinite}
 .geser{animation:geser 14s infinite linear}@keyframes geser{to{transform:translateX(-120px)}}
-.login .pola.bawah{bottom:0}.login .panggung>.pg-bukit.meja{height:22vh}
+.login .pola.bawah{bottom:0}.login .panggung>.pg-bukit.meja-lab{height:22vh}
 
 /* Hutan Kalimantan: enggang dan talawang */
 body.gelap #nav button.on{background:var(--isi)}
@@ -853,6 +853,8 @@ body.gelap #nav button.on{background:var(--isi)}
 .enggang-terbang,body[data-tema=hutan] .pg-guru{z-index:1}
 /* Membran sel tinggi: Bu Eka berdiri di depannya, bukan di belakang */
 body[data-tema=sel] .pg-guru{z-index:1}
+/* layar lebar: tabung reaksi lebih pendek supaya tidak masuk ke balik balon ucapan */
+@media(min-width:700px){[data-tema=lab] .panggung .tanam{max-width:44px}}
 .enggang-terbang .sayap{transform-origin:66px 44px;animation:kibas 1.1s infinite alternate ease-in-out}@keyframes kibas{to{transform:scaleY(-.55)}}
 .kupu{left:52%;top:40%;width:30px}
 .talawang{right:5px;bottom:40px;width:32px}
@@ -1131,6 +1133,27 @@ function simpanProfil(token, avatar, foto) {
     const r = ST.rows(n).find(function (x) { return x.id === u.id; });
     ST.update(n, r._row, { avatar: avatar, foto: foto, adaFoto: foto ? 'true' : 'false' });
     return { avatar: avatar, foto: foto };
+  });
+}
+/* --- data guru: nama, username, dan mata pelajaran tiap kelas. d.mapel = { idKelas: mapel }, hanya kelas yang berubah --- */
+function ubahProfilGuru(token, d) {
+  const u = auth_(token, 'guru');
+  d = d || {};
+  const nama = str_(d.nama), username = str_(d.username), mapel = d.mapel || {};
+  if (!nama) err_('Nama lengkap wajib diisi.');
+  if (nama.length > 100) err_('Nama lengkap maksimal 100 huruf.');
+  return ST.lock(function () {
+    const g = ST.rows('Guru').find(function (x) { return x.id === u.id; });
+    if (username !== g.username) {
+      if (!/^\S{3,40}$/.test(username)) err_('Username harus 3 sampai 40 karakter, tanpa spasi.');
+      if (ST.hash(d.sandi || '', g.salt) !== g.hash) err_('Kata sandi salah. Username belum diubah.');
+      if (ST.rows('Guru').some(function (x) { return x.username === username; })) err_('Username sudah dipakai.');
+    }
+    const kelas = Object.keys(mapel).map(function (id) { return cekKelas_(u, id); });
+    if (kelas.some(function (k) { return str_(mapel[k.id]).length > 80; })) err_('Mata pelajaran maksimal 80 huruf.');
+    kelas.forEach(function (k) { ST.update('Kelas', k._row, { mapel: str_(mapel[k.id]) }); });
+    ST.update('Guru', g._row, { nama: nama, username: username });
+    return { nama: nama, username: username };
   });
 }
 function fotoKelas(token, idKelas) {
@@ -3090,6 +3113,7 @@ const API = {
   async simpanSoalGame(t, kelas, soal) { return rpc('simpan_soal_game', { p_token: t, p_kelas: kelas, p_soal: soal }); },
   async aturPapanSkor(t, k, aktif) { return rpc('atur_papan_skor', { p_token: t, p_kelas: k, p_aktif: aktif }); },
   async resetDataDemo(t) { const r = await rpc('reset_data_demo', { p_token: t }); SNAP = null; return r; },
+  async ubahProfilGuru(t, d) { const r = await rpc('ubah_profil_guru', { p_token: t, p_data: d }); basi(); return r; },
   async simpanProfil(t, av, foto) { const r = await rpc('simpan_profil', { p_token: t, p_avatar: av, p_foto: foto }); basi(); return r; },
   detakSiswa: t => rpc('detak_siswa', { p_token: t }),
   siswaOnline: t => rpc('siswa_online', { p_token: t }),
@@ -3418,11 +3442,11 @@ const TEMA_ = {
   lab: { nama: 'Lab Genetika', ket: 'DNA dan tabung reaksi', bar: ['#26333f', '#0c1115'],
     w: ['#fff3c9', '#ffd766', '#26303a', '#f0c14f', '#4b6378'], m: ['#1a232c', '#33434f', '#fff6da', '#2a3742', '#101820'],
     siswa: 'Tiap tugas mengisi satu tabung reaksi. Tabungnya berbuih setelah dinilai.', kosong: 'Tabung pertamamu akan muncul di sini.', guru: 'tinggi isi tabung reaksi',
-    latar: () => dna_() + hias_('right:12px;top:14px;width:88px', LENSA, 'apung'),
-    tanah: `<svg class="pg-bukit meja" viewBox="0 0 400 128" preserveAspectRatio="none" aria-hidden="true"><path d="M0 74H400V128H0z" fill="var(--bukit2)"/><path d="M0 74H400V80H0z" fill="#fff" fill-opacity=".3"/></svg>`,
+    latar: () => dna_() + hias_('right:10px;top:12px;width:76px', LENSA, 'apung'),
+    tanah: `<svg class="pg-bukit meja-lab" viewBox="0 0 400 128" preserveAspectRatio="none" aria-hidden="true"><path d="M0 74H400V128H0z" fill="var(--bukit2)"/><path d="M0 74H400V80H0z" fill="#fff" fill-opacity=".3"/></svg>`,
     benda(tahap, tinggi, i){
       const w = ['#e2452b', '#2f9e68', '#3f8fd6', '#a14fd0', '#f08a1d'][i % 5];
-      const isi = !tahap ? 9 : tahap === 1 ? 26 : 26 + 34 * tinggi, y = 86 - isi, k = 'pl' + ++noPola_;
+      const isi = !tahap ? 16 : tahap === 1 ? 26 : 26 + 34 * tinggi, y = 86 - isi, k = 'pl' + ++noPola_;
       return `<clipPath id="${k}"><path d="M12 12h20v64a10 10 0 0 1-20 0z"/></clipPath><path d="M12 12h20v64a10 10 0 0 1-20 0z" fill="#fff" fill-opacity=".72"/>
         <g clip-path="url(#${k})"><rect x="10" y="${y}" width="24" height="${isi + 4}" fill="${w}"/>${tahap === 2 ? titik_([[17, y + 9], [26, y + 16], [19, y + 25], [27, y + 32]], 2.4, 'rgba(255,255,255,.75)') : ''}</g>
         ${tahap === 2 ? titik_([[17, y - 1], [23, y - 3], [28, y]], 4, '#fff') : ''}<path d="M12 12h20v64a10 10 0 0 1-20 0z" fill="none" stroke="#4b6378" stroke-width="2.5"/><path d="M9 12h26" stroke="#4b6378" stroke-width="5" stroke-linecap="round"/><path d="M17 20v44" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round"/>`;
@@ -3526,7 +3550,7 @@ function modal(judul, isi, ok, batal){
 function tanya(msg){ return modal('Konfirmasi', `<p>${esc(msg).replace(/\n/g, '<br>')}</p>`, 'Ya', 'Batal'); }
 function info(judul, msg){ return modal(judul, `<p>${esc(msg).replace(/\n/g, '<br>')}</p>`, 'Tutup', ''); }
 /* Dialog isian: baru tertutup setelah berhasil disimpan, supaya ketikan tidak hilang saat ada kesalahan. Hasilnya true bila tersimpan. */
-function dialogIsi_(judul, isi, simpan, ok){
+function dialogIsi_(judul, isi, simpan, ok, siap){
   const p = modal(judul, isi, ok), bOk = $('#mOk'), bBatal = $('#mBatal'), tutup = bOk.onclick;
   bOk.onclick = async () => {
     bOk.disabled = bBatal.disabled = true;
@@ -3534,6 +3558,7 @@ function dialogIsi_(judul, isi, simpan, ok){
     catch(e){ toast(e.message, true); if (!S.user) bBatal.onclick(); }
     finally { bOk.disabled = bBatal.disabled = false; }
   };
+  if (siap) siap();
   return p;
 }
 /** Pesan yang jelas bila file SQL terbaru belum dijalankan. */
@@ -4081,7 +4106,8 @@ async function gBeranda(){
           <dt>Jumlah Siswa</dt><dd>${totalSiswa}</dd>
           <dt>Sekolah</dt><dd>${esc(KONFIG.NAMA_SEKOLAH || '-')}</dd>
         </dl>
-          <button class="btn garis sm" style="margin-top:14px" onclick="go('akun')">Ubah foto dan kata sandi</button></details>
+          <div class="row" style="margin-top:14px">${S.user.demo ? '' : '<button class="btn sm" onclick="act.ubahProfilGuru()">Ubah data guru</button>'}
+          <button class="btn garis sm" onclick="go('akun')">Ubah foto dan kata sandi</button></div></details>
       </div>
     </div>`;
   hitungNaik_();
@@ -6362,8 +6388,12 @@ function perbaruiProfil_(d){
   if (S.user.avatar !== d.profil.avatar || S.user.foto !== d.profil.foto) {
     S.user.avatar = d.profil.avatar; S.user.foto = d.profil.foto; store('tugas_sesi', S.user); tampilAvatarAtas();
   }
-  // nama, NISN, atau kelas diubah guru setelah siswa masuk
   const p = d.profil;
+  // nama guru diubah, mungkin dari perangkat lain
+  if (S.user.role === 'guru' && p.nama && S.user.nama !== p.nama) {
+    S.user.nama = p.nama; store('tugas_sesi', S.user); tampilNama_(); tampilAvatarAtas();
+  }
+  // nama, NISN, atau kelas diubah guru setelah siswa masuk
   if (S.user.role === 'siswa' && p.idKelas && ['nama', 'nis', 'idKelas', 'kelas'].some(k => S.user[k] !== p[k])) {
     ['nama', 'nis', 'idKelas', 'kelas'].forEach(k => { S.user[k] = p[k]; });
     store('tugas_sesi', S.user); tampilNama_();
@@ -6376,6 +6406,8 @@ async function vAkun(){
   const kom = S.user.role === 'guru' ? S.g.komentarCepat : [];
   main.innerHTML = `
     ${S.user.demo ? '<div class="card"><b>Akun demo</b><p class="small muted" style="margin:4px 0 0">Ganti kata sandi, foto profil, tambah guru, tambah siswa, dan unggah file dinonaktifkan di akun ini.</p></div>' : kartuProfil_()}
+    ${S.user.role === 'guru' && !S.user.demo ? `<div class="card"><div class="item-head"><div><h2>Data guru</h2><div>${esc(S.user.nama)}</div><div class="muted small">Username ${esc(S.g.profil.username || '-')}</div></div>
+      <button class="btn" onclick="act.ubahProfilGuru()">Ubah data guru</button></div></div>` : ''}
     ${kartuTampilan_()}
     ${kartuPasang_(false)}
     ${S.user.role === 'siswa' ? `<div class="card"><h2>Notifikasi</h2>${DEMO ? '<p class="small muted" style="margin:0">Notifikasi HP aktif di aplikasi asli (bukan demo).</p>'
@@ -8444,6 +8476,33 @@ const act = {
     if ($('#pBaru').value !== $('#pBaru2').value) throw new Error('Ulangan sandi baru tidak sama.');
     await call('gantiSandi', S.user.token, $('#pLama').value, $('#pBaru').value);
     ['#pLama','#pBaru','#pBaru2'].forEach(s => $(s).value = ''); toast('Sandi berhasil diganti');
+  }),
+  ubahProfilGuru: () => jalan(async () => {
+    await pastikanGuru();
+    const p = S.g.profil, kelas = S.g.kelas, lama = p.username || '';
+    let hasil;
+    if (!await dialogIsi_('Ubah data guru', `
+      <label>Nama lengkap dan gelar<input id="pgNama" maxlength="100" autocomplete="off" value="${esc(p.nama)}"></label>
+      <label>Username<input id="pgUser" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(lama)}"></label>
+      <div id="pgKunci" hidden><label>Kata sandi Anda<input id="pgSandi" type="password" autocomplete="current-password"></label>
+        <p class="small muted">Diperlukan untuk mengganti username. Mulai berikutnya, masuk dengan username baru dan kata sandi yang sama.</p></div>
+      ${kelas.length ? `<b style="display:block;margin-top:16px">Mata pelajaran tiap kelas</b>${kelas.map(k => `<label>${esc(k.nama)}<input data-pgmapel="${k.id}" maxlength="80" autocomplete="off" value="${esc(k.mapel)}" placeholder="mis. Biologi"></label>`).join('')}` : ''}
+      <p class="small muted">Jumlah kelas dan siswa dihitung otomatis.</p>`, async () => {
+      const mapel = {};
+      $$('#mIsi [data-pgmapel]').forEach(i => {
+        const k = kelas.find(x => x.id === i.dataset.pgmapel);
+        if (i.value.trim() !== k.mapel) mapel[k.id] = i.value.trim();
+      });
+      hasil = await perluSql_(call('ubahProfilGuru', S.user.token, { nama: $('#pgNama').value, username: $('#pgUser').value, sandi: $('#pgSandi').value, mapel: mapel }));
+    }, 'Simpan', () => {
+      $('#pgUser').oninput = e => { $('#pgKunci').hidden = e.target.value.trim() === lama; };
+      pasangMata($('#mIsi'));
+    })) return;
+    S.g = null; S.user.nama = hasil.nama; store('tugas_sesi', S.user); tampilNama_(); tampilAvatarAtas();
+    toast('Data guru diperbarui' + (hasil.username !== lama ? '. Username baru: ' + hasil.username : ''));
+    if (S.tab === 'akun') return vAkun();
+    await gBeranda();
+    const kartu = $('.data-guru'); if (kartu) kartu.open = true;
   }),
   tambahKom: () => jalan(async () => {
     const v = $('#kBaru').value.trim(); if (!v) return;
