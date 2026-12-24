@@ -164,8 +164,81 @@ const pkKosong_ = () => ({ data: [], jwb: {}, simpul: '', benih: String(Math.ran
 const pkTenang_ = () => !!(TENANG && TENANG.matches);
 function pkSimpan_(){
   const L = S.lab, st = pkSemua_();
+  if (!pkGuru_()) { L.st.ubah = Date.now() + Math.random(); pkJadwalKirim_(3000); }
   st[L.id] = L.st; store(pkKunci_(), st);
 }
+
+/* ---------- Simpanan di server, supaya bisa dilanjutkan di perangkat lain ----------
+   Tiap praktikum menyimpan srv (versi server yang terakhir dilihat perangkat ini) dan ubah (penanda ada
+   perubahan yang belum terkirim). Tanpa file SQL-nya, pekerjaan tetap hanya di perangkat dan nilainya diambil dari server. */
+let prosesSinkron_ = null, jamKirim_ = 0, sedangKirim_ = false;
+const pkServer_ = () => !!(S.labSinkron && S.user && S.labSinkron.id === S.user.id && S.labSinkron.ada);
+const pkIsi_ = x => ({ data: x.data || [], jwb: x.jwb || {}, simpul: x.simpul || '', benih: x.benih, skor: x.skor, selesai: x.selesai });
+const pkBobot_ = x => (x.selesai ? 1e6 : 0) + ((x.data || []).length + Object.keys(x.jwb || {}).length) * 1000 + String(x.simpul || '').trim().length;
+/** kerja = { isi, ubah } dari server. Bila keduanya berubah, yang lebih lengkap dipakai. */
+function pkGabung_(lokal, kerja){
+  if (!kerja || (lokal && lokal.srv >= kerja.ubah)) return lokal;
+  const belum = lokal && (lokal.ubah || (!lokal.srv && pkBobot_(lokal)));
+  if (belum && pkBobot_(lokal) > pkBobot_(kerja.isi)) return Object.assign({}, lokal, { srv: kerja.ubah, ubah: lokal.ubah || 1 });
+  const x = Object.assign(pkKosong_(), kerja.isi, { srv: kerja.ubah });
+  const nilai = [lokal && lokal.terbaik, x.selesai ? x.skor : null].filter(n => n != null);
+  if (nilai.length) x.terbaik = Math.max(...nilai);
+  if (lokal && lokal.belumKirim) x.belumKirim = true;
+  return x;
+}
+/** Praktikum yang sedang terbuka ikut memakai hasil penggabungan. */
+function pkPakai_(id, x){
+  const L = S.lab; if (!L || L.id !== id || !x) return;
+  const beda = JSON.stringify(pkIsi_(L.st)) !== JSON.stringify(pkIsi_(x));
+  L.st = Object.assign(pkKosong_(), x);
+  if (beda) { L.u = null; L.tahap = pkTahapAwal_(L.st); renderLab_(); toast('Pekerjaanmu dari perangkat lain dimuat'); }
+}
+function pkSinkron_(){
+  if (pkGuru_()) return Promise.resolve();
+  if (prosesSinkron_) return prosesSinkron_;
+  const saya = S.user.id;
+  if (S.labSinkron && S.labSinkron.id === saya && Date.now() - S.labSinkron.w < 60000) return Promise.resolve();
+  return prosesSinkron_ = call('dataLab', S.user.token).then(d => {
+    if (!S.user || S.user.id !== saya) return;
+    S.labSinkron = { id: saya, w: Date.now(), ada: !!d.kerja };
+    const st = pkSemua_();
+    Object.keys(PK_LAB).forEach(id => {
+      let x = pkGabung_(st[id], d.kerja && d.kerja[id]);
+      const nilai = d.skor[id];
+      if (nilai != null && !(x && x.terbaik >= nilai)) x = Object.assign(x || pkKosong_(), { terbaik: nilai });
+      if (!x) return;
+      if (x.terbaik != null && !(nilai >= x.terbaik)) x.belumKirim = true;
+      if (d.kerja && !d.kerja[id] && !x.ubah && pkBobot_(x)) x.ubah = 1; // dikerjakan sebelum ada simpanan di server
+      st[id] = x;
+    });
+    store(pkKunci_(), st);
+    if (S.lab) pkPakai_(S.lab.id, st[S.lab.id]);
+    pkSusulkan_(st); pkKirim_();
+  }).finally(() => { prosesSinkron_ = null; });
+}
+function pkJadwalKirim_(ms){ clearTimeout(jamKirim_); jamKirim_ = setTimeout(pkKirim_, ms); }
+async function pkKirim_(){
+  clearTimeout(jamKirim_);
+  if (!S.user || pkGuru_() || !pkServer_()) return;
+  if (sedangKirim_) return pkJadwalKirim_(1500);
+  sedangKirim_ = true;
+  const saya = S.user.id;
+  try {
+    for (const id of Object.keys(PK_LAB)) {
+      const x = pkSemua_()[id]; if (!x || !x.ubah) continue;
+      let r;
+      try { r = await call('simpanLab', S.user.token, id, pkIsi_(x), x.srv || 0); }
+      catch (e) { if (e.luring || !S.user) return; continue; } // penandanya tetap ada, dicoba lagi nanti
+      if (!S.user || S.user.id !== saya) return;
+      const st = pkSemua_(), y = st[id]; if (!y) continue;
+      if (r.beda) { st[id] = pkGabung_(y, r); if (st[id].ubah) pkJadwalKirim_(1500); }
+      else { y.srv = r.ubah; if (y.ubah === x.ubah) delete y.ubah; }
+      store(pkKunci_(), st); pkPakai_(id, st[id]);
+    }
+  } finally { sedangKirim_ = false; }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) pkKirim_(); });
+window.addEventListener('online', () => { if (S.user && S.tab === 'lab') pkSinkron_().then(pkKirim_, () => {}); });
 const pkJumlah_ = L => Math.min(L.E.target[0], L.st.data.length);
 const pkCukup_ = L => L.st.data.length >= L.E.target[0];
 /** Menggambar tiap bingkai selama layar percobaan ini masih terbuka. */
@@ -214,11 +287,15 @@ const pkPetak_ = (st, id) => {
 async function tampilLab_(){
   S.lab = null;
   if (pkGuru_()) return gLab();
+  pkGambarDaftar_();
+  await pkSinkron_().catch(() => {}); // tanpa sinyal, yang ada di perangkat tetap bisa dikerjakan
+  if (S.user && S.tab === 'lab' && !S.lab) pkGambarDaftar_();
+}
+function pkGambarDaftar_(){
   const st = pkSemua_(), ids = Object.keys(PK_LAB), n = ids.filter(i => st[i] && st[i].terbaik != null).length;
   main.innerHTML = `<div class="card"><div class="item-head"><h2>Pilih praktikum</h2><b style="white-space:nowrap">${n}/${ids.length} selesai</b></div>
-      <p class="small muted" style="margin:0">Lakukan percobaan, catat datanya, jawab pertanyaan, lalu tulis kesimpulan. Laporannya bisa diunduh dalam bentuk Word untuk dikumpulkan. Pekerjaanmu tersimpan di perangkat ini.</p></div>
+      <p class="small muted" style="margin:0">Lakukan percobaan, catat datanya, jawab pertanyaan, lalu tulis kesimpulan. Laporannya bisa diunduh dalam bentuk Word untuk dikumpulkan. ${pkServer_() ? 'Pekerjaanmu tersimpan di akunmu dan bisa dilanjutkan di perangkat lain.' : 'Pekerjaanmu tersimpan di perangkat ini.'}</p></div>
     ${pkDaftar_(st)}`;
-  pkSusulkan_(st);
 }
 /** Nilai yang belum sampai ke server, misalnya karena sinyal hilang, dikirim lagi. */
 function pkSusulkan_(st){
@@ -603,18 +680,24 @@ PK_COBA.silang = (L, el) => {
 const pkLagi_ = () => PK_COBA[S.lab.id](S.lab, $('#pkAlat'));
 /** Setelan dikunci selama percobaan yang memakai waktu sedang berjalan. */
 function pkKunciAlat_(ya){ $$('#pkAtur input, #pkAtur button, #pkMulai').forEach(b => b.disabled = ya); }
+const pkTahapAwal_ = st => st.selesai ? 3 : st.data.length ? 2 : 1;
 Object.assign(act, {
   pkBuka(id){
-    const st = pkSemua_()[id];
-    S.lab = { id, E: PK_LAB[id], st: Object.assign(pkKosong_(), st), tahap: st && st.selesai ? 3 : st && (st.data || []).length ? 2 : 1 };
+    // pekerjaan dari server sedang diambil: tunggu sebentar supaya tidak mulai dari kosong
+    if (prosesSinkron_ && !S.labTunggu) {
+      S.labTunggu = true;
+      return Promise.race([prosesSinkron_.catch(() => {}), new Promise(ok => setTimeout(ok, 4000))]).then(() => { if (S.user && S.tab === 'lab' && !S.lab) act.pkBuka(id); S.labTunggu = false; });
+    }
+    const st = Object.assign(pkKosong_(), pkSemua_()[id]);
+    S.lab = { id, E: PK_LAB[id], st, tahap: pkTahapAwal_(st) };
     LANGKAH++; jejak_('lab/'); document.body.classList.add('main-game'); window.scrollTo(0, 0); renderLab_();
   },
   pkTahap(n){ S.lab.tahap = n; window.scrollTo(0, 0); renderLab_(); },
   pkTugas(){ const E = S.lab.E; S.isiTugas = { judul: 'Laporan Praktikum: ' + E.nama, desk: `Buka menu Lab Virtual, pilih ${E.nama}, lalu kerjakan sampai selesai. Tekan "Unduh laporan (Word)" dan unggah filenya di sini.` }; go('tugas'); },
   pkUlang: () => jalan(async () => {
     if (!await tanya('Data, jawaban, dan kesimpulan praktikum ini akan dihapus.' + (S.lab.st.terbaik != null ? ' Nilai terbaikmu tetap tersimpan.' : '') + ' Ulang dari awal?')) return;
-    const L = S.lab, { terbaik, belumKirim } = L.st;
-    L.st = pkKosong_(); if (terbaik != null) L.st.terbaik = terbaik; if (belumKirim) L.st.belumKirim = true;
+    const L = S.lab, { terbaik, belumKirim, srv } = L.st;
+    L.st = pkKosong_(); if (terbaik != null) L.st.terbaik = terbaik; if (belumKirim) L.st.belumKirim = true; if (srv) L.st.srv = srv;
     L.u = null; pkSimpan_(); act.pkTahap(2);
   }),
   pkJawab(i, n){ const L = S.lab; if (L.st.jwb[i] != null) return; L.st.jwb[i] = L.E.soal[i][1][n]; pkSimpan_(); const y = window.scrollY; renderLab_(); window.scrollTo(0, y); },
@@ -625,7 +708,7 @@ Object.assign(act, {
     if (st.simpul.trim().length < 20) { toast('Tulis kesimpulanmu dulu, minimal satu kalimat', true); $('#pkSimpul').focus(); return; }
     st.skor = L.E.soal.filter((q, i) => st.jwb[i] === q[1][0]).length * 20; st.selesai = hariIni();
     st.terbaik = Math.max(st.terbaik == null ? 0 : st.terbaik, st.skor); st.belumKirim = true;
-    pkSimpan_(); API_LAB_(L.id, st.terbaik); renderLab_(); $('#pkHasil').scrollIntoView({ block: 'center' });
+    pkSimpan_(); pkKirim_(); API_LAB_(L.id, st.terbaik); renderLab_(); $('#pkHasil').scrollIntoView({ block: 'center' });
     if (st.skor >= 80) rayakan_();
   },
   pkWord: () => jalan(async () => { const L = S.lab; if (L.st.simpul.trim().length < 20) throw new Error('Kesimpulannya masih kosong. Tulis dulu, lalu unduh.'); unduhBlob_(pkDokumen_(L), `Laporan ${L.E.nama} - ${S.user.nama}.docx`); toast('Laporan diunduh'); }),
