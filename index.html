@@ -3025,7 +3025,7 @@ function load(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ 
 /* ================= Tampilan hidup ================= */
 const TENANG = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
 const WARNA_TAB = { beranda: '#3246b8', jadwal: '#2563eb', umum: '#b45309', tugas: '#c2317f', materi: '#0f766e', presensi: '#15803d',
-  game: '#7c3aed', nilai: '#3246b8', sikap: '#be123c', laporan: '#15803d', kelas: '#0e7490', wali: '#a21caf', akun: '#4b5a8c', tanya: '#9333ea', tukin: '#0f766e' };
+  game: '#7c3aed', nilai: '#3246b8', sikap: '#be123c', laporan: '#15803d', kelas: '#0e7490', wali: '#a21caf', akun: '#4b5a8c', tanya: '#9333ea', tukin: '#0f766e', lab: '#0369a1' };
 const WARNA_BUNGA = ['#f0569f', '#ffc83d', '#ff7a59', '#9b6bff', '#ffffff'];
 function faseHari_(){
   if (document.body.classList.contains('gelap')) return 'malam';
@@ -3630,6 +3630,7 @@ const IKON = {
   game: '<path d="M7 7h10a5 5 0 0 1 5 5.4l-.4 3.4a2.7 2.7 0 0 1-4.8 1.3L15 15H9l-1.8 2.1a2.7 2.7 0 0 1-4.8-1.3L2 12.4A5 5 0 0 1 7 7z"/><path d="M8 9.5v3M6.5 11h3M15.5 10h.01M17.5 12h.01"/>',
   tanya: '<path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M9.8 8.6a2.3 2.3 0 1 1 3.3 2.1c-.7.3-1.1.8-1.1 1.4M12 14.4h.01"/>',
   tukin: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16.5h7M12 12.5v4"/>',
+  lab: '<path d="M9 3h6M10 3v6L4.6 18.2A1.9 1.9 0 0 0 6.3 21h11.4a1.9 1.9 0 0 0 1.7-2.8L14 9V3"/><path d="M7.5 14.5h9"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
   palet: '<path d="M12 3a9 9 0 1 0 0 18c1.7 0 2-1.2 1.4-2.3-.7-1.4.2-2.7 1.8-2.7H17a4 4 0 0 0 4-4c0-5-4-9-9-9z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01"/>',
   tema: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
@@ -3656,9 +3657,9 @@ function masuk(u){
   $('#kakiSekolah').textContent = NAMA_SEKOLAH;
   $('#kakiPeran').textContent = u.role === 'guru' ? 'Masuk sebagai guru' : 'Siswa ' + (u.kelas || '') + ' · NISN ' + (u.nis || '');
   const menu = u.role === 'guru'
-    ? [['beranda','Beranda','rumah'],['h','PEMBELAJARAN'],['jadwal','Jadwal Mengajar'],['materi','Bank Materi'],['tugas','Tugas & Kuis'],['tanya','Pertanyaan Siswa'],['game','Game Siswa'],
+    ? [['beranda','Beranda','rumah'],['h','PEMBELAJARAN'],['jadwal','Jadwal Mengajar'],['materi','Bank Materi'],['tugas','Tugas & Kuis'],['tanya','Pertanyaan Siswa'],['lab','Lab Virtual'],['game','Game Siswa'],
        ['h','KELAS'],['kelas','Kelas & Siswa'],['presensi','Presensi & Jurnal'],['umum','Pengumuman'],['h','PENILAIAN'],['nilai','Nilai'],['sikap','Catatan Sikap'],['laporan','Laporan Orang Tua'],['h','TUGAS TAMBAHAN'],['wali','Wali Kelas'],['h','LAPORAN KINERJA'],['tukin','Laporan Tukin'],['h','AKUN'],['akun','Pengaturan','atur']]
-    : [['beranda','Beranda'],['tugas','Tugas Saya'],['materi','Materi'],['game','Game Biologi'],['nilai','Nilai & Kehadiran'],['h','AKUN'],['akun','Akun']];
+    : [['beranda','Beranda'],['tugas','Tugas Saya'],['materi','Materi'],['lab','Lab Virtual'],['game','Game Biologi'],['nilai','Nilai & Kehadiran'],['h','AKUN'],['akun','Akun']];
   S.label = {}; S.ikonTab = {};
   menu.forEach(m => { if (m[0] !== 'h') { S.label[m[0]] = m[1]; S.ikonTab[m[0]] = m[2] || m[0]; } });
   $('#nav').innerHTML = menu.map(m => m[0] === 'h' ? `<div class="nav-h">${m[1]}</div>`
@@ -3719,7 +3720,7 @@ window.addEventListener('beforeunload', e => { if (S.user && adaUbah_()){ e.prev
 function keluar(diam, yakin){
   if (!diam && !yakin && adaUbah_()) return pindah_(() => keluar(false, true));
   if (S.user && !diam) call('logout', S.user.token).catch(() => {});
-  S.user = null; S.g = null; S.online = null; S.notif = null; S.lencana = null; S.dgame = null; S.sdata = null; S.game = null; S.w = null; S.waliUbah = false; store('tugas_sesi');
+  S.user = null; S.g = null; S.online = null; S.notif = null; S.lencana = null; S.dgame = null; S.sdata = null; S.game = null; S.lab = null; S.w = null; S.waliUbah = false; store('tugas_sesi');
   cacheCfg_('akun', null);
   $('#vApp').hidden = true; $('#vLogin').hidden = false; main.innerHTML = '';
   document.body.classList.remove('siswa', 'guru'); tutupMenuProfil();
@@ -3733,13 +3734,31 @@ function go(tab, yakin){
   setCrumb(S.label[tab]);
   window.scrollTo(0, 0);
   const r = S.user.role === 'guru'
-    ? {beranda: gBeranda, jadwal: gJadwal, umum: gUmum, tugas: gTugas, materi: gMateri, tanya: gTanya, presensi: gPresensi, game: gGame, nilai: gNilai, sikap: gSikap, laporan: gLaporan, wali: gWali, tukin: gTukin, kelas: gKelas, akun: vAkun}
-    : {beranda: sBeranda, tugas: sTugas, materi: sMateri, game: sGame, nilai: sNilai, akun: vAkun};
+    ? {beranda: gBeranda, jadwal: gJadwal, umum: gUmum, tugas: gTugas, materi: gMateri, tanya: gTanya, presensi: gPresensi, lab: vLab, game: gGame, nilai: gNilai, sikap: gSikap, laporan: gLaporan, wali: gWali, tukin: gTukin, kelas: gKelas, akun: vAkun}
+    : {beranda: sBeranda, tugas: sTugas, materi: sMateri, lab: vLab, game: sGame, nilai: sNilai, akun: vAkun};
   if (S.user.role === 'siswa' && S.user.wajibGanti) return tampilWajibGanti();
-  S.tab = tab; S.game = null; document.body.classList.remove('main-game');
+  S.tab = tab; S.game = null; S.lab = null; document.body.classList.remove('main-game');
   main.classList.remove('diam'); main.innerHTML = MUAT_;
   jalan(async () => { await r[tab](); setTimeout(() => { if (S.tab === tab) main.classList.add('diam'); }, 900); });
 }
+
+/* ================= Lab Virtual ================= */
+const BERKAS_LAB = 'lab.js?v=1'; // naikkan nomornya (juga di sw.js) setiap kali lab.js berubah
+let prosesLab_ = null;
+async function vLab(){
+  if (!prosesLab_) prosesLab_ = new Promise((ok, gagal) => {
+    const s = document.createElement('script');
+    s.src = BERKAS_LAB; s.onload = ok; s.onerror = () => { prosesLab_ = null; s.remove(); gagal(new Error('Lab Virtual belum bisa dimuat.')); };
+    document.head.appendChild(s);
+  });
+  try { await prosesLab_; } catch (e) {
+    if (S.tab === 'lab') main.innerHTML = '<div class="card"><p>Lab Virtual belum bisa dimuat. Periksa koneksi internet, lalu coba lagi.</p><button class="btn" onclick="go(\'lab\')">Coba lagi</button></div>';
+    return;
+  }
+  if (S.user && S.tab === 'lab') await tampilLab_();
+}
+const kartuLab_ = () => `<button class="card" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:block" onclick="go('lab')"><div class="tng"><span class="ik" style="background:#e0f2fe;color:#0369a1">${ikon('lab', 22)}</span>
+  <div class="grow"><b>Lab Virtual</b><div class="small muted">Mikroskop, fotosintesis, uji makanan, dan praktikum lain</div></div><span class="muted" aria-hidden="true">›</span></div></button>`;
 
 /* ================= GURU: Beranda ================= */
 async function gBeranda(){
@@ -3975,6 +3994,11 @@ async function gTugas(){
       </div>`;
     }).join('') : '<p class="muted">Belum ada tugas.</p>'}`;
   if (d.kelas.length) act.ubahJenis();
+  if (S.isiTugas && d.kelas.length) { // dari Lab Virtual: formulir sudah terisi
+    $('details.buat').open = true; $('#tJudul').value = S.isiTugas.judul; $('#tDesk').value = S.isiTugas.desk;
+    toast('Formulir sudah terisi. Atur kelas dan tenggatnya.');
+  }
+  S.isiTugas = null;
 }
 
 function renderPantau(filter, scroll){
@@ -5112,6 +5136,7 @@ async function sBeranda(){
       return baru.length ? `<div class="card"><div class="tng"><span class="ik" style="background:#cffafe;color:#0e7490">${ikon('tugas', 22)}</span>
         <div class="grow"><b>${baru.length} latihan baru dari guru</b><div class="small muted">${esc(baru[0].judul)}${baru.length > 1 ? ' dan lainnya' : ''} · tidak dinilai</div></div>
         <button class="btn sec sm" onclick="act.mulaiLatihan('${baru[0].id}')">Coba</button></div></div>` : ''; })()}
+    ${kartuLab_()}
     <h3 class="sec-s">Tenggat terdekat</h3>
     ${dekat.length ? dekat.map((t, i) => `<div class="card ${i === 0 && new Date(t.tenggat) - Date.now() <= 2 * 864e5 ? 'mendesak' : ''}">
       <div class="tng ${i === 0 ? 'utama' : ''}">${ikT(t)}
@@ -5262,6 +5287,7 @@ async function gMateri(){
 async function sMateri(){
   const d = S.sdata = await call('siswaData', S.user.token);
   main.innerHTML = `<div class="card"><h2>Materi pelajaran</h2><div class="muted small">Materi yang dibagikan guru untuk kelas ${esc(S.user.kelas || '')}.</div></div>
+    ${kartuLab_()}
     ${(d.materi || []).map(m => `<div class="card item"><b>${esc(m.judul)}</b><div class="muted small">${tgl(m.dibuat)}</div>
       ${m.deskripsi ? `<p class="pre">${esc(m.deskripsi)}</p>` : ''}${linkMateri(m)}
       ${m.kartu && m.kartu.length ? `<button class="btn" style="margin-top:12px;background:#a16207" onclick="act.mulaiKartu('${m.id}')">${ikon('materi', 18)} Belajar dengan kartu (${m.kartu.length})</button>` : ''}${kotakTanya_('materi', m.id)}</div>`).join('') || '<div class="card"><p class="muted">Belum ada materi.</p></div>'}
@@ -7095,7 +7121,7 @@ const NAMA_GAME = { tts: 'Teka-teki silang', lari: 'Lari Sel', tebak: 'Tebak Kat
 const BINTANG = { tts: [50, 75, 95], lari: [150, 350, 700], tebak: [40, 65, 85], organ: [120, 200, 250], rantai: [60, 100, 140], memori: [40, 65, 85], kilat: [60, 140, 220], pilah: [100, 220, 400], kebun: [3, 10, 25], imun: [250, 500, 700], labirin: [150, 400, 800] };
 const bintang_ = (g, skor) => BINTANG[g].filter(b => skor >= b).length;
 const jumlahBintang_ = skor => Object.keys(skor || {}).reduce((a, g) => a + (BINTANG[g] ? bintang_(g, skor[g].terbaik) : 0), 0);
-const jumlahMain_ = skor => Object.keys(skor || {}).reduce((a, g) => a + skor[g].kali, 0);
+const jumlahMain_ = skor => Object.keys(skor || {}).reduce((a, g) => a + (NAMA_GAME[g] ? skor[g].kali : 0), 0); // nilai Lab Virtual (pk…) tidak dihitung
 function gambarBintang_(n){ return `<span class="bintang" role="img" aria-label="${n} dari 3 bintang">${'★'.repeat(n)}<span>${'★'.repeat(3 - n)}</span></span>`; }
 function urutPapan_(siswa, game){
   const v = s => game ? (s.skor[game] ? s.skor[game].terbaik : -1) : jumlahBintang_(s.skor);
@@ -7128,7 +7154,7 @@ async function gGame(idK){
   const id = pilihKelas('gameKelas');
   if (!id) { main.innerHTML = '<div class="card"><p class="muted">Belum ada kelas.</p></div>'; return; }
   const d = S.dgameG = await call('dataGame', S.user.token, id), main_ = d.siswa.filter(s => jumlahMain_(s.skor)), belum = d.siswa.filter(s => !jumlahMain_(s.skor));
-  const akhir = s => Object.values(s.skor).map(x => x.terakhir).sort().pop();
+  const gameSaja = s => Object.keys(s.skor).filter(g => NAMA_GAME[g]), akhir = s => gameSaja(s).map(g => s.skor[g].terakhir).sort().pop();
   const kelas = S.g.kelas;
   main.innerHTML = chipsKelas(id, 'gGame') + `
     <div class="card"><h2>Soal game dari guru</h2>
@@ -7143,7 +7169,7 @@ async function gGame(idK){
       <div id="papanIsi">${isiPapan_(d, S.papanG || '', '', 99)}</div></div>
     <div class="card"><h2>Siapa yang aktif bermain</h2>
       <p class="small muted">${main_.length} dari ${d.siswa.length} siswa sudah bermain.</p>
-      ${main_.length ? `<div class="tbl-wrap" style="margin:0"><table><thead><tr><th class="nama">Nama</th><th>Bintang</th><th>Main</th><th>Game</th><th>Terakhir</th></tr></thead><tbody>${main_.slice().sort((a, b) => jumlahMain_(b.skor) - jumlahMain_(a.skor)).map(s => `<tr><td class="nama">${esc(s.nama)}</td><td>${jumlahBintang_(s.skor)}</td><td>${jumlahMain_(s.skor)}×</td><td>${Object.keys(s.skor).length}</td><td>${tglPendek(akhir(s).slice(0, 10))}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      ${main_.length ? `<div class="tbl-wrap" style="margin:0"><table><thead><tr><th class="nama">Nama</th><th>Bintang</th><th>Main</th><th>Game</th><th>Terakhir</th></tr></thead><tbody>${main_.slice().sort((a, b) => jumlahMain_(b.skor) - jumlahMain_(a.skor)).map(s => `<tr><td class="nama">${esc(s.nama)}</td><td>${jumlahBintang_(s.skor)}</td><td>${jumlahMain_(s.skor)}×</td><td>${gameSaja(s).length}</td><td>${tglPendek(akhir(s).slice(0, 10))}</td></tr>`).join('')}</tbody></table></div>` : ''}
       ${belum.length ? `<p class="small" style="margin:12px 0 0"><b>Belum bermain:</b> ${belum.map(s => esc(s.nama)).join(', ')}</p>` : ''}
       <p class="small muted" style="margin:10px 0 0">Skor dikirim dari HP siswa, jadi cocok untuk memberi semangat, bukan untuk nilai.</p></div>`;
 }
