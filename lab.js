@@ -209,7 +209,7 @@ const pkDaftar_ = st => PK_TOPIK.map(([judul, ids]) => `<h2 class="sec-title">${
 const pkPetak_ = (st, id) => {
   const E = PK_LAB[id], x = st[id] || {};
   return `<button class="petak" onclick="act.pkBuka('${id}')"><span class="g-gambar" style="background:${E.warna}"><svg viewBox="0 0 120 80" aria-hidden="true">${E.gbr}</svg></span>
-    <span class="g-isi"><b>${E.nama}</b><small>${E.ket}</small><small>${E.sma ? 'SMA' : 'SMP–SMA'}</small><small>${x.terbaik != null ? `<span class="pk-sudah">✓ Selesai, nilai ${x.terbaik}</span>` : (x.data || []).length ? 'Sedang dikerjakan' : 'Sekitar ' + E.waktu + ' menit'}</small></span></button>`;
+    <span class="g-isi"><b>${E.nama}</b><small>${E.ket}</small><small>${x.terbaik != null ? `<span class="pk-sudah">✓ Selesai, nilai ${x.terbaik}</span>` : (x.data || []).length ? 'Sedang dikerjakan' : 'Sekitar ' + E.waktu + ' menit'}</small></span></button>`;
 };
 async function tampilLab_(){
   S.lab = null;

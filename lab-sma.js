@@ -19,7 +19,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="gaya-lab-sma">
 </style>`);
 
 Object.assign(PK_LAB, {
-  mitosis: { nama: 'Mitosis Akar Bawang', sma: 1, warna: '#6d28d9', ket: 'Kenali fase pembelahan sel', waktu: 20,
+  mitosis: { nama: 'Mitosis Akar Bawang', warna: '#6d28d9', ket: 'Kenali fase pembelahan sel', waktu: 20,
     gbr: '<rect x="22" y="14" width="76" height="52" rx="8" fill="#ede9fe"/><path d="M26 40 60 20 94 40 60 60z" fill="none" stroke="#c4b5fd" stroke-width="1.5"/><path d="M50 24q-8 6-4 0M50 56q-8-6-4 0" stroke="#6d28d9"/><g stroke="#6d28d9" stroke-width="5" stroke-linecap="round" fill="none"><path d="M44 28l-8 6 8 4M44 44l-8 4 8 6M76 28l8 6-8 4M76 44l8 4-8 6"/></g>',
     tujuan: 'Mengenali fase-fase mitosis pada ujung akar bawang merah dan menghitung indeks mitosisnya.',
     alat: ['Ujung akar bawang merah', 'Asam klorida (HCl) 1 M untuk melunakkan jaringan', 'Pewarna asetokarmin', 'Mikroskop, kaca benda, dan kaca penutup'],
@@ -34,7 +34,7 @@ Object.assign(PK_LAB, {
       ['Mengapa digunakan ujung akar?', ['Terdapat meristem yang aktif membelah', 'Selnya sudah berhenti tumbuh', 'Selnya tidak berdinding', 'Banyak mengandung klorofil'], 'Meristem apikal di ujung akar terus membelah untuk memanjangkan akar.'],
       ['Kapan replikasi DNA berlangsung?', ['Fase S pada interfase', 'Profase', 'Metafase', 'Telofase'], 'DNA digandakan pada fase S, sebelum sel memasuki mitosis.']
     ] },
-  enzim: { nama: 'Enzim Katalase', sma: 1, warna: '#be123c', ket: 'Pengaruh suhu dan pH pada kerja enzim', waktu: 20,
+  enzim: { nama: 'Enzim Katalase', warna: '#be123c', ket: 'Pengaruh suhu dan pH pada kerja enzim', waktu: 20,
     gbr: '<path d="M46 12v48a14 14 0 0 0 28 0V12" fill="#fecdd3" stroke="#fff" stroke-width="3"/><g fill="#fff"><circle cx="53" cy="34" r="5"/><circle cx="62" cy="31" r="6"/><circle cx="68" cy="37" r="4"/><circle cx="56" cy="42" r="4"/><circle cx="64" cy="43" r="4"/></g><path d="M52 58q8-6 16 0-2 9-8 9t-8-9z" fill="#7f1d1d"/><path d="m104 6-26 14" stroke="#d6a56c" stroke-width="4" stroke-linecap="round"/><path d="M78 13c5 5 5 11 0 12-5-1-5-7 0-12z" fill="#fde047"/>',
     tujuan: 'Menyelidiki pengaruh suhu, pH, dan pemanasan terhadap kerja enzim katalase.',
     alat: ['Ekstrak hati ayam segar, hati yang direbus, dan kentang', 'Hidrogen peroksida (H₂O₂) 3%', 'Larutan HCl dan NaOH encer', 'Penangas air dan air es', 'Tabung reaksi, penggaris, dan lidi membara'],
@@ -50,7 +50,7 @@ Object.assign(PK_LAB, {
       ['Bagian enzim yang berikatan dengan substrat disebut …', ['Sisi aktif', 'Inhibitor', 'Produk', 'Ribosom'], 'Bentuk sisi aktif sesuai dengan substratnya, sehingga kerja enzim bersifat spesifik.'],
       ['Bagaimana enzim mempercepat reaksi?', ['Menurunkan energi aktivasi', 'Menaikkan suhu larutan', 'Menambah jumlah substrat', 'Ikut habis bereaksi'], 'Enzim adalah biokatalisator: energi aktivasi turun, sedangkan enzimnya tidak habis dan dapat dipakai kembali.']
     ] },
-  respirasi: { nama: 'Respirasi dan Respirometer', sma: 1, warna: '#0e7490', ket: 'Ukur oksigen yang dipakai makhluk hidup', waktu: 25,
+  respirasi: { nama: 'Respirasi dan Respirometer', warna: '#0e7490', ket: 'Ukur oksigen yang dipakai makhluk hidup', waktu: 25,
     gbr: '<path d="M14 34h34v30a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8z" fill="#cffafe" stroke="#fff" stroke-width="3"/><path d="M22 34V22h18v12" fill="#f59e0b"/><path d="M40 27h70" stroke="#fff" stroke-width="7"/><path d="M41 27h68" stroke="#0e7490" stroke-width="2.5"/><path d="M74 27h12" stroke="#ef4444" stroke-width="4"/><path d="M50 38v5m12-5v5m12-5v5m12-5v5m12-5v5" stroke="#fff" stroke-width="2"/><ellipse cx="30" cy="60" rx="9" ry="5" fill="#713f12"/><path d="m24 57-5-7m9 6-2-8" stroke="#713f12" stroke-width="2"/>',
     tujuan: 'Mengukur pemakaian oksigen oleh jangkrik dan kecambah, serta pengaruh massa dan suhunya.',
     alat: ['Respirometer sederhana', 'Jangkrik dan kecambah kacang hijau', 'Kristal KOH yang dibungkus kapas', 'Larutan eosin', 'Neraca, termometer, dan stopwatch'],
@@ -66,7 +66,7 @@ Object.assign(PK_LAB, {
       ['Untuk apa tabung tanpa makhluk hidup diuji?', ['Sebagai kontrol', 'Untuk menghemat jangkrik', 'Untuk menghasilkan oksigen', 'Untuk menghangatkan alat'], 'Kontrol memastikan gerakan eosin disebabkan oleh respirasi, bukan oleh perubahan suhu atau kebocoran.'],
       ['Tahap respirasi aerob yang paling banyak menghasilkan ATP adalah …', ['Transpor elektron', 'Glikolisis', 'Siklus Krebs', 'Dekarboksilasi oksidatif'], 'Transpor elektron berlangsung di membran dalam mitokondria. Oksigen menjadi penerima elektron terakhir dan membentuk air.']
     ] },
-  potometer: { nama: 'Transpirasi Tumbuhan', sma: 1, warna: '#4d7c0f', ket: 'Ukur penguapan daun dengan potometer', waktu: 20,
+  potometer: { nama: 'Transpirasi Tumbuhan', warna: '#4d7c0f', ket: 'Ukur penguapan daun dengan potometer', waktu: 20,
     gbr: '<path d="M34 70V30" stroke="#bbf7d0" stroke-width="4"/><g fill="#86efac"><ellipse cx="22" cy="34" rx="13" ry="6" transform="rotate(20 22 34)"/><ellipse cx="47" cy="30" rx="13" ry="6" transform="rotate(-20 47 30)"/><ellipse cx="34" cy="16" rx="6" ry="12"/></g><path d="M26 52h16v18H26z" fill="#e0f2fe" stroke="#fff" stroke-width="2"/><path d="M42 66h70" stroke="#fff" stroke-width="8"/><path d="M42 66h70" stroke="#7dd3fc" stroke-width="4"/><circle cx="82" cy="66" r="3.4" fill="#fff"/><path d="M78 30c-4 6-6 8-6 11a6 6 0 0 0 12 0c0-3-2-5-6-11zM100 18c-3 5-5 7-5 9a5 5 0 0 0 10 0c0-2-2-4-5-9z" fill="#7dd3fc"/>',
     tujuan: 'Menyelidiki faktor yang memengaruhi laju transpirasi dengan mengukur gerakan gelembung pada potometer.',
     alat: ['Potometer', 'Ranting pacar air yang segar', 'Kipas angin dan lampu', 'Kantong plastik bening', 'Vaselin dan stopwatch'],
@@ -114,7 +114,7 @@ Object.assign(PK_LAB, {
       ['Bagian jantung yang mengatur irama denyut adalah …', ['Nodus sinoatrial', 'Katup trikuspid', 'Septum', 'Perikardium'], 'Nodus sinoatrial (SA) di atrium kanan membangkitkan impuls listrik, sehingga disebut pemacu jantung.'],
       ['Seseorang memiliki 70 denyut per menit dan volume sekuncup 70 ml. Berapa curah jantungnya?', ['4.900 ml per menit', '140 ml per menit', '1.000 ml per menit', '700 ml per menit'], 'Curah jantung = frekuensi denyut × volume sekuncup = 70 × 70 = 4.900 ml per menit.']
     ] },
-  urine: { nama: 'Uji Urine', sma: 1, warna: '#a16207', ket: 'Deteksi glukosa dan protein dalam urine', waktu: 20,
+  urine: { nama: 'Uji Urine', warna: '#a16207', ket: 'Deteksi glukosa dan protein dalam urine', waktu: 20,
     gbr: '<path d="M38 14h44v8h-3v42a8 8 0 0 1-8 8H49a8 8 0 0 1-8-8V22h-3z" fill="#fff" fill-opacity=".35" stroke="#fff" stroke-width="3"/><path d="M43 38h34v25a6 6 0 0 1-6 6H49a6 6 0 0 1-6-6z" fill="#fde047"/><path d="M66 30h8M66 40h8M66 50h8" stroke="#a16207" stroke-width="2"/><rect x="94" y="18" width="10" height="50" rx="2" fill="#fff"/><path d="M94 24h10v8H94z" fill="#b4431f"/><path d="M94 36h10v8H94z" fill="#7c3aed"/><path d="M94 48h10v8H94z" fill="#3b82f6"/>',
     tujuan: 'Menguji glukosa, protein, dan klorida dalam urine simulasi, lalu menghubungkannya dengan fungsi ginjal.',
     alat: ['Empat sampel urine simulasi', 'Larutan benedict, biuret, dan perak nitrat (AgNO₃)', 'Tabung reaksi, pipet tetes, dan penangas air'],
@@ -129,7 +129,7 @@ Object.assign(PK_LAB, {
       ['Mengapa klorida selalu ada dalam urine yang normal?', ['Garam mineral berlebih dibuang lewat ginjal', 'Klorida berasal dari kuman', 'Ginjal membuat klorida', 'Klorida adalah hasil pencernaan protein'], 'Ion klorida dan natrium yang berlebih dikeluarkan untuk menjaga keseimbangan cairan tubuh.'],
       ['Urutan pembentukan urine yang benar adalah …', ['Filtrasi, reabsorpsi, augmentasi', 'Reabsorpsi, filtrasi, augmentasi', 'Augmentasi, filtrasi, reabsorpsi', 'Filtrasi, augmentasi, reabsorpsi'], 'Darah disaring di glomerulus, zat berguna diserap kembali, lalu sisa zat ditambahkan di tubulus distal.']
     ] },
-  dihibrid: { nama: 'Persilangan Dihibrid', sma: 1, warna: '#9333ea', ket: 'Dua sifat beda dan 160 biji ercis', waktu: 20,
+  dihibrid: { nama: 'Persilangan Dihibrid', warna: '#9333ea', ket: 'Dua sifat beda dan 160 biji ercis', waktu: 20,
     gbr: '<g stroke="#fff" stroke-width="1.5"><rect x="30" y="10" width="60" height="60" rx="6" fill="#fff" fill-opacity=".2"/><path d="M45 10v60M60 10v60M75 10v60M30 25h60M30 40h60M30 55h60"/></g><g fill="#facc15"><circle cx="37" cy="17" r="5"/><circle cx="52" cy="17" r="5"/><circle cx="67" cy="17" r="5"/><circle cx="82" cy="17" r="5"/><circle cx="37" cy="32" r="5"/><circle cx="67" cy="32" r="5"/><circle cx="37" cy="47" r="5"/><circle cx="52" cy="47" r="5"/><circle cx="37" cy="62" r="5"/></g><g fill="#4ade80"><circle cx="52" cy="32" r="5"/><circle cx="82" cy="32" r="5"/><circle cx="52" cy="62" r="5"/></g><path d="m64 44 6 0 1 6-7 0zM79 44l6 0 1 6-7 0zM64 59l6 0 1 6-7 0z" fill="#facc15"/><path d="m79 59 6 0 1 6-7 0z" fill="#4ade80"/>',
     tujuan: 'Menentukan gamet, papan Punnett, dan perbandingan fenotipe pada persilangan dengan dua sifat beda.',
     alat: ['Ercis biji bulat (B) atau kisut (b)', 'Ercis biji kuning (K) atau hijau (k)', 'Papan Punnett 16 kotak', 'Lahan untuk 160 biji'],
@@ -144,7 +144,7 @@ Object.assign(PK_LAB, {
       ['Dari 160 biji hasil BbKk × BbKk, berapa biji kisut hijau yang diharapkan?', ['10', '30', '90', '40'], 'Peluang bbkk = 1/16. Jadi 1/16 × 160 = 10 biji.'],
       ['Pemisahan secara bebas pada hukum II Mendel terjadi saat …', ['Anafase I meiosis', 'Metafase mitosis', 'Fertilisasi', 'Interfase'], 'Pasangan kromosom homolog memisah secara acak pada anafase I, sehingga alel dari gen berbeda bebas berkombinasi.']
     ] },
-  protein: { nama: 'Sintesis Protein', sma: 1, warna: '#1d4ed8', ket: 'Transkripsi, translasi, dan mutasi hemoglobin', waktu: 25,
+  protein: { nama: 'Sintesis Protein', warna: '#1d4ed8', ket: 'Transkripsi, translasi, dan mutasi hemoglobin', waktu: 25,
     gbr: '<path d="M8 24q13-16 26 0t26 0 26 0 26 0" stroke="#fde68a" stroke-width="4" fill="none"/><path d="M8 24q13 16 26 0t26 0 26 0 26 0" stroke="#fca5a5" stroke-width="4" fill="none"/><path d="M60 38v10m-5-5 5 5 5-5" stroke="#fff" stroke-width="3" fill="none"/><g stroke="#fff" stroke-width="3"><path d="M22 64h76"/><circle cx="24" cy="64" r="8" fill="#86efac"/><circle cx="48" cy="64" r="8" fill="#fdba74"/><circle cx="72" cy="64" r="8" fill="#c4b5fd"/><circle cx="96" cy="64" r="8" fill="#f9a8d4"/></g>',
     tujuan: 'Melakukan transkripsi dan translasi potongan gen hemoglobin, lalu membandingkan akibat dua macam mutasi titik.',
     alat: ['Rantai cetakan DNA gen beta-globin (kodon ke-4 sampai ke-8)', 'Nukleotida RNA', 'Tabel kodon'],
@@ -159,7 +159,7 @@ Object.assign(PK_LAB, {
       ['Di mana translasi berlangsung?', ['Ribosom', 'Nukleus', 'Lisosom', 'Badan Golgi'], 'mRNA dibaca di ribosom, dan tRNA membawa asam amino yang sesuai dengan kodonnya.'],
       ['Satu basa hilang di awal gen. Mengapa akibatnya sering lebih berat daripada satu basa diganti?', ['Semua kodon sesudahnya ikut bergeser', 'Gennya langsung hilang', 'mRNA menjadi untai ganda', 'Jumlah kromosom berkurang'], 'Pergeseran kerangka baca (frameshift) mengubah hampir semua asam amino setelah titik mutasi.']
     ] },
-  gel: { nama: 'Elektroforesis DNA', sma: 1, warna: '#4338ca', ket: 'Sidik jari DNA untuk memecahkan kasus', waktu: 20,
+  gel: { nama: 'Elektroforesis DNA', warna: '#4338ca', ket: 'Sidik jari DNA untuk memecahkan kasus', waktu: 20,
     gbr: '<rect x="24" y="8" width="72" height="64" rx="6" fill="#1e1b4b"/><g fill="#a5b4fc"><path d="M31 13h8v3h-8zM46 13h8v3h-8zM61 13h8v3h-8zM76 13h8v3h-8z" opacity=".5"/><path d="M31 24h8v3h-8zM31 34h8v3h-8zM31 44h8v3h-8zM31 56h8v3h-8zM46 30h8v3h-8zM46 50h8v3h-8zM61 26h8v3h-8zM61 60h8v3h-8zM76 30h8v3h-8zM76 50h8v3h-8z"/></g><path d="M103 14h8M107 10v8" stroke="#fff" stroke-width="0"/><text x="106" y="70" font-size="16" fill="#fff" text-anchor="middle">+</text><text x="106" y="20" font-size="16" fill="#fff" text-anchor="middle">−</text>',
     tujuan: 'Memisahkan potongan DNA berdasarkan ukurannya dan membandingkan pola pitanya.',
     alat: ['Gel agarosa dan alat elektroforesis', 'Sampel DNA yang sudah diperbanyak dengan PCR', 'Penanda ukuran (DNA ladder)', 'Pewarna DNA dan lampu UV'],
@@ -174,7 +174,7 @@ Object.assign(PK_LAB, {
       ['Enzim yang memotong DNA pada urutan tertentu adalah …', ['Enzim restriksi', 'DNA ligase', 'Amilase', 'RNA polimerase'], 'Enzim restriksi mengenali urutan basa khusus. DNA ligase berfungsi menyambungkannya kembali.'],
       ['Mengapa setiap pita anak harus ada pada ibu atau ayahnya?', ['Separuh DNA berasal dari ibu dan separuh dari ayah', 'DNA anak sama persis dengan ibu', 'DNA berubah setiap hari', 'Ayah hanya memberi kromosom Y'], 'Anak menerima satu set kromosom dari ibu dan satu set dari ayah.']
     ] },
-  seleksi: { nama: 'Seleksi Alam Ngengat', sma: 1, warna: '#57534e', ket: 'Jadilah burung pemangsa di dua hutan', waktu: 15,
+  seleksi: { nama: 'Seleksi Alam Ngengat', warna: '#57534e', ket: 'Jadilah burung pemangsa di dua hutan', waktu: 15,
     gbr: '<path d="M18 0h36v80H18z" fill="#d6d3c4"/><path d="M66 0h36v80H66z" fill="#292524"/><g fill="#1c1917"><path d="M36 34l-13-9q-5 12 4 17zm0 0 13-9q5 12-4 17z"/><rect x="34" y="28" width="4" height="18" rx="2"/></g><g fill="#e7e5d8"><path d="M84 50l-13-9q-5 12 4 17zm0 0 13-9q5 12-4 17z"/><rect x="82" y="44" width="4" height="18" rx="2"/></g>',
     tujuan: 'Menyelidiki bagaimana warna lingkungan mengubah perbandingan ngengat terang dan gelap dari generasi ke generasi.',
     alat: ['Populasi 20 ngengat: 10 terang dan 10 gelap', 'Batang pohon berlumut (terang) dan berjelaga (gelap)', 'Pemangsa: kamu'],
@@ -205,7 +205,7 @@ Object.assign(PK_LAB, {
       ['Penulisan nama ilmiah harimau yang benar adalah …', ['Panthera tigris', 'panthera tigris', 'Panthera Tigris', 'PANTHERA tigris'], 'Kata pertama (genus) diawali huruf besar dan kata kedua huruf kecil. Keduanya dicetak miring atau digarisbawahi terpisah.'],
       ['Urutan takson dari yang tertinggi adalah …', ['Kingdom, filum, kelas, ordo, famili, genus, spesies', 'Kingdom, kelas, filum, ordo, genus, famili, spesies', 'Spesies, genus, famili, ordo, kelas, filum, kingdom', 'Filum, kingdom, ordo, kelas, famili, genus, spesies'], 'Makin rendah takson, makin sedikit anggotanya dan makin banyak persamaan cirinya.']
     ] },
-  gram: { nama: 'Pewarnaan Gram', sma: 1, warna: '#a21caf', ket: 'Bedakan bakteri Gram positif dan negatif', waktu: 20,
+  gram: { nama: 'Pewarnaan Gram', warna: '#a21caf', ket: 'Bedakan bakteri Gram positif dan negatif', waktu: 20,
     gbr: '<circle cx="60" cy="40" r="34" fill="#fdf4ff"/><g fill="#6b21a8"><circle cx="44" cy="30" r="5"/><circle cx="52" cy="26" r="5"/><circle cx="50" cy="35" r="5"/><circle cx="41" cy="39" r="5"/></g><g stroke="#ec4899" stroke-width="7" stroke-linecap="round"><path d="m66 34 12-5M64 50l12 5M48 56l9 6"/></g>',
     tujuan: 'Melakukan pewarnaan Gram dengan urutan yang benar, lalu menentukan jenis Gram dan bentuk bakteri.',
     alat: ['Biakan empat bakteri', 'Kristal violet, lugol, alkohol 96%, dan safranin', 'Kaca benda, jarum ose, dan pembakar spiritus', 'Mikroskop dengan objektif 100× dan minyak imersi'],
