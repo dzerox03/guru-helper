@@ -1288,14 +1288,13 @@ function siswaOnline(token) {
 }
 
 /** teks: satu siswa per baris, "NISN<tab/;/,>Nama" (bisa salin 2 kolom dari Excel) */
-const sandiBaru_ = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), function (b) { return 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]; }).join('');
 function tambahSiswa(token, idKelas, teks) {
   const u = auth_(token, 'guru');
   return ST.lock(function () {
     cekKelas_(u, idKelas);
     const ada = {};
     ST.rows('Siswa').forEach(function (s) { ada[s.nis] = true; });
-    const baru = [], lewat = [], akun = [];
+    const baru = [], lewat = [];
     String(teks || '').split(/\r?\n/).forEach(function (baris) {
       baris = baris.trim();
       if (!baris) return;
@@ -1304,12 +1303,11 @@ function tambahSiswa(token, idKelas, teks) {
       const nis = m[1].trim(), nama = m[2].replace(/[\t;]+/g, ' ').trim();
       if (ada[nis]) { lewat.push(nis + ' (NISN sudah terdaftar)'); return; }
       ada[nis] = true;
-      const salt = ST.salt(), sandi = sandiBaru_();
-      baru.push({ id: ST.uid(), nis: nis, nama: nama, idKelas: idKelas, salt: salt, hash: ST.hash(sandi, salt), wajibGanti: 'true' });
-      akun.push({ nis: nis, nama: nama, sandi: sandi });
+      const salt = ST.salt();
+      baru.push({ id: ST.uid(), nis: nis, nama: nama, idKelas: idKelas, salt: salt, hash: ST.hash(nis, salt), wajibGanti: 'true' });
     });
     ST.append('Siswa', baru);
-    return { ditambah: baru.length, dilewati: lewat, akun: akun };
+    return { ditambah: baru.length, dilewati: lewat };
   });
 }
 
@@ -1337,16 +1335,15 @@ function hapusSemuaSiswa(token, idKelas) {
   });
 }
 
-/** Sandi awal acak untuk satu siswa, atau (tanpa idSiswa) semua siswa di kelas yang belum membuat sandi sendiri. */
-function sandiAcak(token, idKelas, idSiswa) {
+function resetSandi(token, idSiswa) {
   const u = auth_(token, 'guru');
   return ST.lock(function () {
-    cekKelas_(u, idKelas);
-    return siswaKelas_(idKelas).filter(function (s) { return idSiswa ? s.id === idSiswa : s.wajibGanti === 'true'; }).map(function (s) {
-      const salt = ST.salt(), sandi = sandiBaru_();
-      ST.update('Siswa', s._row, { salt: salt, hash: ST.hash(sandi, salt), wajibGanti: 'true' });
-      return { nis: s.nis, nama: s.nama, sandi: sandi };
-    });
+    const s = ST.rows('Siswa').find(function (x) { return x.id === idSiswa; });
+    if (!s) err_('Siswa tidak ditemukan.');
+    cekKelas_(u, s.idKelas);
+    const salt = ST.salt();
+    ST.update('Siswa', s._row, { salt: salt, hash: ST.hash(s.nis, salt), wajibGanti: 'true' });
+    return true;
   });
 }
 
@@ -2836,21 +2833,10 @@ const API = {
   async simpanSetelan(t, k, d) { await rpc('simpan_setelan', { p_token: t, p_kelas: k, p_data: d }); basi(); return true; },
   async hapusKelas(t, k) { await rpc('hapus_kelas', { p_token: t, p_kelas: k }); basi(); return true; },
   async daftarSiswa(t, k) { await snap(SEGAR); return daftarSiswa(t, k); },
-  async tambahSiswa(t, k, teks) {
-    const p = { p_token: t, p_kelas: k, p_teks: teks };
-    const r = await rpc('tambah_siswa', Object.assign({ p_acak: true }, p))
-      .catch(e => { if (tanpaFungsi_(e)) return rpc('tambah_siswa', p); throw e; });
-    basi(); return r;
-  },
+  async tambahSiswa(t, k, teks) { const r = await rpc('tambah_siswa', { p_token: t, p_kelas: k, p_teks: teks }); basi(); return r; },
   async hapusSiswa(t, id) { await rpc('hapus_siswa', { p_token: t, p_siswa: id }); basi(); return true; },
   async hapusSemuaSiswa(t, k) { const n = await rpc('hapus_semua_siswa', { p_token: t, p_kelas: k }); basi(); return n; },
-  sandiAcak: (t, k, id) => rpc('sandi_acak', { p_token: t, p_kelas: k, p_siswa: id || null })
-    .catch(async e => {
-      if (!tanpaFungsi_(e)) throw e;
-      if (!id) throw new Error('Sandi acak belum aktif. Jalankan dulu file perbaikan-5-10.sql di SQL Editor Supabase.');
-      await rpc('reset_sandi', { p_token: t, p_siswa: id }); // sebelum file SQL dijalankan: sandi kembali ke NISN
-      return ST.rowsMentah('Siswa').filter(s => s.id === id).map(s => ({ nis: s.nis, nama: s.nama, sandi: s.nis }));
-    }),
+  resetSandi: (t, id) => rpc('reset_sandi', { p_token: t, p_siswa: id }),
   async dataTerhapus(t, k, id) { await snap(SEGAR); return dataTerhapus(t, k, id); },
   async aturSusulan(t, idTugas, idSiswa, sampai) {
     await rpc('atur_susulan', { p_token: t, p_tugas: idTugas, p_siswa: idSiswa, p_sampai: sampai || null });
@@ -3349,14 +3335,6 @@ function dialogHapus_(judul, rincian, lain, hapus){
     return hapus();
   }, 'Hapus');
 }
-/** Sandi awal hanya bisa dilihat sekali ini, karena database tidak menyimpan bentuk aslinya. */
-function tampilSandi_(akun){
-  S.akunBaru = akun;
-  return modal('Kata sandi awal', `<p style="margin:0">Catat, salin, atau unduh sekarang. <b>Daftar ini tidak bisa dibuka lagi.</b></p>
-    <p class="small muted">Berikan ke masing-masing siswa, jangan ke grup kelas. Siswa diminta membuat kata sandi sendiri saat pertama masuk.</p>
-    <div class="row" style="justify-content:flex-start;margin:0"><button class="btn sec sm" onclick="act.salinSandi()">Salin</button><button class="btn sec sm" onclick="act.unduhSandi()">Unduh Excel</button></div>
-    <ul class="slist">${akun.map(a => `<li><div class="grow"><b>${esc(a.nama)}</b><div class="muted small">NISN ${esc(a.nis)}</div></div><code style="font-size:18px;font-weight:700;letter-spacing:1px">${esc(a.sandi)}</code></li>`).join('')}</ul>`, 'Tutup', '');
-}
 async function salin(teks, pesan){
   try { await navigator.clipboard.writeText(teks); toast(pesan || 'Tersalin'); }
   catch(e){ await modal('Salin manual', `<p class="small muted">Tekan lama pada teks, pilih semua, lalu Salin.</p><textarea rows="9" readonly>${esc(teks)}</textarea>`, 'Tutup', ''); }
@@ -3713,9 +3691,9 @@ function tampilWajibGanti(){
   setCrumb('Buat kata sandi baru');
   main.innerHTML = `<div class="card" style="max-width:480px;margin:0 auto">
     <h2>Buat kata sandi baru</h2>
-    <p class="muted small">Demi keamanan, ganti dulu kata sandi awal dengan kata sandi milikmu sendiri. Minimal 6 karakter dan tidak boleh sama dengan NISN.</p>
+    <p class="muted small">Demi keamanan, ganti dulu kata sandi awal (NISN) dengan kata sandi milikmu sendiri. Minimal 6 karakter dan tidak boleh sama dengan NISN.</p>
     <div class="form">
-      <label>Kata sandi awal<input type="password" id="wLama" autocomplete="current-password"></label>
+      <label>Kata sandi sekarang (NISN)<input type="password" id="wLama" autocomplete="current-password"></label>
       <label>Kata sandi baru<input type="password" id="wBaru" autocomplete="new-password"></label>
       <label>Ulangi kata sandi baru<input type="password" id="wBaru2" autocomplete="new-password"></label>
       <button class="btn" onclick="act.wajibGanti()">Simpan dan lanjutkan</button>
@@ -4365,13 +4343,13 @@ async function gKelas(sel){
     </div>
     ${kelas ? `
     <div class="card"><h2>Tambah siswa ke ${esc(kelas.nama)}</h2>
-      <p class="muted small">Satu siswa per baris: <b>NISN</b> lalu <b>nama</b>, dipisah tab, titik koma, atau koma. Bisa salin langsung dua kolom dari Excel. Aplikasi membuat kata sandi awal untuk tiap siswa dan menampilkannya setelah ditambahkan.</p>
+      <p class="muted small">Satu siswa per baris: <b>NISN</b> lalu <b>nama</b>, dipisah tab, titik koma, atau koma. Bisa salin langsung dua kolom dari Excel. Kata sandi awal siswa = NISN.</p>
       <textarea id="sTeks" rows="5" placeholder="0081234567;Andi Pratama&#10;0089876543;Bunga Lestari"></textarea>
       <div class="row" style="margin-top:10px"><button class="btn" onclick="act.tambahSiswa()">Tambah siswa</button></div>
     </div>
     <div class="card">
       <div class="item-head"><h2>Siswa ${esc(kelas.nama)} (${siswa.length})</h2>
-        <div class="row">${siswa.length ? `<button class="btn sec sm" onclick="act.sandiKelas('${idK}')">Buat sandi awal</button><button class="btn danger sm" onclick="act.hapusSemuaSiswa('${idK}')">Hapus semua siswa</button>` : ''}
+        <div class="row">${siswa.length ? `<button class="btn danger sm" onclick="act.hapusSemuaSiswa('${idK}')">Hapus semua siswa</button>` : ''}
           <button class="btn danger sm" onclick="act.hapusKelas('${idK}')">Hapus kelas</button></div></div>
       ${siswa.length ? `<ul class="slist">${siswa.map((s, i) => `<li>
         <span class="no">${i + 1}</span>
@@ -8090,8 +8068,6 @@ const act = {
   tambahSiswa: () => jalan(async () => {
     const r = await call('tambahSiswa', S.user.token, S.kelasSel, $('#sTeks').value);
     toast(r.ditambah + ' siswa ditambahkan' + (r.dilewati.length ? ', ' + r.dilewati.length + ' dilewati' : ''));
-    if (r.akun && r.akun.length) await tampilSandi_(r.akun);
-    else if (r.ditambah) await info('Kata sandi awal', 'Kata sandi awal siswa yang baru ditambahkan sama dengan NISN-nya.');
     if (r.dilewati.length) await info('Baris yang dilewati', r.dilewati.join('\n'));
     gKelas();
   }),
@@ -8109,19 +8085,8 @@ const act = {
     toast('Siswa dihapus'); gKelas();
   }),
   reset: (id, el) => jalan(async () => {
-    if (!await tanya('Buat kata sandi baru untuk ' + el.dataset.nama + '? Kata sandi lamanya tidak berlaku lagi.')) return;
-    await tampilSandi_(await call('sandiAcak', S.user.token, S.kelasSel, id));
-  }),
-  sandiKelas: idK => jalan(async () => {
-    if (!await tanya('Buat kata sandi awal acak untuk semua siswa di kelas ini yang belum pernah membuat kata sandi sendiri?\n\nKata sandi awal mereka yang sekarang, termasuk NISN, tidak berlaku lagi. Siswa yang sudah punya kata sandi sendiri tidak berubah.')) return;
-    const akun = await call('sandiAcak', S.user.token, idK);
-    if (!akun.length) return toast('Semua siswa di kelas ini sudah punya kata sandi sendiri');
-    await tampilSandi_(akun);
-  }),
-  salinSandi: () => salin(S.akunBaru.map(a => `${a.nama}\nNISN: ${a.nis}\nKata sandi: ${a.sandi}`).join('\n\n'), 'Daftar sandi tersalin'),
-  unduhSandi: () => jalan(async () => {
-    const k = S.g.kelas.find(x => x.id === S.kelasSel);
-    await unduhXlsx('Sandi awal ' + (k ? k.nama : ''), [{ nama: 'Sandi awal', rows: [['No', 'Nama', 'NISN', 'Kata sandi awal']].concat(S.akunBaru.map((a, i) => [i + 1, a.nama, a.nis, a.sandi])) }]);
+    if (!await tanya('Kembalikan sandi ' + el.dataset.nama + ' menjadi NISN-nya?')) return;
+    await call('resetSandi', S.user.token, id); toast('Sandi direset ke NISN');
   }),
 
   kirim: (idT, btn) => jalan(async () => {
