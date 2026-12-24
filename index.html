@@ -383,6 +383,16 @@ body.main-game #toast,body.siswa.main-game #toast{bottom:auto;top:76px}
 .tts-pet{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;font-size:14px;min-height:62px}
 .tts-pet div{flex:1}
 .tts-pet button{width:40px;height:44px;flex:none;border:0;border-radius:8px;background:var(--mute-soft);color:var(--ink);font-size:22px;cursor:pointer}
+.tts-materi{display:grid;gap:10px}
+.tts-materi>button{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font:inherit;text-align:left;padding:10px 14px;cursor:pointer}
+.tts-materi>button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.tts-materi .ik{font-size:26px;width:34px;text-align:center;flex:none}
+.tts-materi .grow{min-width:0}
+.tts-materi b,.tts-materi small{display:block;line-height:1.3}
+.tts-materi small{font-size:13px;color:var(--muted)}
+.tts-materi .bar{display:block;height:5px;border-radius:9px;background:var(--mute-soft);margin-top:6px;overflow:hidden}
+.tts-materi .bar i{display:block;height:100%;border-radius:9px;background:#0f766e}
+.tts-materi em{font-style:normal;font-size:13px;font-weight:700;color:#0f766e;background:#ccfbf1;border-radius:99px;padding:4px 10px;flex:none}
 .tts-baris{display:flex;gap:10px;width:100%;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:14px;text-align:left;padding:10px 6px;cursor:pointer}
 .tts-baris>b:first-child{min-width:20px}
 .tts-baris>span{flex:1}
@@ -4069,9 +4079,9 @@ window.addEventListener('online', () => { S.cobaLagi = 0; if (S.user && $('#kGag
 const BERKAS_LAB = ['lab.js?v=4', 'lab-sma.js?v=2']; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
 const LAB_TERMUAT = {};
 let prosesLab_ = null;
-const muatSkrip_ = url => LAB_TERMUAT[url] ? null : new Promise((ok, gagal) => {
+const muatSkrip_ = (url, pesan) => LAB_TERMUAT[url] ? null : new Promise((ok, gagal) => {
   const s = document.createElement('script');
-  s.src = url; s.onload = () => { LAB_TERMUAT[url] = 1; ok(); }; s.onerror = () => { s.remove(); gagal(new Error('Lab Virtual belum bisa dimuat.')); };
+  s.src = url; s.onload = () => { LAB_TERMUAT[url] = 1; ok(); }; s.onerror = () => { s.remove(); gagal(new Error(pesan || 'Lab Virtual belum bisa dimuat.')); };
   document.head.appendChild(s);
 });
 function muatLab_(){
@@ -6771,7 +6781,7 @@ async function muatGame_(){
 }
 const PETAK_GAME = [
   ['labirin', '#0e7490', 'Kumpulkan sayur, hindari parasit', '<path d="M8 10h104M8 70h104M8 10v26M112 44v26M32 10v22M32 48v22M56 28v24M56 28h24M80 50v20M96 28v18" stroke="#fb7185" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="44" cy="58" r="9" fill="#7dd3fc" stroke="#fff" stroke-width="2"/><circle cx="41" cy="56" r="2" fill="#0f172a"/><circle cx="47" cy="56" r="2" fill="#0f172a"/><text x="68" y="47" font-size="15" text-anchor="middle">🥕</text><circle cx="96" cy="58" r="7" fill="#c084fc"/>'],
-  ['tts', '#0f766e', 'Isi kotak dari petunjuk', [[11, 31, 'S'], [31, 31, 'E'], [51, 31, 'L'], [71, 31, ''], [91, 31, ''], [31, 11, 'G'], [31, 51, 'N'], [71, 51, '']].map(k => `<rect x="${k[0]}" y="${k[1]}" width="18" height="18" rx="3" fill="#fff"/><text x="${k[0] + 9}" y="${k[1] + 14}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">${k[2]}</text>`).join('')],
+  ['tts', '#0f766e', 'Latihan soal per materi', [[11, 31, 'S'], [31, 31, 'E'], [51, 31, 'L'], [71, 31, ''], [91, 31, ''], [31, 11, 'G'], [31, 51, 'N'], [71, 51, '']].map(k => `<rect x="${k[0]}" y="${k[1]}" width="18" height="18" rx="3" fill="#fff"/><text x="${k[0] + 9}" y="${k[1] + 14}" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">${k[2]}</text>`).join('')],
   ['lari', '#be123c', 'Lari, lompat, pilih jawaban', '<path d="M48 14 10 78h100L72 14z" fill="#fff" opacity=".22"/><path d="M56 14 44 78M64 14 76 78" stroke="#fff" stroke-width="1.5" opacity=".6"/><ellipse cx="60" cy="58" rx="17" ry="13" fill="#fb7185"/><ellipse cx="60" cy="54" rx="9" ry="4" fill="#e11d48"/><circle cx="54" cy="61" r="2.5" fill="#fff"/><circle cx="66" cy="61" r="2.5" fill="#fff"/><circle cx="33" cy="52" r="6" fill="#7dd3fc"/><circle cx="82" cy="36" r="5" fill="#86efac"/>'],
   ['tebak', '#7c3aed', 'Tebak istilah per huruf', [0, 1, 2, 3, 4, 5].map(i => `<ellipse cx="60" cy="22" rx="8" ry="13" fill="#fde68a" transform="rotate(${i * 60} 60 40)"/>`).join('') + '<circle cx="60" cy="40" r="8" fill="#b45309"/>'],
   ['organ', '#0369a1', 'Letakkan nama di gambar', '<path d="M44 78c0-26-2-34 10-38v-6a11 11 0 1 1 12 0v6c12 4 10 12 10 38z" fill="#f8cfa8"/><path d="M62 52c6-3 9 3 6 8-2 3-4 5-6 6-3-2-6-5-5-9 1-3 3-5 5-5z" fill="#dc2626"/><path d="M66 58h24" stroke="#fff" stroke-width="2"/><rect x="88" y="51" width="24" height="14" rx="5" fill="#fff"/><path d="M50 26H32" stroke="#fff" stroke-width="2"/><rect x="8" y="19" width="24" height="14" rx="5" fill="#fff"/>'],
@@ -6793,7 +6803,7 @@ async function sGame(){
       <p class="small muted">Belajar sambil bermain. Skor tidak masuk nilai.</p>
       <label for="gTopik" style="margin-top:0">Topik</label>
       <select id="gTopik" onchange="S.topikGame=this.value">${daftar.map(t => `<option value="${t[0]}" ${t[0] === topik ? 'selected' : ''}>${esc(t[1])}</option>`).join('')}</select>
-      <div class="small muted" style="margin-top:6px">Labirin Sel, Pasang Organ, Rantai Makanan, dan Pilah Makhluk Hidup memakai isi sendiri.</div></div>
+      <div class="small muted" style="margin-top:6px">Teka-teki silang punya pilihan materi sendiri. Labirin Sel, Pasang Organ, Rantai Makanan, dan Pilah Makhluk Hidup memakai isi sendiri.</div></div>
     <div class="grid-game">${PETAK_GAME.map(([id, warna, ket, gbr]) => `<button class="petak" onclick="act.mainGame('${id}')"><span class="g-gambar" style="background:${warna}"><svg viewBox="0 0 120 80" aria-hidden="true">${gbr}</svg></span>
       <span class="g-isi"><b>${NAMA_GAME[id]}</b><small>${ket}</small>${st[id] && st[id].kali ? `<small>${gambarBintang_(bintang_(id, st[id].terbaik))} ${st[id].terbaik}</small>` : '<small class="muted">Belum dimainkan</small>'}</span></button>`).join('')}</div>
     <div class="card" style="margin-top:14px"><div class="item-head"><h2>Papan skor kelas</h2>${d.gagal || !d.papan ? '' : pilihPapan_(S.papanS || '', "S.papanS=this.value;$('#papanIsi').innerHTML=isiPapan_(S.dgame,this.value,S.user.id,10)")}</div>
@@ -6804,11 +6814,11 @@ function papanKetik_(aksi, status, hapus){
   return `<div class="ketik">${['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((b, i) => `<div>${b.split('').map(h =>
     `<button class="${status[h] || ''}" ${status[h] ? 'disabled' : ''} onclick="${aksi}('${h}')">${h}</button>`).join('')}${i === 2 && hapus ? `<button class="hps" aria-label="Hapus huruf" onclick="${aksi}('HAPUS')">⌫</button>` : ''}</div>`).join('')}</div>`;
 }
-function kepalaGame_(judul, ket, warna, kanan){
-  return `<div class="g-kepala" style="background:${warna}"><button aria-label="Kembali ke daftar game" onclick="go('game')">✕</button>
+function kepalaGame_(judul, ket, warna, kanan, kembali){
+  return `<div class="g-kepala" style="background:${warna}"><button aria-label="${kembali ? 'Kembali ke pilihan materi' : 'Kembali ke daftar game'}" onclick="${kembali || "go('game')"}">${kembali ? '‹' : '✕'}</button>
     <div class="grow"><b>${judul}</b><div class="small" id="gKet">${ket}</div></div>${kanan || ''}</div>`;
 }
-function layarSelesai_(id, judul, skor, ket, tambahan){
+function layarSelesai_(id, judul, skor, ket, tambahan, tombol){
   const r = catatGame_(id, skor);
   S.game = null;
   document.body.classList.remove('main-game'); window.scrollTo(0, 0);
@@ -6817,17 +6827,20 @@ function layarSelesai_(id, judul, skor, ket, tambahan){
       <div style="font-size:26px;margin-top:4px">${gambarBintang_(bintang_(id, skor))}</div>
       <div class="small muted" style="margin-top:6px">${r.rekor ? '<b style="color:var(--ok)">Rekor baru!</b>' : 'Skor terbaikmu ' + r.terbaik}</div></div>
     ${tambahan || ''}
-    <button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.mainGame('${id}')">Main lagi</button>
+    ${tombol || `<button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.mainGame('${id}')">Main lagi</button>`}
     <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="go('game')">Pilih game lain</button></div>`;
 }
 const daftarIstilah_ = (judul, list) => list.length ? `<div class="card" style="text-align:left"><b>${judul}</b>${list.map(x =>
   `<div class="small" style="padding:8px 0;border-top:1px solid var(--line);margin-top:6px"><b>${esc(x[0])}</b><br><span class="muted">${esc(x[1])}</span></div>`).join('')}</div>` : '';
 
 /* ---------- Teka-teki silang ---------- */
-function susunTTS_(bank, maksKata, maksLebar, maksTinggi){
+/** sudah = kata yang pernah terjawab; kata yang belum terjawab didahulukan */
+function susunTTS_(bank, maksKata, maksLebar, maksTinggi, sudah){
   let terbaik = null;
+  bank = bank.filter(k => k[0].length <= maksLebar);
+  const lama = k => sudah.indexOf(k[0]) >= 0, sisaBaru = Math.min(maksKata, bank.filter(k => !lama(k)).length);
   for (let coba = 0; coba < 80; coba++) {
-    const kata = acak_(bank.filter(k => k[0].length <= maksLebar)).slice(0, 26), sel = {}, pasang = [];
+    const kata = acak_(bank).sort((a, b) => lama(a) - lama(b)).slice(0, 26), sel = {}, pasang = [];
     let r0 = 0, r1 = 0, c0 = 0, c1 = 0;
     const cek = (w, r, c, d) => { // d: 0 mendatar, 1 menurun
       const dr = d ? 1 : 0, dc = d ? 0 : 1, er = r + dr * (w.length - 1), ec = c + dc * (w.length - 1);
@@ -6864,8 +6877,9 @@ function susunTTS_(bank, maksKata, maksLebar, maksTinggi){
       }
       if (pilih) taruh(k, pilih.r, pilih.c, pilih.d);
     });
-    if (!terbaik || pasang.length > terbaik.kata.length) terbaik = { kata: pasang, r0: r0, c0: c0, baris: r1 - r0 + 1, kolom: c1 - c0 + 1 };
-    if (terbaik.kata.length >= maksKata) break;
+    const baru = pasang.filter(p => sudah.indexOf(p.kata) < 0).length, mutu = pasang.length + baru;
+    if (!terbaik || mutu > terbaik.mutu) terbaik = { mutu: mutu, kata: pasang, r0: r0, c0: c0, baris: r1 - r0 + 1, kolom: c1 - c0 + 1 };
+    if (mutu >= maksKata + sisaBaru) break;
   }
   terbaik.kata.forEach(k => { k.r -= terbaik.r0; k.c -= terbaik.c0; });
   terbaik.kata.sort((a, b) => a.r - b.r || a.c - b.c);
@@ -6875,22 +6889,69 @@ function susunTTS_(bank, maksKata, maksLebar, maksTinggi){
   return terbaik;
 }
 const selKata_ = k => k.kata.split('').map((_, i) => (k.r + (k.d ? i : 0)) + ',' + (k.c + (k.d ? 0 : i)));
-function mulaiTTS(){
+/* Soal per materi ada di tts-soal.js. Tersimpan di perangkat: ttsPapan[materi] = teka-teki yang belum selesai,
+   ttsSudah[materi] = kata yang sudah terjawab, ttsTamat[materi] = berapa kali semua soal materi itu habis. */
+const BERKAS_TTS = 'tts-soal.js?v=1'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+function materiTTS_(){
+  const guru = kataGuru_();
+  return SOAL_TTS.concat(guru.length >= 6 ? [{ id: 'guru', nama: 'Dari guru', ikon: '👩‍🏫', soal: guru }] : []);
+}
+const sudahTTS_ = (st, m) => { const s = (st.ttsSudah || {})[m.id] || []; return m.soal.filter(k => s.indexOf(k[0]) >= 0).map(k => k[0]); };
+async function pilihTTS(){
+  S.game = null;
+  const tunggu = muatSkrip_(BERKAS_TTS, 'Soal teka-teki silang belum bisa dimuat.');
+  if (tunggu) {
+    main.innerHTML = MUAT_;
+    const langkah = LANGKAH;
+    try { await tunggu; } catch (e) {
+      if (langkah === LANGKAH) main.innerHTML = `<div class="g-tts">${kepalaGame_('Teka-teki silang', '', '#0f766e')}<div class="card"><p>${esc(e.message)} Periksa koneksi internet, lalu coba lagi.</p><button class="btn" onclick="act.mainGame('tts')">Coba lagi</button></div></div>`;
+      return;
+    }
+    if (langkah !== LANGKAH) return; // siswa sudah pindah halaman
+  }
   const st = load(kunciGame_()) || {};
-  let T = st.ttsAktif;
+  main.innerHTML = `<div class="g-tts">${kepalaGame_('Teka-teki silang', 'Pilih materi yang ingin kamu latih', '#0f766e')}
+    <div class="tts-materi">${materiTTS_().map(m => {
+      const n = sudahTTS_(st, m).length, tamat = (st.ttsTamat || {})[m.id], lanjut = (st.ttsPapan || {})[m.id];
+      return `<button onclick="act.ttsMateri('${m.id}')"><span class="ik" aria-hidden="true">${m.ikon}</span><span class="grow"><b>${esc(m.nama)}</b>
+        <small>${n ? n + ' dari ' + m.soal.length + ' soal terjawab' : m.soal.length + ' soal'}${tamat ? ' · tamat ' + tamat + '×' : ''}</small>
+        <i class="bar"><i style="width:${Math.round(n / m.soal.length * 100)}%"></i></i></span>${lanjut ? '<em>Lanjutkan</em>' : '<span class="muted" aria-hidden="true">›</span>'}</button>`;
+    }).join('')}</div></div>`;
+}
+function mulaiTTS(id){
+  const st = load(kunciGame_()) || {}, m = materiTTS_().find(x => x.id === id);
+  if (!m) return pilihTTS();
+  let T = (st.ttsPapan || {})[id];
   if (!T) {
-    T = susunTTS_(bankKata_(S.topikGame), 9, 11, 11);
-    Object.assign(T, { isi: {}, bantuan: 0, salah: 0, aktif: 0, pos: 0, topik: S.topikGame });
+    T = susunTTS_(m.soal, 9, 11, 11, sudahTTS_(st, m));
+    Object.assign(T, { isi: {}, bantuan: 0, salah: 0, aktif: 0, pos: 0, topik: id, nama: m.nama });
   }
   S.game = Object.assign(T, { jenis: 'tts' });
   renderTTS();
 }
-function simpanTTS_(hapus){ const st = load(kunciGame_()) || {}; if (hapus) delete st.ttsAktif; else st.ttsAktif = S.game; store(kunciGame_(), st); }
+function simpanTTS_(hapus){
+  const st = load(kunciGame_()) || {}, T = S.game;
+  delete st.ttsAktif; // teka-teki campuran dari versi lama
+  st.ttsPapan = st.ttsPapan || {};
+  if (hapus) delete st.ttsPapan[T.topik]; else st.ttsPapan[T.topik] = T;
+  store(kunciGame_(), st);
+}
+/** mencatat kata yang terjawab; bila semua soal materi habis, hitungan dimulai lagi */
+function catatTTS_(){
+  const st = load(kunciGame_()) || {}, T = S.game, m = materiTTS_().find(x => x.id === T.topik);
+  if (!m) return '';
+  let sudah = [...new Set(sudahTTS_(st, m).concat(T.kata.map(k => k.kata)))].filter(w => m.soal.some(k => k[0] === w));
+  const n = sudah.length, tamat = n >= m.soal.length;
+  if (tamat) { sudah = []; st.ttsTamat = st.ttsTamat || {}; st.ttsTamat[m.id] = (st.ttsTamat[m.id] || 0) + 1; }
+  st.ttsSudah = st.ttsSudah || {}; st.ttsSudah[m.id] = sudah;
+  store(kunciGame_(), st);
+  return tamat ? `Hebat! Semua ${m.soal.length} soal materi ini sudah terjawab.` : `${n} dari ${m.soal.length} soal materi ini sudah terjawab.`;
+}
 function renderTTS(){
   const T = S.game;
   // ukuran kotak menyesuaikan tinggi layar agar papan & keyboard terlihat bersamaan
   const ruang = Math.max(160, window.innerHeight - 462), sisi = Math.max(25, Math.min(42, Math.floor(ruang / T.baris)));
-  main.innerHTML = `<div class="g-tts">${kepalaGame_('Teka-teki silang', '', '#0f766e', '<button class="lebar" onclick="act.ttsBaru()">Soal baru</button>')}
+  main.innerHTML = `<div class="g-tts">${kepalaGame_(esc(T.nama), '', '#0f766e', '<button class="lebar" onclick="act.ttsBaru()">Soal baru</button>', "act.mainGame('tts')")}
     <div class="tts-bingkai" style="max-height:${ruang}px"><div id="ttsPapan" class="tts-papan" style="--k:${T.kolom};--s:${sisi}px"></div></div>
     <div class="tts-alat"><div class="tts-pet"><button aria-label="Petunjuk sebelumnya" onclick="act.ttsGeser(-1)">‹</button><div id="ttsPet" aria-live="polite"></div><button aria-label="Petunjuk berikutnya" onclick="act.ttsGeser(1)">›</button></div>
       <div class="row" style="justify-content:center;margin:8px 0"><button class="btn sec sm" onclick="act.ttsPeriksa()">Periksa</button><button class="btn sec sm" onclick="act.ttsBantu()">Buka 1 huruf (−5)</button></div>
@@ -6921,7 +6982,10 @@ function segarTTS(tandai){
   if (Object.keys(huruf).every(s => T.isi[s] === huruf[s])) {
     const skor = Math.max(10, 100 - T.bantuan * 5 - T.salah * 5), kata = T.kata.map(k => [k.kata, k.pet]);
     simpanTTS_(true);
-    layarSelesai_('tts', 'Teka-teki selesai!', skor, kata.length + ' kata terjawab', daftarIstilah_('Istilah yang kamu pelajari', kata));
+    const maju = catatTTS_();
+    layarSelesai_('tts', 'Teka-teki selesai!', skor, `${esc(T.nama)}<br><span class="small muted">${maju}</span>`, daftarIstilah_('Istilah yang kamu pelajari', kata),
+      `<button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.ttsMateri('${T.topik}')">Soal berikutnya</button>
+      <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="act.mainGame('tts')">Pilih materi lain</button>`);
   } else if (!tandai && Object.keys(huruf).every(s => T.isi[s])) toast('Semua kotak terisi, tetapi masih ada yang salah. Tekan Periksa.', true);
 }
 
@@ -7116,14 +7180,15 @@ function gambarLari_(){
 const aksiGame = {
   mainGame(id){
     S.gameMin = id === 'memori' ? 6 : 3; 
-    if ((id === 'tts' || id === 'tebak') && bankKata_(S.topikGame).length < 6) S.topikGame = 'semua';
+    if (id === 'tebak' && bankKata_(S.topikGame).length < 6) S.topikGame = 'semua';
     setCrumb('Game'); jejak_('game/'); document.body.classList.add('main-game'); window.scrollTo(0, 0);
-    ({ tts: mulaiTTS, lari: mulaiLari, tebak: mulaiTebak, organ: mulaiOrgan, rantai: mulaiRantai, memori: mulaiMemori, kilat: mulaiKilat, pilah: mulaiPilah, kebun: mulaiKebun, imun: mulaiImun, labirin: mulaiLabirin })[id]();
+    ({ tts: pilihTTS, lari: mulaiLari, tebak: mulaiTebak, organ: mulaiOrgan, rantai: mulaiRantai, memori: mulaiMemori, kilat: mulaiKilat, pilah: mulaiPilah, kebun: mulaiKebun, imun: mulaiImun, labirin: mulaiLabirin })[id]();
   },
   ttsBaru: () => jalan(async () => {
     if (!await tanya('Buat teka-teki baru? Isian yang sekarang akan hilang.')) return;
-    simpanTTS_(true); mulaiTTS();
+    const id = S.game.topik; simpanTTS_(true); mulaiTTS(id);
   }),
+  ttsMateri(id){ document.body.classList.add('main-game'); window.scrollTo(0, 0); mulaiTTS(id); },
   ttsKe(i, naik){ const T = S.game; T.aktif = i; const k = selKata_(T.kata[i]).findIndex(s => !T.isi[s]); T.pos = k < 0 ? 0 : k; segarTTS(); if (naik) window.scrollTo(0, 0); },
   ttsGeser(n){ const T = S.game; act.ttsKe((T.aktif + n + T.kata.length) % T.kata.length); },
   ttsPilih(s){
