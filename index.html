@@ -23,7 +23,7 @@ const KONFIG = {
 <link rel="icon" type="image/png" href="ikon-bu-eka.png">
 <link rel="apple-touch-icon" href="ikon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#232f66">
+<meta name="theme-color" content="#17402a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Kelas Bu Eka">
@@ -832,6 +832,8 @@ body.gelap #nav button.on{background:var(--isi)}
 .enggang-terbang{left:0;top:57%;width:50px;animation:terbang 20s -4s infinite linear}@keyframes terbang{from{transform:translateX(-140px)}to{transform:translateX(min(100vw,1200px))}}
 /* enggang melintas di depan tanaman, di belakang Bu Eka dan balon ucapan */
 .enggang-terbang,body[data-tema=hutan] .pg-guru{z-index:1}
+/* Membran sel tinggi: Bu Eka berdiri di depannya, bukan di belakang */
+body[data-tema=sel] .pg-guru{z-index:1}
 .enggang-terbang .sayap{transform-origin:66px 44px;animation:kibas 1.1s infinite alternate ease-in-out}@keyframes kibas{to{transform:scaleY(-.55)}}
 .kupu{left:52%;top:40%;width:30px}
 .talawang{right:5px;bottom:40px;width:32px}
@@ -880,7 +882,7 @@ body.gelap #nav button.on{background:var(--isi)}
 @media (prefers-reduced-motion:reduce){.gelembung{transform:none;opacity:1}.bio.c-diam{opacity:1}}
 </style>
 </head>
-<body>
+<body data-tema="hutan">
 
 <section id="vLogin" class="login">
   <div id="langitLogin"></div>
@@ -2775,9 +2777,6 @@ const dna_ = () => {
 const membran_ = (id = 'pl' + ++noPola_) => `<svg class="pola bawah" style="bottom:0" height="82" aria-hidden="true"><defs><pattern id="${id}" width="20" height="82" patternUnits="userSpaceOnUse"><rect y="8" width="20" height="74" fill="var(--bukit2)"/><path d="M6 14v20M14 14v20M6 40v20M14 40v20" stroke="var(--bukit1)" stroke-width="3" stroke-linecap="round"/><circle cx="10" cy="10" r="9" fill="var(--kepala)"/><circle cx="10" cy="62" r="9" fill="var(--kepala)"/></pattern></defs><rect width="100%" height="82" fill="url(#${id})"/></svg>`;
 
 const TEMA_ = {
-  taman: { nama: 'Taman Bu Eka', ket: 'Tampilan awal', bar: ['#232f66', '#0c1230'],
-    w: ['#8cc4f7', '#cfe9ff', '#1b2550', '#8cc66a', '#5fa83b'],
-    siswa: 'Tiap tugas menumbuhkan satu tanaman. Bunganya mekar setelah dinilai.', kosong: 'Tamanmu akan tumbuh dari sini.', guru: 'tinggi tanaman di taman' },
   hutan: { nama: 'Hutan Kalimantan', ket: 'Enggang dan talawang', bar: ['#17402a', '#08150d'],
     w: ['#a9dba0', '#f3f5c4', '#14301b', '#5f9f57', '#2f6b35'], m: ['#0c2a22', '#2b6150', '#f2fbe9', '#1d4a36', '#10301f'],
     siswa: 'Tiap tugas menumbuhkan satu pakis. Setelah dinilai, tumbuh kantong semar.', kosong: 'Hutanmu akan tumbuh dari sini.', guru: 'tinggi tumbuhan di hutan',
@@ -2796,6 +2795,9 @@ const TEMA_ = {
         <path d="M10 ${y + 10}c0 12-3 18 2 26c5 8 18 8 22 0c4-8 1-14 1-26z" fill="${w}"/><path d="M14 ${y + 14}c0 10-2 15 2 21" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/>
         <ellipse cx="22.5" cy="${y + 10}" rx="14" ry="5.5" fill="#f4d35e"/><ellipse cx="22.5" cy="${y + 10}" rx="9.5" ry="3" fill="#4a1a12"/><path d="M10 ${y + 7}C8 ${y - 8} 28 ${y - 12} 35 ${y - 2}C28 ${y + 1} 18 ${y + 1} 10 ${y + 7}z" fill="#6cab3d"/>`;
     } },
+  taman: { nama: 'Taman Bu Eka', ket: 'Bunga dan matahari', bar: ['#232f66', '#0c1230'],
+    w: ['#8cc4f7', '#cfe9ff', '#1b2550', '#8cc66a', '#5fa83b'],
+    siswa: 'Tiap tugas menumbuhkan satu tanaman. Bunganya mekar setelah dinilai.', kosong: 'Tamanmu akan tumbuh dari sini.', guru: 'tinggi tanaman di taman' },
   laut: { nama: 'Terumbu Karang', ket: 'Paus, pari, dan karang', bar: ['#083d55', '#031722'],
     w: ['#8fe3e6', '#2fa3c4', '#06303f', '#1f7f9e', '#f0d79a'], m: ['#0b4562', '#06263a', '#eafaff', '#0a3a52', '#7d7a63'],
     siswa: 'Tiap tugas menumbuhkan satu karang. Karangnya mekar penuh setelah dinilai.', kosong: 'Terumbumu akan tumbuh dari sini.', guru: 'tinggi karang di terumbu',
@@ -2841,7 +2843,8 @@ const TEMA_ = {
         ${tahap === 2 ? titik_([[17, y - 1], [23, y - 3], [28, y]], 4, '#fff') : ''}<path d="M12 12h20v64a10 10 0 0 1-20 0z" fill="none" stroke="#4b6378" stroke-width="2.5"/><path d="M9 12h26" stroke="#4b6378" stroke-width="5" stroke-linecap="round"/><path d="M17 20v44" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round"/>`;
     } }
 };
-function idTema_(){ const n = (load('tampilan') || {}).nuansa; return Object.prototype.hasOwnProperty.call(TEMA_, n) ? n : 'taman'; }
+const TEMA_AWAL_ = 'hutan'; // dipakai selama pengguna belum memilih tema sendiri
+function idTema_(){ const n = (load('tampilan') || {}).nuansa; return Object.prototype.hasOwnProperty.call(TEMA_, n) ? n : TEMA_AWAL_; }
 function gayaTema_(id, malam){
   const t = TEMA_[id], w = (malam && t.m) || t.w;
   return `--atas:${w[0]};--bawah:${w[1]};--tulis:${w[2]};--bukit1:${w[3]};--bukit2:${w[4]};--kepala:${malam ? '#c78be3' : '#d9a5f0'};--untai:${malam ? '#d6e0e8' : '#34506b'};--untai2:${malam ? '#8fa5b8' : '#7f97ab'}`;
