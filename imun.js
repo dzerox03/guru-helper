@@ -64,7 +64,7 @@ function catatSoalImun_(tanya){
 /* ---------- Pilih level ---------- */
 function pilihImun(){
   S.game = null;
-  const st = dataImun_(), kini = levelBuka_(st), bank = bankImun_('semua'), s = new Set(st.imunSudah), n = bank.filter(q => s.has(sidikSoal_(q[0]))).length;
+  const st = dataImun_(), kini = levelBuka_(st);
   const tempat = Math.max(TEMPAT_IMUN.length, Math.ceil(kini / PER_TEMPAT)), bab = [];
   for (let d = 0; d < tempat; d++) {
     const awal = d * PER_TEMPAT + 1, T = tempatImun_(awal);
@@ -78,7 +78,7 @@ function pilihImun(){
     <button class="btn" style="width:100%;min-height:54px;border-radius:14px;margin-bottom:12px" onclick="act.imunLevel(${kini})">${kini > 1 ? 'Lanjut ke' : 'Mulai dari'} Level ${kini}</button>
     <div class="card">${bab.join('')}<p class="small muted" style="margin:14px 0 0">Setelah Level ${tempat * PER_TEMPAT}, level berikutnya terus bertambah.</p></div>
     <div class="card"><h2>Pasukan sel imun</h2><div class="im-buku">${Object.keys(SEL_IMUN).map(j => { const A = SEL_IMUN[j]; return `<div class="${A.buka <= kini ? '' : 'kunci'}"><canvas data-im="${j}" width="112" height="112" aria-hidden="true"></canvas><span><b>${A.nama}</b><small>${A.buka <= kini ? A.ket : 'Terbuka di Level ' + A.buka}</small></span></div>`; }).join('')}</div></div>
-    <p class="small muted" style="text-align:center">${n} dari ${bank.length} soal sudah dijawab benar${st.imunTamat ? ' · tamat ' + st.imunTamat + '×' : ''}</p></div>`;
+    ${st.imunTamat ? `<p class="small muted" style="text-align:center">Semua soal sudah dijawab benar ${st.imunTamat}×</p>` : ''}</div>`;
   ikonImun_();
 }
 /** menggambar semua kanvas kecil bertanda data-im (sel) atau data-km (kuman) */
@@ -192,7 +192,7 @@ function selesaiImun_(menang){
   const baru = menang ? levelImun_(n + 1).selBaru.map(j => SEL_IMUN[j].nama) : [];
   document.body.classList.remove('main-game'); window.scrollTo(0, 0);
   main.innerHTML = `<div class="selesai"><div class="card"><h2 style="font-size:24px">${menang ? `Level ${n} selesai!` : 'Kuman berhasil menyerang'}</h2>
-      ${menang ? `<div style="font-size:40px">${gambarBintang_(G.nyawa)}</div><div>${G.nyawa === 3 ? 'Tidak ada kuman yang lolos' : 3 - G.nyawa + ' kuman lolos'} · ${G.benar} dari ${G.L.serangan} soal benar</div>` : `<div>Bertahan sampai serangan ke-${G.gel} dari ${G.L.serangan}. Coba susunan sel yang lain!</div>`}
+      ${menang ? `<div style="font-size:40px">${gambarBintang_(G.nyawa)}</div><div>${G.nyawa === 3 ? 'Tidak ada kuman yang lolos' : 3 - G.nyawa + ' kuman lolos'} · ${G.benar} soal benar</div>` : `<div>Bertahan sampai serangan ke-${G.gel} dari ${G.L.serangan}. Coba susunan sel yang lain!</div>`}
       <div class="small muted" style="margin-top:6px">${naik ? `<b style="color:var(--ok)">+${naik} poin</b> · ` : ''}Skor totalmu ${total}</div>
       ${baru.length ? `<p style="margin:10px 0 0"><b>${baru.join(' dan ')}</b> terbuka di level berikutnya!</p>` : ''}</div>
     ${daftarIstilah_('Pelajari lagi', G.gagal)}
@@ -264,7 +264,7 @@ Object.assign(act, {
   imunSoal(){
     const G = S.game; if (!G.soal.length) G.soal = antreImun_();
     const q = G.soal.pop(), p = acak_(q.slice(1)); G.q = { t: q[0], p: p, b: p.indexOf(q[1]) };
-    tutupImun_(`<small>Serangan ${G.gel + 1} dari ${G.L.serangan} · benar = +${HADIAH_SOAL} energi</small><b class="im-tanya">${esc(q[0])}</b>${p.map((x, i) => `<button class="btn im-jawab" onclick="act.imunJawab(${i})">${esc(x)}</button>`).join('')}`);
+    tutupImun_(`<small>Serangan ${G.gel + 1} · benar = +${HADIAH_SOAL} energi</small><b class="im-tanya">${esc(q[0])}</b>${p.map((x, i) => `<button class="btn im-jawab" onclick="act.imunJawab(${i})">${esc(x)}</button>`).join('')}`);
   },
   imunJawab(i){
     const G = S.game, q = G && G.q; if (!q) return; G.q = null;
