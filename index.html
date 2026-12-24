@@ -826,10 +826,7 @@ body.gelap[data-tema=lab]{--bg:#161c22;--card:#242e38;--ink:#f3f1e8;--muted:#b4b
 .geser{animation:geser 14s infinite linear}@keyframes geser{to{transform:translateX(-120px)}}
 .login .pola.bawah{bottom:0}.login .panggung>.pg-bukit.meja{height:22vh}
 
-/* Hutan Kalimantan: pita ukiran, enggang, talawang */
-body[data-tema=hutan] .top::after,body[data-tema=hutan] .login::before{content:"";position:absolute;left:0;right:0;top:100%;height:14px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2260%22 height=%2214%22%3E%3Cpath fill=%22%232b1409%22 d=%22M0 0h60v14H0z%22/%3E%3Cpath fill=%22%23ffb938%22 d=%22M0 0h60v1.5H0zM0 12.5h60V14H0z%22/%3E%3Cpath d=%22M30 10.5C21 10.5 22 3.5 15.5 3.5c-4.5 0-5 5.5-1 5.5 2 0 2.5-2.5.8-2.800M30 10.5c9 0 8-7 14.5-7 4.5 0 5 5.5 1 5.5-2 0-2.5-2.5-.8-2.800%22 fill=%22none%22 stroke=%22%23fff3d6%22 stroke-width=%221.7%22 stroke-linecap=%22round%22/%3E%3Cpath fill=%22%23e2452b%22 d=%22M0 3.5L4 7l-4 3.5zM60 3.5L56 7l4 3.5zM30 2.800l3 2.7-3 2.7-3-2.7z%22/%3E%3C/svg%3E") repeat-x center/60px 14px}
-body[data-tema=hutan] .login::before{top:0}
-body[data-tema=hutan] .top{margin-bottom:12px}body[data-tema=hutan] #bTampilan{scroll-margin-top:92px}
+/* Hutan Kalimantan: enggang dan talawang */
 body.gelap #nav button.on{background:var(--isi)}
 .enggang{right:-2px;top:6px;width:98px}
 .enggang .kepala{transform-origin:60px 44px;animation:tengok 7s infinite ease-in-out}@keyframes tengok{0%,55%,100%{transform:none}62%,78%{transform:rotate(-9deg)}70%{transform:rotate(5deg)}}
@@ -2688,7 +2685,7 @@ const TEMA_ = {
   taman: { nama: 'Taman Bu Eka', ket: 'Tampilan awal', bar: ['#232f66', '#0c1230'],
     w: ['#8cc4f7', '#cfe9ff', '#1b2550', '#8cc66a', '#5fa83b'],
     siswa: 'Tiap tugas menumbuhkan satu tanaman. Bunganya mekar setelah dinilai.', kosong: 'Tamanmu akan tumbuh dari sini.', guru: 'tinggi tanaman di taman' },
-  hutan: { nama: 'Hutan Kalimantan', ket: 'Enggang dan ukiran', bar: ['#17402a', '#08150d'],
+  hutan: { nama: 'Hutan Kalimantan', ket: 'Enggang dan talawang', bar: ['#17402a', '#08150d'],
     w: ['#a9dba0', '#f3f5c4', '#14301b', '#5f9f57', '#2f6b35'], m: ['#0c2a22', '#2b6150', '#f2fbe9', '#1d4a36', '#10301f'],
     siswa: 'Tiap tugas menumbuhkan satu pakis. Setelah dinilai, tumbuh kantong semar.', kosong: 'Hutanmu akan tumbuh dari sini.', guru: 'tinggi tumbuhan di hutan',
     latar: malam => lapis_('M0 128V40c10-22 30-22 40-4c8-26 36-26 44 2c10-18 32-16 40 4c10-30 44-28 52 0c10-16 28-14 36 4c12-30 44-28 52 2c10-18 30-18 38 2c10-24 38-22 46 2c10-16 30-18 52-4v80z', 1)
