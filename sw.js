@@ -58,7 +58,7 @@ async function tulisCfg(k, v) {
   await c.put('./__' + k, new Response(JSON.stringify(v), { headers: { 'Content-Type': 'application/json' } }));
 }
 
-// Sama dengan itemNotif_() di aplikasi: tugas baru, tenggat < 24 jam, nilai baru, pengumuman baru
+// Sama dengan itemNotif_() di aplikasi: tugas baru, tenggat < 24 jam, nilai baru, pengumuman baru, jawaban Bu Eka
 function hitung(d) {
   const kumpul = {}; (d.Kumpul || []).forEach(k => { kumpul[k.idTugas] = k; });
   const out = [], kini = Date.now();
@@ -71,19 +71,23 @@ function hitung(d) {
     if (k && (k.nilai !== '' && k.nilai != null)) out.push({ key: 'nl:' + t.id + ':' + k.nilai, judul: 'Nilai keluar: ' + k.nilai, isi: t.judul, tab: 'nilai' });
   });
   (d.Pengumuman || []).forEach(p => out.push({ key: 'pg:' + p.id, judul: 'Pengumuman', isi: p.judul, tab: 'beranda' }));
+  (d.Tanya || []).filter(q => q.milik && q.jawaban).forEach(q => out.push({ key: 'tj:' + q.id, judul: 'Bu Eka menjawab pertanyaanmu', isi: q.isi, tab: q.sumber }));
   return out;
 }
 
 async function cekBaru() {
   const cfg = await bacaCfg('akun');
   if (!cfg || !cfg.token) return;
-  const res = await fetch(cfg.url.replace(/\/+$/, '') + '/rest/v1/rpc/data_siswa', {
+  const ambil = fn => fetch(cfg.url.replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: cfg.key, Authorization: 'Bearer ' + cfg.key },
     body: JSON.stringify({ p_token: cfg.token })
   });
+  const [res, tj] = await Promise.all([ambil('data_siswa'), ambil('data_tanya').catch(() => null)]);
   if (!res.ok) return;
-  const items = hitung(await res.json());
+  const data = await res.json();
+  data.Tanya = tj && tj.ok ? await tj.json() : []; // fungsi data_tanya mungkin belum ada di database
+  const items = hitung(data);
   const kirim = await bacaCfg('terkirim');
   const sudah = new Set(kirim || []);
   const baru = kirim ? items.filter(i => !sudah.has(i.key)) : []; // pertama kali: tandai saja, jangan banjiri
