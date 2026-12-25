@@ -298,8 +298,8 @@ const SUARA = (() => {
   function siapkanAlam(nama){
     const k = 'alam ' + nama; if (simpan[k]) return true;
     if (HEWAN[nama]) { simpan[k] = { b: keBuffer(HEWAN[nama]()) }; return true; }
-    const n = LATAR_D * SR, m = SR, C = cicil[nama] || (cicil[nama] = { f: LATAR[nama](), y: new Float32Array(n + m), i: -m }), y = C.y, akhir = Math.min(n + m, C.i + SR);
-    for (; C.i < akhir; C.i++) { const v = C.f(C.i / SR); if (C.i >= 0) y[C.i] = v; }
+    const n = LATAR_D * SR, m = SR, C = cicil[nama] || (cicil[nama] = { f: LATAR[nama](), y: new Float32Array(n + m), i: 0 }), y = C.y, akhir = Math.min(n + m, C.i + SR);
+    for (; C.i < akhir; C.i++) y[C.i] = C.f(C.i / SR);
     if (C.i < n + m) return false;
     let p = 0; for (let i = 0; i < n; i++) { const u = i / m; if (u < 1) y[i] = y[i] * Math.sqrt(u) + y[n + i] * Math.sqrt(1 - u); p += y[i] * y[i]; } // ujungnya dilebur ke awal
     p = .12 / Math.sqrt(p / n); const x = y.subarray(0, n); for (let i = 0; i < n; i++) x[i] = Math.max(-1, Math.min(1, x[i] * p));
