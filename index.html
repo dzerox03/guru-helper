@@ -976,6 +976,8 @@ body[data-tema=sel]{--bg:#ecd3f0;--ink:#35194a;--muted:#67507a;--line:#ecdcf0;--
   --aksen:#0e7770;--aksen-soft:#d9f3ef;--daun:#0e8a80;--bintang:#ffd166;--mute-soft:#f8eefb;--bayang:#dcbcec;--seg:#d9b3e2;--seg-ink:#4a2163;--trek:#efe1f3;--redup:#67507a;--garis-drop:#c493da}
 body[data-tema=lab]{--bg:#ffe08a;--ink:#26303a;--muted:#5a5f66;--line:#ece3cb;--pri:#34506b;--pri-tua:#1f3347;--pri-soft:#e3ebf2;--side:#26333f;--side-tua:#18222b;--side-ink:#d6e0e8;--hijau:#26333f;
   --aksen:#c9361d;--aksen-soft:#ffe3dc;--daun:#2f8a5b;--bintang:#ffcf3f;--mute-soft:#f6f1e3;--bayang:#bccbd9;--seg:#f0c14f;--seg-ink:#3d3413;--trek:#ebe4d2;--redup:#5a5f66;--garis-drop:#b9a566}
+body[data-tema=terarium]{--bg:#d6eba4;--ink:#22330f;--muted:#4c6130;--line:#dce9c0;--pri:#3d6b10;--pri-tua:#264508;--pri-soft:#e8f5cc;--side:#2f4d12;--side-tua:#20370a;--side-ink:#dcedbf;--hijau:#2f4d12;
+  --aksen:#477a10;--aksen-soft:#e6f5c8;--daun:#5f9e1e;--bintang:#ffc93c;--mute-soft:#f3f9e4;--bayang:#b9d686;--seg:#b7d877;--seg-ink:#2f4712;--trek:#e2efc6;--redup:#4c6130;--garis-drop:#93bb4e}
 body.gelap[data-tema=hutan]{--bg:#0d1f15;--card:#173224;--ink:#ecf6ea;--muted:#a9c6ae;--line:#2f543f;--pri:#9bdc9a;--pri-tua:#08150d;--pri-soft:#22503a;--side:#08150d;--side-tua:#050e08;--side-ink:#b9d6bd;--hijau:#08150d;--mute-soft:#204331;--aksen:#ef7d4d;
   --tbl:#2c7d47;--tbl-tua:#184a2a;--tbl2-ink:#d3f0d2;--tbl2-tua:#0c2015;--isi:#b0461f;--garis:#2f543f;--redup:#a9c6ae;--nav-on:#ffa27c;--daun:#6fbf4b}
 body.gelap[data-tema=laut]{--bg:#06202e;--card:#0c3346;--ink:#e8f7fb;--muted:#9dc4d1;--line:#1f5168;--pri:#7fd6ea;--pri-tua:#031019;--pri-soft:#124e66;--side:#031722;--side-tua:#020e16;--side-ink:#a9d3e0;--hijau:#031722;--mute-soft:#124256;--aksen:#ff8275;
@@ -984,6 +986,8 @@ body.gelap[data-tema=sel]{--bg:#1d0c2a;--card:#321848;--ink:#f8eefc;--muted:#cdb
   --tbl:#8f43bd;--tbl-tua:#5b2480;--tbl2-ink:#f1dbfb;--tbl2-tua:#210e30;--isi:#0f7c74;--garis:#54306f;--redup:#cdb0dc;--nav-on:#5fd9cd;--daun:#33b3a6}
 body.gelap[data-tema=lab]{--bg:#161c22;--card:#242e38;--ink:#f3f1e8;--muted:#b4bcc4;--line:#3d4b58;--pri:#ffd666;--pri-tua:#0c1115;--pri-soft:#3a4856;--side:#0c1115;--side-tua:#070a0d;--side-ink:#c5ced6;--hijau:#0c1115;--mute-soft:#303c48;--aksen:#ff7d64;
   --tbl:#4a6d8c;--tbl-tua:#2b435a;--tbl2-ink:#ffe7a3;--tbl2-tua:#10161b;--isi:#c03a22;--garis:#3d4b58;--redup:#b4bcc4;--nav-on:#ff9c88;--daun:#4db37e}
+body.gelap[data-tema=terarium]{--bg:#121a0b;--card:#202d15;--ink:#f1f8e4;--muted:#b7cb9b;--line:#3c5226;--pri:#b5de6d;--pri-tua:#0b1106;--pri-soft:#36501c;--side:#0b1106;--side-tua:#060a03;--side-ink:#c8dda9;--hijau:#0b1106;--mute-soft:#2b3c1b;--aksen:#a8d957;
+  --tbl:#4c7d18;--tbl-tua:#2e4e0c;--tbl2-ink:#e2f5bd;--tbl2-tua:#131c0a;--isi:#4c7d18;--garis:#3c5226;--redup:#b7cb9b;--nav-on:#bfe872;--daun:#86c23a}
 
 /* hiasan panggung */
 .hs{position:absolute;height:auto;pointer-events:none}.hs svg{display:block;width:100%;height:auto;overflow:visible}
@@ -1019,6 +1023,33 @@ body[data-tema=sel] .pg-guru{z-index:1}
   .login .talawang{right:7%;bottom:9vh;width:84px}.login .enggang-terbang{top:30%}}
 .tm-gambar .enggang-terbang,.tm-gambar .talawang{display:none}
 @media (prefers-reduced-motion:reduce){.enggang-terbang{left:45%}}
+
+/* Terarium: panggungnya sendiri adalah wadah kaca. Bu Eka berdiri di depan kacanya */
+body[data-tema=terarium] .pg-guru,.tr-kaca{z-index:1}
+.tr-kaca{position:absolute;inset:0;pointer-events:none;border-radius:inherit;border:5px solid rgba(255,255,255,.62);border-top-width:9px;box-shadow:inset 0 0 0 2px rgba(120,150,140,.28),inset 0 0 26px rgba(255,255,255,.35)}
+.malam .tr-kaca{border-color:rgba(255,255,255,.24);box-shadow:inset 0 0 0 2px rgba(0,0,0,.2),inset 0 0 26px rgba(255,255,255,.1)}
+[data-tema=terarium] .panggung .pg-taman{bottom:80px;right:176px}[data-tema=terarium] .panggung .tanam{max-width:33px}
+.tr-sulur{right:4px;top:0;width:80px}.tr-sulur g{transform-box:fill-box;transform-origin:50% 0;animation:tr-ayun 6s infinite ease-in-out}.tr-sulur g:nth-child(2){animation-duration:7.5s;animation-delay:-3s}
+@keyframes tr-ayun{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+.tr-katak{right:145px;bottom:70px;width:34px}.tr-katak .kd{transform-box:fill-box;transform-origin:50% 50%;animation:tr-kedip 5s infinite}
+@keyframes tr-kedip{0%,92%,100%{transform:none}96%{transform:scaleY(.1)}}
+.tr-katak .lh{transform-box:fill-box;transform-origin:50% 0;animation:tr-lh 1.6s infinite ease-in-out}@keyframes tr-lh{50%{transform:scale(1.08,1.25)}}
+.tr-semak{width:150px;bottom:62px}.tr-semak.semak1{left:-34px}.tr-semak.semak2{left:27%;width:128px;bottom:66px}
+.tr-kerikil{right:112px;bottom:56px;width:112px}
+.login .tr-semak{width:min(46vw,300px);bottom:22vh}.login .semak2{left:auto!important;right:-5vw}
+.tr-siput{left:14px;bottom:52px;width:30px;animation:tr-rayap 44s infinite linear}
+@keyframes tr-rayap{0%{transform:none}48%{transform:translateX(96px)}50%{transform:translateX(96px) scaleX(-1)}98%{transform:scaleX(-1)}100%{transform:none}}
+.tr-ulat,.tr-semut{left:0;width:100%}.tr-ulat{bottom:73px;transform:translateX(36%);animation:tr-ulat 46s -9s infinite linear;--dari:58%}.tr-ulat>div{width:50px}
+@keyframes tr-ulat{from{transform:translateX(var(--dari))}to{transform:translateX(-18%)}}
+.tr-ulat .ru{animation:tr-ruas .8s infinite ease-in-out}@keyframes tr-ruas{50%{transform:translateY(-5px)}}
+.tr-semut{bottom:60px;display:flex;gap:9px;animation:tr-semut 24s -8s infinite linear;--ke:58%}.tr-semut>div{width:22px}
+@keyframes tr-semut{from{transform:translateX(-36%)}to{transform:translateX(var(--ke))}}
+.tr-semut .kk1,.tr-semut .kk2{transform-origin:26px 20px;animation:tr-kaki .28s infinite alternate ease-in-out}.tr-semut .kk2{animation-direction:alternate-reverse}@keyframes tr-kaki{from{transform:skewX(-14deg)}to{transform:skewX(14deg)}}
+.tr-embun{border-radius:50% 50% 50% 50%/62% 62% 42% 42%;background:linear-gradient(#ffffffe6,#ffffff73);aspect-ratio:3/4;animation:tr-embun 11s infinite ease-in}
+@keyframes tr-embun{0%{transform:scale(0);opacity:0}15%,60%{transform:none;opacity:1}100%{transform:translateY(74px) scale(.8,1.2);opacity:0}}
+@media(min-width:700px){.tr-sulur{width:104px}.tr-katak{right:262px;bottom:70px;width:50px}.tr-kerikil{right:206px;bottom:50px;width:176px}.tr-ulat{--dari:78%;animation-duration:64s}.tr-ulat>div{width:64px}.tr-semut{--ke:78%;gap:12px;animation-duration:38s}.tr-semut>div{width:28px}.tr-semak.semak1{width:172px}.tr-semak.semak2{left:38%;width:180px}.tr-siput{left:36px;width:40px}[data-tema=terarium] .panggung .pg-taman{right:330px}[data-tema=terarium] .panggung .tanam{max-width:50px}}
+.tm-gambar .tr-kaca{border-width:3px;border-top-width:5px;scale:none}.tm-gambar .tr-ulat,.tm-gambar .tr-semut,.tm-gambar .tr-kerikil,.tm-gambar .tr-katak,.tm-gambar .tr-siput,.tm-gambar .tr-embun{display:none}.tm-gambar .tr-sulur{width:84px}
+.tm-gambar.tm-terarium .pg-taman{bottom:28px}.tm-gambar.tm-terarium .tanam{flex-basis:23px}.tm-gambar.tm-terarium .pola{zoom:.36}.tm-gambar .tr-semak{scale:none;width:86px;bottom:24px;left:-16px!important}.tm-gambar .semak2{left:52px!important}
 
 /* Taman Bu Eka: kupu-kupu dan burung kecil, di depan bunga tetapi di belakang Bu Eka */
 .kupu-taman,.pipit,body:not([data-tema]) .pg-guru{z-index:1}
@@ -4318,6 +4349,51 @@ const dna_ = () => {
 /* membran sel: dua lapis fosfolipid */
 const membran_ = (id = 'pl' + ++noPola_) => `<svg class="pola bawah" style="bottom:0" height="82" aria-hidden="true"><defs><pattern id="${id}" width="20" height="82" patternUnits="userSpaceOnUse"><rect y="8" width="20" height="74" fill="var(--bukit2)"/><path d="M6 14v20M14 14v20M6 40v20M14 40v20" stroke="var(--bukit1)" stroke-width="3" stroke-linecap="round"/><circle cx="10" cy="10" r="9" fill="var(--kepala)"/><circle cx="10" cy="62" r="9" fill="var(--kepala)"/></pattern></defs><rect width="100%" height="82" fill="url(#${id})"/></svg>`;
 
+/* ---- Terarium: tumbuhan mini yang suka lembap ---- */
+const helai_ = (x, y, r, p, l, w, urat, tebal) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 0C${l} ${-p * .3} ${l * .9} ${-p * .75} 0 ${-p}C${-l * .9} ${-p * .75} ${-l} ${-p * .3} 0 0z" fill="${w}"/>${urat ? `<path d="M0 -2V${-p * .85}M0 ${-p * .3}L${l * .5} ${-p * .52}M0 ${-p * .3}L${-l * .5} ${-p * .52}M0 ${-p * .55}L${l * .4} ${-p * .72}M0 ${-p * .55}L${-l * .4} ${-p * .72}" stroke="${urat}" stroke-width="${tebal || 1.3}" stroke-linecap="round" fill="none"/>` : ''}</g>`;
+/** Daun paku bersirip: x,y pangkal, r arah (derajat, 0 = tegak), p panjang, k lengkung. */
+const paku_ = (x, y, r, p, k, w, tulang) => {
+  let d = '', tl = '';
+  const N = Math.max(7, Math.round(p / 5));
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, a = (r + k * t * t) * Math.PI / 180;
+    if (i) { x += Math.sin(a) * p / N; y -= Math.cos(a) * p / N; }
+    tl += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    if (i < 1) continue;
+    const l = p * .3 * Math.sin(Math.PI * Math.min(1, .22 + t * .78)) + 1.2, b = p / N * .62;
+    for (const q of [-1, 1]) {
+      const u = a + q * 1.12, ex = x + Math.sin(u) * l, ey = y - Math.cos(u) * l, nx = Math.cos(u) * b, ny = Math.sin(u) * b;
+      d += `M${x.toFixed(1)} ${y.toFixed(1)}Q${((x + ex) / 2 + nx).toFixed(1)} ${((y + ey) / 2 + ny).toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}Q${((x + ex) / 2 - nx).toFixed(1)} ${((y + ey) / 2 - ny).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`;
+    }
+  }
+  return `<path d="${d}" fill="${w}"/><path d="${tl}" stroke="${tulang}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
+};
+const TERARIUM_BENDA = [
+  // paku
+  () => [[-62, 42, -30, '#2f7a34'], [62, 42, 30, '#2f7a34'], [-30, 54, -34, '#3f9440'], [32, 54, 34, '#3f9440'], [2, 60, 12, '#54ab4a']].map(f => paku_(22, 90, f[0], f[1], f[2], f[3], '#1f5626')).join(''),
+  // fittonia
+  () => [[-80, 24], [80, 24], [-46, 25], [46, 25]].map(p => helai_(22, 88, p[0], p[1], 10, '#2f7d46', '#dff3b0')).join('') + [[-58, 22], [58, 22], [-20, 24], [22, 24]].map(p => helai_(22, 74, p[0], p[1], 9.5, '#3c9455', '#e8f7c0')).join('') + helai_(22, 66, 0, 22, 9, '#4aa863', '#f2fbd6'),
+  // peperomia
+  () => [[8, 72, 8], [36, 73, 8], [22, 66, 9.5], [11, 54, 8.5], [33, 53, 8.5], [22, 43, 8.5]].map(p => `<path d="M22 90L${p[0]} ${p[1]}" stroke="#b2503f" stroke-width="2.2"/>`).join('') + [[8, 72, 8], [36, 73, 8], [22, 66, 9.5], [11, 54, 8.5], [33, 53, 8.5], [22, 43, 8.5]].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="#2f8a57"/><path d="M${p[0]} ${p[1] - p[2] + 2}V${p[1] + p[2] - 2}M${p[0] - p[2] * .5} ${p[1] - p[2] * .55}Q${p[0] - p[2] * .8} ${p[1]} ${p[0] - p[2] * .5} ${p[1] + p[2] * .55}M${p[0] + p[2] * .5} ${p[1] - p[2] * .55}Q${p[0] + p[2] * .8} ${p[1]} ${p[0] + p[2] * .5} ${p[1] + p[2] * .55}" stroke="#bfe6b8" stroke-width="1.7" fill="none" stroke-linecap="round"/>`).join(''),
+  // anggrek mini
+  () => '<path d="M22 88C20 66 16 52 26 36C30 30 35 29 38 31" stroke="#5b8f3a" stroke-width="2.6" fill="none" stroke-linecap="round"/>' + [-68, 68, -34, 38].map((r, i) => helai_(22, 89, r, 25, 6.5, i % 2 ? '#3a8a45' : '#4fa552')).join('') + [[19, 53], [26, 37], [38, 32]].map(p => [0, 72, 144, 216, 288].map(r => `<ellipse cx="${p[0]}" cy="${p[1] - 5}" rx="3.6" ry="5.2" fill="#e87fc0" transform="rotate(${r} ${p[0]} ${p[1]})"/>`).join('') + `<circle cx="${p[0]}" cy="${p[1]}" r="2.7" fill="#fff1a8"/>`).join(''),
+  // bromelia
+  () => [-78, 78, -54, 54, -30, 30].map((r, i) => helai_(22, 89, r, 34 + i * 2, 5, i % 2 ? '#3f9a4a' : '#58b35a')).join('') + [-40, 40, -20, 20, 0].map((r, i) => helai_(22, 82, r, 26 + i * 2, 5, ['#d93a4c', '#d93a4c', '#ee5a5f', '#ee5a5f', '#ff8a6b'][i])).join('') + titik_([[22, 64], [19, 69], [25, 69]], 2.4, '#ffd24a')
+];
+const SULUR = svg_(100, 150, [[72, 128, '#4f9a45'], [40, 78, '#6db255'], [92, 74, '#3f8a42']].map((v, k) => `<g><path d="M${v[0]} -4C${v[0] - 7} ${v[1] * .3} ${v[0] + 7} ${v[1] * .6} ${v[0]} ${v[1]}" stroke="#3b6f34" stroke-width="2.4" fill="none"/>${Array.from({ length: Math.floor(v[1] / 15) }, (_, i) => { const y = 12 + i * 15, s = (i + k) % 2 ? 1 : -1; return `<path d="M${v[0]} ${y}c${s * 2}-9 ${s * 13}-10 ${s * 17}-3c${s * 1} 8 ${-s * 7} 14 ${-s * 9} 16c${-s * 5}-3 ${-s * 9}-7 ${-s * 8}-13z" fill="${v[2]}"/>`; }).join('')}</g>`).join(''));
+const SEMAK_PAKU = (a, b, c) => svg_(170, 170, [[-66, 88, -36, a], [64, 92, 40, a], [-38, 112, -44, b], [40, 114, 42, b], [-12, 130, -34, c], [14, 136, 26, a]].map(f => paku_(85, 170, f[0], f[1], f[2], f[3], '#4b7d22')).join(''));
+const KERIKIL = svg_(150, 44, '<path d="M0 44C20 34 36 8 58 4C74 0 88 2 98 8C116 18 128 36 150 44z" fill="#9c7b55"/>' + [[64, 10, 7, '#e8d3ac'], [78, 7, 6, '#b98a5e'], [90, 12, 7, '#f0e2c4'], [54, 18, 7.5, '#c79a6b'], [69, 20, 8, '#d9c199'], [85, 22, 8, '#a8754a'], [100, 21, 7.5, '#e2c896'], [42, 28, 8, '#efe0be'], [57, 31, 8.5, '#a9835b'], [74, 33, 9, '#ecd9b2'], [92, 34, 8.5, '#c9a273'], [109, 32, 8, '#8f6a48'], [28, 38, 8, '#b98a5e'], [44, 40, 8, '#dcc59c'], [120, 40, 8, '#e8d3ac'], [60, 42, 7, '#cfae80'], [104, 42, 8, '#dcc59c']].map(p => `<ellipse cx="${p[0]}" cy="${p[1]}" rx="${p[2]}" ry="${(p[2] * .72).toFixed(1)}" fill="${p[3]}"/>`).join(''));
+const KATAK = svg_(80, 66, '<path d="M14 46c-6-14 8-18 12-12zM66 46c6-14-8-18-12-12z" fill="#4d9b3a"/><ellipse cx="40" cy="32" rx="22" ry="17" fill="#69bb4c"/><ellipse class="lh" cx="40" cy="41" rx="13" ry="7" fill="#e6f3b8"/><circle cx="27" cy="15" r="9" fill="#69bb4c"/><circle cx="53" cy="15" r="9" fill="#69bb4c"/><g class="kd"><circle cx="27" cy="14" r="6" fill="#fff"/><circle cx="53" cy="14" r="6" fill="#fff"/><circle cx="28" cy="14" r="3.4" fill="#1f2a18"/><circle cx="52" cy="14" r="3.4" fill="#1f2a18"/></g><path d="M27 29c7 7 19 7 26 0" stroke="#2f6424" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="23" cy="27" r="3" fill="#ffa08a" fill-opacity=".8"/><circle cx="57" cy="27" r="3" fill="#ffa08a" fill-opacity=".8"/><path d="M22 48v-7m-5 8l5-2 4 3M58 48v-7m5 8l-5-2-4 3" stroke="#4d9b3a" stroke-width="4" stroke-linecap="round" fill="none"/>');
+const SIPUT = svg_(64, 44, '<path d="M2 41C10 33 30 36 42 32C44 22 48 16 55 17C63 18 62 30 56 36C52 41 46 42 38 42H6z" fill="#e9c190"/><path d="M53 18l-3-11M58 18l3-10" stroke="#e9c190" stroke-width="2.6" stroke-linecap="round"/><circle cx="50" cy="6" r="2.4" fill="#4a2a1c"/><circle cx="61" cy="7" r="2.4" fill="#4a2a1c"/><circle cx="26" cy="21" r="17" fill="#c65f38"/><path d="M26 21c0-4 6-4 6 1c0 7-12 8-13-1c-1-10 14-13 18-3" stroke="#ffd2a8" stroke-width="3.2" fill="none" stroke-linecap="round"/><path d="M53 29c2 1 4 0 5-2" stroke="#4a2a1c" stroke-width="1.6" fill="none" stroke-linecap="round"/>');
+/** Ulat menghadap ke kiri, badannya bergelombang saat berjalan. */
+const ULAT = svg_(92, 40, [[80, 25, 8], [69, 24, 9], [57, 23, 9.6], [45, 23, 10], [33, 22, 10]].map((r, i) => `<g class="ru" style="animation-delay:${(i * -.16).toFixed(2)}s"><path d="M${r[0] - 3} ${r[1] + 6}v8M${r[0] + 3} ${r[1] + 6}v8" stroke="#6a4a1e" stroke-width="2.6" stroke-linecap="round"/><circle cx="${r[0]}" cy="${r[1]}" r="${r[2]}" fill="${i % 2 ? '#ffd23e' : '#f59a23'}"/><path d="M${r[0]} ${r[1] - r[2] + 1}v-5" stroke="#6a4a1e" stroke-width="1.8" stroke-linecap="round"/></g>`).join('')
+  + '<g class="ru" style="animation-delay:-.8s"><path d="M15 9L10 1M22 8L24 0" stroke="#6a4a1e" stroke-width="2" stroke-linecap="round"/><circle cx="19" cy="20" r="13" fill="#e2582c"/><circle cx="14" cy="17" r="3.8" fill="#fff"/><circle cx="13" cy="17.5" r="2" fill="#2a1a10"/><path d="M10 25q4 4 9 1" stroke="#7a2411" stroke-width="2" fill="none" stroke-linecap="round"/></g>');
+/** Semut menghadap ke kanan; daun = membawa potongan daun. */
+const semut_ = daun => svg_(48, 34, `${daun ? '<path d="M20 10C20-4 36-10 46-6C46 6 36 14 22 12z" fill="#b7e04a"/><path d="M22 11L43-4" stroke="#6b9a1c" stroke-width="1.5"/>' : ''}<g stroke="#3d1408" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"><path class="kk1" d="M23 21l-7 5-3 7M29 21l7 4 2 8"/><path class="kk2" d="M26 22v5l-3 6M24 21l-3 5 6 7"/><path d="M41 12l4-6M43 13l5-3"/></g><ellipse cx="11" cy="18" rx="10" ry="7" fill="#7a2a12"/><ellipse cx="26" cy="19" rx="6.5" ry="4.6" fill="#8f3416"/><circle cx="38" cy="16" r="6.5" fill="#7a2a12"/><circle cx="40" cy="14.5" r="1.5" fill="#fff"/>`);
+/** Lapisan terarium: lumut berumput lalu tanah gelap. Pola berulang supaya tidak melar di layar lebar. */
+const lapisTanah_ = (id = 'pl' + ++noPola_) => `<svg class="pola bawah" style="bottom:0" height="100" aria-hidden="true"><defs><pattern id="${id}" width="120" height="100" patternUnits="userSpaceOnUse"><path d="${Array.from({ length: 24 }, (_, i) => `M${i * 5} 24l${[1, 4, -1, 2, 6, 0][i % 6]} ${-[15, 9, 19, 12, 7, 16][(i * 5 + 1) % 6]} 4 ${[15, 9, 19, 12, 7, 16][(i * 5 + 1) % 6]}z`).join('')}" fill="#93c93a"/><path d="${Array.from({ length: 20 }, (_, i) => `M${i * 6} 30l${[4, 0, 2, 5][i % 4]} ${-[12, 17, 9, 14, 11][i % 5]} 4 ${[12, 17, 9, 14, 11][i % 5]}z`).join('')}" fill="#6fae28"/>
+  <path d="M0 24H120V100H0z" fill="#6fae28"/>${titik_([[8, 30], [30, 33], [52, 29], [76, 32], [98, 30], [114, 34]], 3, '#8cc63a')}${titik_([[19, 36], [42, 37], [64, 36], [88, 38], [108, 39]], 2.6, '#5a9620')}<path d="M0 42Q8 36 16 41T34 42T52 40T70 43T88 40T106 42T120 42V100H0z" fill="#3a2718"/><path d="M0 56Q30 51 60 55T120 56V100H0z" fill="#291a10"/>${titik_([[14, 49], [47, 50], [81, 48], [109, 51]], 1.7, '#7d5a3a')}${titik_([[30, 53], [66, 60], [96, 57], [10, 62]], 1.5, '#a8835c')}</pattern></defs><rect width="100%" height="100" fill="url(#${id})"/></svg>`;
+
 const TEMA_ = {
   hutan: { nama: 'Hutan Kalimantan', ket: 'Enggang dan talawang', bar: ['#17402a', '#08150d'],
     w: ['#a9dba0', '#f3f5c4', '#14301b', '#5f9f57', '#2f6b35'], m: ['#0c2a22', '#2b6150', '#f2fbe9', '#1d4a36', '#10301f'],
@@ -4383,6 +4459,21 @@ const TEMA_ = {
       return `<clipPath id="${k}"><path d="M12 12h20v64a10 10 0 0 1-20 0z"/></clipPath><path d="M12 12h20v64a10 10 0 0 1-20 0z" fill="#fff" fill-opacity=".72"/>
         <g clip-path="url(#${k})"><rect x="10" y="${y}" width="24" height="${isi + 4}" fill="${w}"/>${tahap === 2 ? titik_([[17, y + 9], [26, y + 16], [19, y + 25], [27, y + 32]], 2.4, 'rgba(255,255,255,.75)') : ''}</g>
         ${tahap === 2 ? titik_([[17, y - 1], [23, y - 3], [28, y]], 4, '#fff') : ''}<path d="M12 12h20v64a10 10 0 0 1-20 0z" fill="none" stroke="#4b6378" stroke-width="2.5"/><path d="M9 12h26" stroke="#4b6378" stroke-width="5" stroke-linecap="round"/><path d="M17 20v44" stroke="#fff" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round"/>`;
+    } },
+  terarium: { nama: 'Terarium', ket: 'Hutan mini dalam kaca', bar: ['#2f4d12', '#0b1106'],
+    w: ['#cfe8a2', '#f3fad6', '#22330f', '#a9d566', '#86c03c'], m: ['#141d0d', '#3b5722', '#f3fae6', '#36561c', '#4c7a24'],
+    siswa: 'Tiap tugas menumbuhkan satu tanaman mini. Setelah dinilai, tanamannya tumbuh rimbun.', kosong: 'Terariummu akan tumbuh dari sini.', guru: 'tinggi tanaman terarium',
+    latar: malam => lapis_('M0 128V40C30 12 74 10 112 32C150 4 214 2 254 28C296 4 352 6 400 34V128z', 1)
+      + [['semak1', '#8fc94a', '#a5d861', '#b9e47c'], ['semak2', '#7dbb3c', '#97cf52', '#aedd6c']].map(k => hias_('', malam ? SEMAK_PAKU('#4a7a24', '#5a912c', '#6aa535') : SEMAK_PAKU(k[1], k[2], k[3]), 'tr-semak ' + k[0])).join('')
+      + `<svg class="pg-bukit" style="height:100%" viewBox="0 0 400 338" preserveAspectRatio="none" aria-hidden="true"><path d="M34 0h46L22 338h-46zM98 0h16L56 338H40zM330 0h38l-58 338h-38z" fill="#fff" fill-opacity="${malam ? '.08' : '.22'}"/></svg>`
+      + hias_('', SULUR, 'tr-sulur') + [[47, 44, 8, 0], [60, 34, 6, -4], [5, 52, 7, -7], [92, 50, 7, -2], [38, 58, 5, -9]].map(p => hias_(`left:${p[0]}%;top:${p[1]}%;width:${p[2]}px;animation-delay:${p[3]}s`, '', 'tr-embun')).join(''),
+    tanah: () => lapisTanah_() + hias_('', KERIKIL, 'tr-kerikil') + hias_('', KATAK, 'tr-katak') + hias_('', '<div>' + ULAT + '</div>', 'tr-ulat') + hias_('', [0, 1, 0, 0].map(d => `<div>${semut_(d)}</div>`).join(''), 'tr-semut')
+      + hias_('', SIPUT, 'tr-siput') + '<div class="tr-kaca"></div>',
+    benda(tahap, tinggi, i){
+      if (!tahap) return '<path d="M22 90V76" stroke="#5b8f3a" stroke-width="3" stroke-linecap="round"/>' + helai_(22, 78, -58, 15, 5, '#7cc35a') + helai_(22, 78, 58, 15, 5, '#5fae48');
+      if (tahap === 1) return [-72, 72, -38, 38, 0].map((r, n) => helai_(22, 89, r, 27 + (n > 1 ? 5 : 0), 7, ['#3f8a42', '#3f8a42', '#58a84e', '#58a84e', '#74c05a'][n], '#cdeaa8', 1)).join('');
+      const k = (.78 + .42 * tinggi).toFixed(2);
+      return `<g transform="translate(22 90) scale(${k}) translate(-22 -90)">${TERARIUM_BENDA[i % 5]()}</g>`;
     } }
 };
 const TEMA_AWAL_ = 'hutan'; // dipakai selama pengguna belum memilih tema sendiri
@@ -4395,7 +4486,7 @@ function tanahTema_(id){ const t = TEMA_[id].tanah; return typeof t === 'functio
 /** Gambar kecil sebuah tema untuk pemilih. */
 function contohTema_(id){
   const t = TEMA_[id], benda = [[1, .4], [2, .9], [0, 0]].map((b, i) => tanaman_(b[0], b[1], i, '', id)).join('');
-  return `<span class="tm-gambar" aria-hidden="true" style="${gayaTema_(id)}">${t.latar ? t.latar(false) : '<div class="pg-surya"></div>' + BUKIT_ + satwaTaman_()}${tanahTema_(id)}<span class="pg-taman">${benda}</span></span>`;
+  return `<span class="tm-gambar tm-${id}" aria-hidden="true" style="${gayaTema_(id)}">${t.latar ? t.latar(false) : '<div class="pg-surya"></div>' + BUKIT_ + satwaTaman_()}${tanahTema_(id)}<span class="pg-taman">${benda}</span></span>`;
 }
 /** Taman siswa: satu tanaman untuk tiap tugas (10 terbaru). */
 function tamanSiswa_(d){
