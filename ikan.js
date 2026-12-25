@@ -88,6 +88,7 @@ const PERAIRAN = [
   { id: 'purba', nama: 'Laut Purba', ikon: '🦴', ket: 'Kembali ke zaman Kapur, jutaan tahun yang lalu.', aku: 'xifak', rantai: ['amonit', 'apso', 'enkodus', 'gilikus', 'mosa'], air: ['#ffd49a', '#b5647a', '#3a1f4f'], warna: '#8a3f66', ubur: 1, bersih: 1 }
 ];
 const LEVEL_PERAIRAN = 10, LEVEL_AKHIR = PERAIRAN.length * LEVEL_PERAIRAN;
+const SOAL_LEVEL = 5; // paling banyak 5 mutiara per level: 10 level x 5 = 50 soal tiap perairan
 const LAUT = { L: 40, D: 24 }; // ukuran perairan; semua jarak memakai satuan yang sama
 const BESAR_AKU = [.5, .85, 1.32, 2], BESAR_IKAN = [.36, .68, 1.08, 1.65, 2.5]; // setengah panjang badan
 const LAJU_IKAN = [1.5, 1.8, 2, 2.1, 2.3];
@@ -102,10 +103,10 @@ function levelIkan_(n){
   return { n: n, T: T, sulit: sulit, tahap: n === 1 ? 2 : urut < 3 ? 3 : 4, kawanan: kawanan, raja: raja, butuh: Math.round((n === 1 ? 14 : 15 + urut * .35 + sulit * 4) * (kawanan ? 1.3 : 1)),
     puncak: raja || !kawanan && urut < 7 && sulit < .5 ? 1 : 2, ubur: n > 1 ? 1 + Math.round(urut / 6 + sulit * 2) : 0, plastik: n > 2 && !T.bersih ? 1 + Math.round(urut / 6 + sulit * 2) : 0 };
 }
-/** soal ikan yang belum pernah dijawab benar didahulukan (diambil dari belakang), lalu soal biologi umum dari imun-soal.js */
-function antreIkan_(){
-  const s = new Set(dataIkan_().ikanSudah), sudah = q => s.has(sidikSoal_(q[0]));
-  return acak_([].concat(...Object.values(SOAL_IMUN))).concat(acak_(SOAL_IKAN.filter(q => !sudah(q))));
+/** diambil dari belakang: soal perairan ini yang belum pernah dijawab benar, lalu soal umum, lalu perairan lain, lalu yang sudah */
+function antreIkan_(id){
+  const s = new Set(dataIkan_().ikanSudah), belum = q => !s.has(sidikSoal_(q[0])), lain = [].concat(...Object.keys(SOAL_PERAIRAN).filter(k => k !== id).map(k => SOAL_PERAIRAN[k]));
+  return acak_(SOAL_IKAN.filter(q => !belum(q))).concat(...[lain, SOAL_IKAN_UMUM, SOAL_PERAIRAN[id]].map(b => acak_(b.filter(belum))));
 }
 function catatSoalIkan_(tanya){
   const st = dataIkan_(), id = sidikSoal_(tanya); if (st.ikanSudah.includes(id)) return;
@@ -146,9 +147,9 @@ function ikonIkan_(){
 /* ---------- Bermain ---------- */
 function mulaiIkan(n){
   const L = levelIkan_(n), T = L.T, A = JENIS_IKAN[T.aku];
-  const G = S.game = { jenis: 'ikan', L: L, T: T, t: 0, w: 0, putar: 0, jeda: true, nyawa: 3, skor: 0, tahap: 1, isi: 0, makan: 0, kombo: 0, komboSampai: 0, benar: 0, gagal: [], temu: {}, soal: antreIkan_(),
+  const G = S.game = { jenis: 'ikan', L: L, T: T, t: 0, w: 0, putar: 0, jeda: true, nyawa: 3, skor: 0, tahap: 1, isi: 0, makan: 0, kombo: 0, komboSampai: 0, benar: 0, gagal: [], temu: {}, soal: antreIkan_(T.id), tanyaKe: 0,
     p: { x: LAUT.L / 2, y: LAUT.D / 2, vx: 0, vy: 0, arah: 1, balik: 1, r: BESAR_AKU[0], kebal: 2.5, sengat: 0, lesat: 0, tunggu: 0, gigit: 0, f: 0 },
-    daya: { perisai: 0, gesit: 0, lahap: 0 }, ikan: [], ubur: [], plastik: [], mutiara: null, mutiaraDi: 14, efek: [], kendali: { x: 0, y: 0 }, tombol: {}, tikus: null, kam: null, rapat: 9.5, munculDi: 0 };
+    daya: { perisai: 0, gesit: 0, lahap: 0 }, ikan: [], ubur: [], plastik: [], mutiara: null, mutiaraDi: 5, efek: [], kendali: { x: 0, y: 0 }, tombol: {}, tikus: null, kam: null, rapat: 9.5, munculDi: 0 };
   main.innerHTML = `<div class="g-tebak g-ikan bermain">${kepalaGame_(`Level ${n} · ${T.nama}`, '', '#0369a1', '<button aria-label="Jeda" onclick="act.ikanJeda()">❚❚</button>', "act.mainGame('ikan')")}
     <div class="mi-rantai" id="miRantai">${T.rantai.map((j, i) => `<div data-t="${i + 1}"><canvas data-mi="${j}" width="96" height="96" aria-hidden="true"></canvas><small>${JENIS_IKAN[j].nama}</small></div>`).join('')}<div class="mi-tumbuh" role="img" id="miTumbuh"><i></i></div></div>
     <div class="lr-wadah" id="miWadah"><canvas id="miKanvas" aria-label="Perairan tempat ikanmu berenang"></canvas>
@@ -282,13 +283,13 @@ function langkahIkan_(G, dt){
     return u.y < LAUT.D + 1;
   });
   // mutiara berisi soal
-  if (!G.mutiara && G.t > G.mutiaraDi) {
+  if (!G.mutiara && G.tanyaKe < SOAL_LEVEL && G.t > G.mutiaraDi) {
     const s = Math.random() * 6.28; G.mutiara = { x: Math.max(1.5, Math.min(LAUT.L - 1.5, p.x + Math.cos(s) * 5)), y: Math.max(1.5, Math.min(LAUT.D - 2.5, p.y + Math.sin(s) * 4)), sisa: 16, f: 0 };
   }
   if (G.mutiara) {
     const m = G.mutiara; m.f += dt; m.sisa -= dt;
-    if (Math.hypot(m.x - p.x, m.y - p.y) < p.r * .7 + .7) { G.mutiara = null; G.mutiaraDi = G.t + 24; G.tanya = true; }
-    else if (m.sisa <= 0) { G.mutiara = null; G.mutiaraDi = G.t + 12; }
+    if (Math.hypot(m.x - p.x, m.y - p.y) < p.r * .7 + .7) { G.mutiara = null; G.mutiaraDi = G.t + 7; G.tanya = true; G.tanyaKe++; }
+    else if (m.sisa <= 0) { G.mutiara = null; G.mutiaraDi = G.t + 3; }
   }
   if ((G.munculDi -= dt) <= 0) { G.munculDi = .3; isiLaut_(G); }
   G.efek = G.efek.filter(e => (e.t += dt) < 1.1);
@@ -330,11 +331,11 @@ function segarIkan_(){
   const siap = !G.p.tunggu; if (G.siapLama !== siap) { G.siapLama = siap; $('#miLesat').classList.toggle('siap', siap); }
 }
 function soalIkan_(){
-  const G = S.game; if (!G.soal.length) G.soal = antreIkan_();
+  const G = S.game; if (!G.soal.length) G.soal = antreIkan_(G.T.id);
   const q = G.soal.pop(), p = acak_(q.slice(1)); G.q = { t: q[0], p: p, b: p.indexOf(q[1]) }; G.tuas = null; G.tombol = {};
   tutupIkan_(`<small>Mutiara! Jawab benar untuk mendapat kekuatan</small><b class="im-tanya">${esc(q[0])}</b>${p.map((x, i) => `<button class="btn im-jawab" onclick="act.ikanJawab(${i})">${esc(x)}</button>`).join('')}`);
 }
-const DAYA_IKAN = { perisai: ['Perisai', 'menahan satu gigitan', 15], gesit: ['Gesit', 'berenang lebih cepat', 10], lahap: ['Lahap', 'tumbuh dua kali lebih cepat', 10] };
+const DAYA_IKAN = { perisai: ['Perisai', 'menahan satu gigitan', 10], gesit: ['Gesit', 'berenang lebih cepat', 7], lahap: ['Lahap', 'tumbuh dua kali lebih cepat', 7] };
 function selesaiIkan_(menang){
   const G = S.game, n = G.L.n, st = dataIkan_(), lama = st.ikanLevel[n], semula = totalIkan_(st); S.game = null;
   if (menang) {
