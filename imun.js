@@ -126,6 +126,7 @@ function pasukanImun_(){
 }
 function kumanImun_(G, j, b, x){ const hp = KUMAN[j].hp * G.L.hp; G.kuman.push({ j: j, b: b, x: x, hp: hp, maks: hp, f: Math.random() * 6 }); }
 function gelombangImun_(G){
+  bunyi('serangan', { tunda: .8 });
   const L = G.L, g = ++G.gel, akhir = g === L.serangan, n = L.banyak(g), jenis = [];
   for (let k = 0; k < n; k++) jenis.push(L.isi[Math.floor(Math.random() * L.isi.length)]);
   // kuman yang baru dikenal pasti muncul sejak serangan kedua
@@ -145,28 +146,28 @@ function langkahImun_(G, dt){
   for (const k in G.sel) {
     const s = G.sel[k], A = s.dewasa ? MAKROFAG : SEL_IMUN[s.j], [b, kol] = k.split(',').map(Number);
     s.umur += dt; s.cd -= dt; s.kedip = Math.max(0, s.kedip - dt);
-    if (SEL_IMUN[s.j].dewasa && !s.dewasa && s.umur >= SEL_IMUN[s.j].dewasa) { s.dewasa = true; s.hp = s.maks = MAKROFAG.hp; G.efek.push({ b: b, x: kol + .5, t: 1.4, teks: 'Makrofag!' }); }
+    if (SEL_IMUN[s.j].dewasa && !s.dewasa && s.umur >= SEL_IMUN[s.j].dewasa) { s.dewasa = true; s.hp = s.maks = MAKROFAG.hp; bunyi('dewasa'); G.efek.push({ b: b, x: kol + .5, t: 1.4, teks: 'Makrofag!' }); }
     if (s.cd > 0) continue;
-    if (A.energi) { G.energi = Math.min(500, G.energi + A.energi); s.cd = A.cd; s.kedip = .3; G.efek.push({ b: b, x: kol + .5, t: 1.1, teks: '+' + A.energi }); continue; }
+    if (A.energi) { G.energi = Math.min(500, G.energi + A.energi); s.cd = A.cd; s.kedip = .3; bunyi('energi'); G.efek.push({ b: b, x: kol + .5, t: 1.1, teks: '+' + A.energi }); continue; }
     if (A.ledak) {
       if (!G.kuman.some(m => Math.abs(m.b - b) <= 1 && Math.abs(m.x - kol - .5) < 1.6)) continue; // menunggu kuman mendekat
       G.kuman.forEach(m => { if (Math.abs(m.b - b) <= 1 && Math.abs(m.x - kol - .5) < 2) lukaiKuman_(m, s.j, A.ledak); });
-      G.efek.push({ b: b, x: kol + .5, t: .5, ledak: true }); delete G.sel[k]; continue;
+      G.efek.push({ b: b, x: kol + .5, t: .5, ledak: true }); bunyi('ledak'); delete G.sel[k]; continue;
     }
     if (!A.pukul && !A.tembak) continue;
     let depan = null; G.kuman.forEach(m => { if (m.b === b && m.hp > 0 && m.x > kol - .2 && m.x - kol < A.jangkau && m.x < IK && (!depan || m.x < depan.x)) depan = m; });
     if (!depan) continue;
-    if (A.tembak) G.peluru.push({ b: b, x: kol + .8, j: s.j }); else { lukaiKuman_(depan, s.j, A.pukul); depan.kena = G.t + .12; s.kedip = .25; }
+    if (A.tembak) { G.peluru.push({ b: b, x: kol + .8, j: s.j }); bunyi('antibodi', { f: { limfositb: 980, limfosit: 740 }[s.j] || 560 }); } else { bunyi('pukul'); lukaiKuman_(depan, s.j, A.pukul); depan.kena = G.t + .12; s.kedip = .25; }
     s.cd = A.cd;
   }
   G.peluru.forEach(p => { p.x += 5.5 * dt; const m = G.kuman.find(m => m.b === p.b && Math.abs(m.x - p.x) < .3 && m.hp > 0); if (m) { lukaiKuman_(m, p.j, SEL_IMUN[p.j].tembak); m.kena = G.t + .1; p.x = 99; } });
   G.peluru = G.peluru.filter(p => p.x < IK + .5);
   const keluar = [];
   G.kuman.forEach(m => {
-    if (m.hp <= 0) { G.efek.push({ b: m.b, x: m.x, t: .3, pecah: KUMAN[m.j].w }); if (m.j === 'terinfeksi' && m.oleh !== 'limfosit' && m.oleh !== 'nk') keluar.push(m); return; }
+    if (m.hp <= 0) { bunyi('pecah'); G.efek.push({ b: m.b, x: m.x, t: .3, pecah: KUMAN[m.j].w }); if (m.j === 'terinfeksi' && m.oleh !== 'limfosit' && m.oleh !== 'nk') keluar.push(m); return; }
     const kol = Math.floor(m.x - .15), k = m.b + ',' + kol, s = G.sel[k];
-    if (s) { s.hp -= KUMAN[m.j].gigit * dt; if (s.hp <= 0) delete G.sel[k]; } else m.x -= KUMAN[m.j].v * dt;
-    if (m.x < -.1) { m.hp = 0; G.nyawa--; G.guncang = G.t + .4; }
+    if (s) { s.hp -= KUMAN[m.j].gigit * dt; if (s.hp <= 0) { delete G.sel[k]; bunyi('gugur'); } } else m.x -= KUMAN[m.j].v * dt;
+    if (m.x < -.1) { m.hp = 0; G.nyawa--; bunyi('lolos'); G.guncang = G.t + .4; }
   });
   G.kuman = G.kuman.filter(m => m.hp > 0);
   keluar.forEach(m => { kumanImun_(G, 'virus', m.b, m.x); G.efek.push({ b: m.b, x: m.x, t: 1, teks: 'Virus keluar!' }); });
@@ -189,7 +190,7 @@ function selesaiImun_(menang){
     st.imunLevel[n] = { b: Math.max(G.nyawa, lama ? lama.b : 0), p: Math.max(poin, lama ? lama.p : 0) };
     store(kunciGame_(), st);
   }
-  const total = totalImun_(st), naik = total - semula; catatGame_('pertahanan', total);
+  const total = totalImun_(st), naik = total - semula; catatGame_('pertahanan', total); bunyi(menang ? 'menang' : 'kalah');
   const baru = menang ? levelImun_(n + 1).selBaru.map(j => SEL_IMUN[j].nama) : [];
   window.scrollTo(0, 0); if (menang) rayakan_();
   main.innerHTML = `<div class="selesai"><div class="card">${bintangBesar_(menang ? G.nyawa : 0)}<h2 style="font-size:24px">${menang ? `Level ${n} selesai!` : 'Kuman berhasil menyerang'}</h2>
@@ -273,12 +274,12 @@ Object.assign(act, {
   imunLanjut(){ const G = S.game; if (G && G.jenis === 'imun' && G.jeda) jalankanImun_(G); },
   imunSoal(){
     const G = S.game; if (!G.soal.length) G.soal = antreImun_();
-    const q = G.soal.pop(), p = acak_(q.slice(1)); G.q = { t: q[0], p: p, b: p.indexOf(q[1]) };
+    if (G.gel) bunyi('soal'); const q = G.soal.pop(), p = acak_(q.slice(1)); G.q = { t: q[0], p: p, b: p.indexOf(q[1]) };
     tutupImun_(`<small>Serangan ${G.gel + 1} · benar = +${HADIAH_SOAL} energi</small><b class="im-tanya">${esc(q[0])}</b>${p.map((x, i) => `<button class="btn im-jawab" onclick="act.imunJawab(${i})">${esc(x)}</button>`).join('')}`);
   },
   imunJawab(i){
     const G = S.game, q = G && G.q; if (!q) return; G.q = null;
-    const ok = i === q.b; if (ok) { G.energi += HADIAH_SOAL; G.benar++; catatSoalImun_(q.t); } else G.gagal.push([q.p[q.b], q.t]);
+    const ok = i === q.b; bunyi(ok ? 'benar' : 'salah'); if (ok) { G.energi += HADIAH_SOAL; G.benar++; catatSoalImun_(q.t); } else G.gagal.push([q.p[q.b], q.t]);
     gelombangImun_(G); pasukanImun_();
     tutupImun_(`<b>${ok ? `Benar! +${HADIAH_SOAL} energi` : 'Belum tepat'}</b>${ok ? '' : `<p>Jawabannya: ${esc(q.p[q.b])}</p>`}`);
     setTimeout(() => { if (S.game === G) jalankanImun_(G); }, ok ? 800 : 1700);
@@ -286,11 +287,11 @@ Object.assign(act, {
   imunTaruh(b, k){
     const G = S.game; if (!G || G.jenis !== 'imun' || G.jeda || b < 0 || b >= IB || k < 0 || k >= IK) return;
     const key = b + ',' + k, ada = G.sel[key];
-    if (G.pilih === 'cabut') { if (ada) { G.energi = Math.min(500, G.energi + SEL_IMUN[ada.j].biaya / 2); delete G.sel[key]; pasukanImun_(); } return; }
+    if (G.pilih === 'cabut') { if (ada) { G.energi = Math.min(500, G.energi + SEL_IMUN[ada.j].biaya / 2); delete G.sel[key]; bunyi('cabut'); pasukanImun_(); } return; }
     if (ada) return;
     const A = SEL_IMUN[G.pilih];
     if (G.energi < A.biaya) { toast('Energi belum cukup untuk ' + A.nama, true); return; }
-    G.energi -= A.biaya; G.sel[key] = { j: G.pilih, hp: A.hp, maks: A.hp, cd: A.energi ? A.cd : .4, umur: 0, kedip: 0 }; pasukanImun_();
+    G.energi -= A.biaya; G.sel[key] = { j: G.pilih, hp: A.hp, maks: A.hp, cd: A.energi ? A.cd : .4, umur: 0, kedip: 0 }; bunyi('pasang'); pasukanImun_();
   }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) act.imunJeda(); });
