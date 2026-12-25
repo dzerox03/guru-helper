@@ -3280,7 +3280,7 @@ function susunTukin_(bulan, bahan, rutin, ubah, sampai) {
   bahan.kelas.forEach(function (k) { kelas[k.id] = k; kembar[k.nama] = (kembar[k.nama] || 0) + 1; });
   bahan.temu.forEach(function (p) { (temu[p.tanggal] = temu[p.tanggal] || []).push(p.idKelas); });
   const hitung = function (kunci, nama, n) {
-    if (!indeks[kunci]) rekap.push(indeks[kunci] = { nama: nama, volume: 0 });
+    if (!indeks[kunci]) rekap.push(indeks[kunci] = { nama: nama, volume: 0, satuan: kunci === 'ajar' ? 'KBM' : 'Kegiatan' });
     indeks[kunci].volume += n;
   };
   const akhir = akhirBulan_(bulan), sebut = function (id) { const k = kelas[id]; return k.nama + (kembar[k.nama] > 1 && k.mapel ? ' (' + k.mapel + ')' : ''); };
@@ -3303,6 +3303,7 @@ function susunTukin_(bulan, bahan, rutin, ubah, sampai) {
       tanggal: t, hari: h, ajar: ajar, lain: lain, libur: libur, ket: u ? u.ket || '' : libur, diubah: !!u,
       uraian: lain.concat(nama.length ? ['Mengajar Kelas ' + (nama.length === 2 ? nama.join(' dan ') : nama.join(', '))] : []).join(', '),
       volume: lain.length + ajar.length,
+      satuan: (lain.length ? ['Kegiatan'] : []).concat(ajar.length ? ['KBM'] : []).join(', '), // mengajar = KBM, selain itu = Kegiatan
       tanpaPresensi: bahan.temu.length ? ajar.filter(function (id) { return ada.indexOf(id) < 0; }).map(sebut) : []
     });
   }
@@ -4677,7 +4678,7 @@ function dokumenTukin_(a, r, tglTtd){
   h.gabung.push('C9:D9'); h.tinggi[9] = 30;
   r.baris.forEach((x, i) => { const b = 10 + i;
     isi(h, 'B' + b, i + 1, 'tengah'); isi(h, 'C' + b, NAMA_HARI[x.hari], 'tengah'); isi(h, 'D' + b, seri(x.tanggal), 'tgl'); isi(h, 'E' + b, x.uraian, 'uraian');
-    isi(h, 'F' + b, 'Kegiatan', 'tengah'); isi(h, 'G' + b, x.volume, 'tengah'); isi(h, 'H' + b, 'Kegiatan', 'tengah'); h.tinggi[b] = tinggi(x.uraian, 72, 30, 15.5); });
+    isi(h, 'F' + b, x.satuan, 'tengah'); isi(h, 'G' + b, x.volume, 'tengah'); isi(h, 'H' + b, x.satuan, 'tengah'); h.tinggi[b] = tinggi(x.uraian, 72, x.satuan.length > 8 ? 35 : 30, 15.5); });
   const t = akhirH + 2;
   [[t, 'Mengetahui,', `${a.kota}, ${tglTeks}`], [t + 1, 'Atasan Langsung', 'Pegawai,'], [t + 7, a.atasan, a.nama], [t + 8, 'NIP. ' + a.nipAtasan, 'NIP. ' + a.nip]].forEach(([b, kiri, kanan]) => {
     isi(h, 'D' + b, kiri, 'ttd'); isi(h, 'F' + b, kanan, 'ttd'); h.gabung.push(`D${b}:E${b}`, `F${b}:H${b}`); h.tinggi[b] = 20; });
@@ -4691,7 +4692,7 @@ function dokumenTukin_(a, r, tglTtd){
   [['B', 'No'], ['C', 'Uraian Tugas/ Kegiatan'], ['D', ''], ['E', 'Volume'], ['F', 'Bukti Dokumen']].forEach(([k, v]) => isi(c, k + 9, v, 'tengah2'));
   c.gabung.push('C9:D9'); c.tinggi[9] = 36;
   r.rekap.forEach((x, i) => { const b = 10 + i;
-    isi(c, 'B' + b, i + 1, 'tengah2'); isi(c, 'C' + b, x.nama, 'uraian2'); isi(c, 'D' + b, '', 'uraian2'); isi(c, 'E' + b, x.volume, 'tengah2'); isi(c, 'F' + b, 'Kegiatan', 'tengah2');
+    isi(c, 'B' + b, i + 1, 'tengah2'); isi(c, 'C' + b, x.nama, 'uraian2'); isi(c, 'D' + b, '', 'uraian2'); isi(c, 'E' + b, x.volume, 'tengah2'); isi(c, 'F' + b, x.satuan, 'tengah2');
     c.gabung.push(`C${b}:D${b}`); c.tinggi[b] = tinggi(x.nama, 44, 36, 14.5); });
   [[u, 'Mengetahui,', `${a.kota}, ${tglTeks}`], [u + 1, 'Atasan Langsung', ''], [u + 6, a.atasan, a.nama], [u + 7, 'NIP. ' + a.nipAtasan, 'NIP. ' + a.nip]].forEach(([b, kiri, kanan]) => {
     isi(c, 'C' + b, kiri, 'label2'); c.gabung.push(`C${b}:D${b}`); if (kanan) isi(c, 'F' + b, kanan, 'label2'); });
@@ -7060,7 +7061,7 @@ function renderTukin(){
       <div class="stats dua"><div class="s-pri"><b>${r.baris.length}</b><span>Hari berkegiatan</span></div><div class="s-ok"><b>${total}</b><span>Volume kegiatan</span></div></div>
       <div class="row" style="margin-top:12px"><button class="btn" onclick="aksiTukin.unduh()" ${r.baris.length ? '' : 'disabled'}>Unduh Excel</button>
         <button class="btn sec" onclick="aksiTukin.atur()">Identitas &amp; kegiatan rutin</button></div></div>
-    ${r.rekap.length ? `<div class="card"><h3>Capaian bulanan</h3>${r.rekap.map(x => `<div class="baris"><div class="grow">${esc(x.nama)}</div><b>${x.volume}</b></div>`).join('')}</div>` : ''}
+    ${r.rekap.length ? `<div class="card"><h3>Capaian bulanan</h3>${r.rekap.map(x => `<div class="baris"><div class="grow">${esc(x.nama)}</div><b>${x.volume} ${x.satuan}</b></div>`).join('')}</div>` : ''}
     ${S.tk.bahan.jadwal.length ? '' : `<div class="card"><p class="muted" style="margin:0">Belum ada jadwal mengajar untuk semester ${esc(namaSemester_(semesterDari_(S.tkBulan + '-01')))}, jadi kelas yang diajar belum terisi. <button class="lnk" onclick="go('jadwal')">Atur jadwal</button></p></div>`}
     <div class="card"><div class="item-head"><h3 style="margin:0">Kegiatan harian</h3><button class="btn sec sm" onclick="aksiTukin.libur()">Tandai libur</button></div>
       ${tanpa ? `<p class="small muted">${tanpa} pertemuan diisi dari jadwal, tetapi presensinya belum dicatat. Pastikan kelas itu memang diajar.</p>` : ''}
