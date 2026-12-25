@@ -3388,12 +3388,14 @@ function rekapWali_(w, sem, d) {
   const hari = Object.keys(w.harian).filter(function (t) { return semesterDari_(t) === sem; }).sort();
   const cari = function (list, id) { return list.find(function (x) { return x.id === id; }) || {}; };
   const pertemuan = d.hadir.reduce(function (a, h) { return a + h.pertemuan; }, 0);
+  const man = w.info['rekap:' + sem] || null; // rekap semester yang diketik wali: { n: jumlah hari, isi: { idSiswa: { I, S, A } } }
   const siswa = d.siswa.map(function (s) {
-    const c = { I: 0, S: 0, A: 0 };
+    const c = { I: 0, S: 0, A: 0 }, m = man && man.isi[s.id];
     hari.forEach(function (t) { const a = w.harian[t][s.id]; if (a) c[a.s]++; });
     // belum ada presensi harian wali: pakai presensi mapel guru ini
     let n = hari.length;
     if (!hari.length) d.hadir.forEach(function (h) { const m = cari(h.siswa, s.id); n += m.pertemuan || 0; c.I += m.I || 0; c.S += m.S || 0; c.A += m.A || 0; });
+    if (m) { n = man.n; c.I = m.I || 0; c.S = m.S || 0; c.A = m.A || 0; }
     const H = Math.max(0, n - c.I - c.S - c.A), sikap = cari(d.sikap.siswa, s.id);
     const x = { id: s.id, nis: s.nis, nama: s.nama, avatar: s.avatar, bio: w.biodata[s.id] || {},
       H: H, I: c.I, S: c.S, A: c.A, persen: n ? Math.round(H / n * 100) : null,
@@ -3409,7 +3411,7 @@ function rekapWali_(w, sem, d) {
     if (buka) x.alasan.push(buka + ' pembinaan belum selesai');
     return x;
   });
-  return { hari: hari, dariMapel: !hari.length && pertemuan > 0, siswa: siswa };
+  return { hari: hari, manual: man, dariMapel: !man && !hari.length && pertemuan > 0, siswa: siswa };
 }
 
 /* --- game biologi: skor, papan skor kelas, soal dari guru (mode demo; di Supabase dihitung server) --- */
@@ -5512,34 +5514,36 @@ async function gPresensi(idK){
       </div>`).join('') : '<p class="muted">Belum ada pertemuan tercatat di bulan ini.</p>'}`;
   }
 }
-/** Isi manual rekap satu semester: jumlah pertemuan, lalu izin, sakit, dan alpa tiap siswa. */
-function gIsiRekap(){
-  const r = S.rekapSem;
-  setCrumb(S.label.presensi + ' / Isi manual rekap semester'); window.scrollTo(0, 0);
+/** Isi manual rekap satu semester, dipakai Presensi & Jurnal dan Wali Kelas.
+    r = { menu: 'presensi' | 'wali', kelas, satuan: 'pertemuan' | 'hari sekolah', n, siswa: [{ id, nama, I, S, A }], simpan } */
+function gIsiRekap(r){
+  S.isiRekap = r;
+  setCrumb(S.label[r.menu] + ' / Isi manual rekap semester'); window.scrollTo(0, 0);
   const kotak = (s, x) => `<label>${UI_STATUS[x]}<input inputmode="numeric" maxlength="3" data-s="${x}" aria-label="${UI_STATUS[x]} ${esc(s.nama)}" value="${s[x] || ''}" placeholder="0" oninput="hitungRekap_()"></label>`;
   main.innerHTML = `<div data-jaga="semua">
-    <div class="card"><h2 style="margin:0">${esc(r.kelas.nama)}</h2><div class="small muted">Semester ${esc(r.namaSemester)}</div>
-      <label style="margin-top:12px">Jumlah pertemuan selama satu semester<input id="rmPertemuan" inputmode="numeric" maxlength="3" style="max-width:140px" value="${r.pertemuan || ''}" placeholder="mis. 32" oninput="hitungRekap_()"></label>
+    <div class="card"><h2 style="margin:0">${esc(r.kelas)}</h2><div class="small muted">Semester ${esc(namaSemester_(SEMESTER_AKTIF))}</div>
+      <label style="margin-top:12px">Jumlah ${r.satuan} selama satu semester<input id="rmPertemuan" inputmode="numeric" maxlength="3" style="max-width:140px" value="${r.n || ''}" placeholder="mis. ${r.menu === 'wali' ? 110 : 32}" oninput="hitungRekap_()"></label>
       <p class="small muted" style="margin:10px 0 0">Ketik jumlah izin, sakit, dan alpa tiap siswa. Kotak kosong berarti 0, dan jumlah hadir dihitung otomatis. Angka ini menggantikan hitungan presensi harian di semester ini.</p></div>
     <div class="card"><h2>Daftar siswa</h2><ul class="slist">${r.siswa.map((s, i) => `<li class="rekap-isi" data-id="${s.id}">
       <span class="no">${i + 1}</span><div class="grow"><b>${esc(s.nama)}</b><div class="small muted" data-hadir></div></div>
       <div class="angka-isa">${['I', 'S', 'A'].map(x => kotak(s, x)).join('')}</div></li>`).join('')}</ul></div>
-    <div class="savebar"><button class="btn sec" onclick="go('presensi')">Batal</button><button class="btn" onclick="act.simpanRekapManual()">Simpan rekap</button></div></div>`;
+    <div class="savebar"><button class="btn sec" onclick="go('${r.menu}')">Batal</button><button class="btn" onclick="act.simpanRekapManual()">Simpan rekap</button></div></div>`;
   hitungRekap_();
 }
 /** Membaca isian dan memperbarui jumlah hadir. salah = pesan kesalahan pertama. */
 function hitungRekap_(){
+  const satuan = S.isiRekap.satuan;
   const bulat = i => { const v = i.value.trim(); return v === '' ? 0 : /^\d+$/.test(v) ? +v : NaN; };
   const el = $('#rmPertemuan'), n = bulat(el), isi = {};
-  let salah = n > 0 ? '' : 'Isi jumlah pertemuan selama satu semester dengan angka.';
+  let salah = n > 0 ? '' : `Isi jumlah ${satuan} selama satu semester dengan angka.`;
   $$('.rekap-isi').forEach(li => {
     const x = {}, input = [...li.querySelectorAll('input')], nama = li.querySelector('b').textContent;
     input.forEach(i => { x[i.dataset.s] = bulat(i); });
     const tidak = x.I + x.S + x.A, bukanAngka = isNaN(tidak), lebih = n > 0 && tidak > n;
     input.forEach(i => i.classList.toggle('salah', lebih || isNaN(bulat(i))));
-    li.querySelector('[data-hadir]').textContent = bukanAngka ? 'Isi dengan angka' : !(n > 0) ? '' : lebih ? `Tidak hadir ${tidak} kali, lebih dari ${n} pertemuan` : `Hadir ${n - tidak} · ${Math.round((n - tidak) / n * 100)}%`;
+    li.querySelector('[data-hadir]').textContent = bukanAngka ? 'Isi dengan angka' : !(n > 0) ? '' : lebih ? `Tidak hadir ${tidak} kali, lebih dari ${n} ${satuan}` : `Hadir ${n - tidak} · ${Math.round((n - tidak) / n * 100)}%`;
     if (!salah && bukanAngka) salah = nama + ': izin, sakit, dan alpa harus berupa angka.';
-    if (!salah && lebih) salah = nama + ': jumlah tidak hadir melebihi jumlah pertemuan.';
+    if (!salah && lebih) salah = `${nama}: jumlah tidak hadir melebihi jumlah ${satuan}.`;
     isi[li.dataset.id] = x;
   });
   return { pertemuan: n, isi, salah };
@@ -5932,8 +5936,9 @@ async function waliHadir_(w){
         <div class="hisa" data-id="${s.id}">${['H','I','S','A'].map(x => `<button data-s="${x}" class="${a.s === x ? 'on' : ''}" title="${UI_STATUS[x]}" aria-label="${UI_STATUS[x]}" onclick="aksiWali.hadir('${s.id}','${x}')">${x}</button>`).join('')}</div></li>`; }).join('')}</ul>
       ${ada ? '<button class="link" style="padding:12px 0 0;color:var(--bad)" onclick="aksiWali.hapusHadir()">Hapus presensi tanggal ini</button>' : ''}</div>
     <div class="savebar"><span class="small muted">${esc(w.kelas.nama)}</span><button class="btn" onclick="aksiWali.simpanHadir()">Simpan presensi</button></div>
-    <h2 class="sec-title">Rekap semester ${esc(namaSemester_(SEMESTER_AKTIF))}</h2>
-    <p class="small muted">${w.hari.length ? w.hari.length + ' hari tercatat.' : w.dariMapel ? 'Belum ada presensi harian, jadi angka di bawah dari presensi mapel Anda.' : 'Belum ada presensi tercatat.'}</p>
+    <h2 class="sec-title" id="waliRekap" style="scroll-margin-top:84px">Rekap semester ${esc(namaSemester_(SEMESTER_AKTIF))}</h2>
+    <p class="small muted">${w.manual ? `<b>Rekap ini diisi manual</b>, ${w.manual.n} hari sekolah.${w.hari.length ? ` Presensi harian semester ini (${w.hari.length} hari) tidak ikut dihitung.` : ''}` : w.hari.length ? w.hari.length + ' hari tercatat.' : w.dariMapel ? 'Belum ada presensi harian, jadi angka di bawah dari presensi mapel Anda.' : 'Belum ada presensi tercatat.'}</p>
+    <div class="row" style="margin-bottom:12px"><button class="btn sm" onclick="aksiWali.isiRekap()">${w.manual ? 'Ubah isian manual' : 'Isi manual'}</button>${w.manual ? '<button class="btn sec sm" onclick="aksiWali.hapusRekap()">Pakai presensi harian</button>' : ''}</div>
     <div class="tbl-wrap"><table><thead><tr><th class="nama">Nama</th><th>H</th><th>I</th><th>S</th><th>A</th><th>% Hadir</th></tr></thead><tbody>${w.siswa.map(s => `<tr><td class="nama">${esc(s.nama)}</td>
       <td>${s.H}</td><td>${s.I || ''}</td><td>${s.S || ''}</td><td ${s.A ? 'class="bawah"' : ''}>${s.A || ''}</td><td class="na ${s.persen != null && s.persen < 80 ? 'bawah' : ''}">${s.persen == null ? '-' : s.persen + '%'}</td></tr>`).join('')}</tbody></table></div>`;
 }
@@ -6202,10 +6207,10 @@ function laporanWali_(w, ttd){
       w.siswa.map((s, i) => [i + 1, s.nama, s.bio.ayah, s.bio.ibu, s.bio.wali, s.bio.kerjaOrtu, s.bio.hpOrtu]), 'Belum ada siswa.');
 
   const absen = w.hari.slice().sort().flatMap(t => Object.entries(w.d.harian[t] || {}).filter(x => nama(x[0]) && x[1].s !== 'H').map(x => [tglHari(t), nama(x[0]), UI_STATUS[x[1].s], x[1].k]));
-  const hadir = judul('Kehadiran Siswa') + sub('Rekap Kehadiran') + pWord_(w.dariMapel ? 'Rekap diambil dari presensi mata pelajaran wali kelas karena presensi harian belum diisi.' : !w.hari.length ? 'Belum ada presensi yang dicatat pada semester ini.' : `Rekap diambil dari presensi harian, ${w.hari.length} hari tercatat.`, { kiri: 960, sesudah: 120 }) +
+  const hadir = judul('Kehadiran Siswa') + sub('Rekap Kehadiran') + pWord_(w.manual ? `Rekap satu semester, ${w.manual.n} hari sekolah.` : w.dariMapel ? 'Rekap diambil dari presensi mata pelajaran wali kelas karena presensi harian belum diisi.' : !w.hari.length ? 'Belum ada presensi yang dicatat pada semester ini.' : `Rekap diambil dari presensi harian, ${w.hari.length} hari tercatat.`, { kiri: 960, sesudah: 120 }) +
     tabel([['No', 560, 1], ['NISN', 1500, 1], ['Nama', 3478], ['Hadir', 820, 1], ['Izin', 820, 1], ['Sakit', 820, 1], ['Alpa', 820, 1], ['% Hadir', 820, 1]],
       w.siswa.map((s, i) => [i + 1, s.nis, s.nama, s.H, s.I, s.S, s.A, s.persen == null ? '-' : s.persen]), 'Belum ada siswa.') +
-    (w.dariMapel || !w.hari.length ? '' : sub('Rincian Ketidakhadiran') + tabel([['Hari, tanggal', 2700], ['Nama', 3000], ['Status', 1100, 1], ['Keterangan', 2838]], absen, 'Tidak ada siswa yang tidak hadir.'));
+    (w.manual || w.dariMapel || !w.hari.length ? '' : sub('Rincian Ketidakhadiran') + tabel([['Hari, tanggal', 2700], ['Nama', 3000], ['Status', 1100, 1], ['Keterangan', 2838]], absen, 'Tidak ada siswa yang tidak hadir.'));
   const jurnal = judul('Jurnal Wali Kelas', true) + tabel([['No', 560, 1], ['Hari, tanggal', 2500], ['Kegiatan wali kelas', 3878], ['Keterangan', 2700]],
     jurnalIni.map((j, i) => [i + 1, tglHari(j.tanggal), j.kegiatan, j.keterangan]), 'Belum ada kegiatan yang dicatat pada semester ini.');
 
@@ -6274,7 +6279,8 @@ const simpanWali_ = (fn, ...a) => call(fn, S.user.token, ...a);
 const lembarWali_ = {
   siswa: w => { const kolom = BIODATA.concat(DATA_DIRI.filter(f => KUNCI_SISWA.includes(f[0])));
     return [['No', 'NISN', 'Nama'].concat(kolom.map(b => b[1]))].concat(w.siswa.map((s, i) => [i + 1, s.nis, s.nama].concat(kolom.map(b => s.bio[b[0]] || '')))); },
-  hadir: w => [['No', 'NISN', 'Nama', 'Hadir', 'Izin', 'Sakit', 'Alpa', '% Hadir'].concat(w.hari)].concat(w.siswa.map((s, i) => [i + 1, s.nis, s.nama, s.H, s.I, s.S, s.A, s.persen == null ? '' : s.persen].concat(w.hari.map(t => (w.d.harian[t][s.id] || { s: 'H' }).s)))),
+  // rekap manual hanya punya jumlah satu semester, jadi tanpa kolom per tanggal
+  hadir: w => [['No', 'NISN', 'Nama', 'Hadir', 'Izin', 'Sakit', 'Alpa', '% Hadir'].concat(w.manual ? [] : w.hari)].concat(w.siswa.map((s, i) => [i + 1, s.nis, s.nama, s.H, s.I, s.S, s.A, s.persen == null ? '' : s.persen].concat((w.manual ? [] : w.hari).map(t => (w.d.harian[t][s.id] || { s: 'H' }).s)))),
   bina: w => [['Tanggal', 'Nama', 'Jenis', 'Uraian', 'Tindak lanjut', 'Status']].concat(w.d.catatan.filter(c => semesterDari_(c.tanggal) === SEMESTER_AKTIF).slice().reverse().map(c => [c.tanggal, (w.siswa.find(s => s.id === c.idSiswa) || {}).nama || '', c.jenis, c.uraian, c.tindakLanjut, c.selesai ? 'Selesai' : 'Berjalan'])),
   jurnal: w => [['Hari, tanggal', 'Kegiatan wali kelas', 'Keterangan']].concat(jurnalWali_(w).map(j => [tglHari(j.tanggal), j.kegiatan, j.keterangan])),
   denah: w => { const d = denahKelas_(w), n = d.kolom * d.isi;
@@ -6312,6 +6318,16 @@ const aksiWali = {
   hapusHadir: () => jalan(async () => {
     if (!await tanya('Hapus presensi harian tanggal ini?')) return;
     await simpanWali_('hapusHarianWali', S.waliTgl); toast('Presensi dihapus'); await gWali();
+  }),
+  isiRekap: () => pindah_(() => {
+    const w = S.w, kunci = 'rekap:' + SEMESTER_AKTIF;
+    // jumlah pertemuan mapel bukan jumlah hari sekolah, jadi tidak dipakai sebagai isian awal
+    gIsiRekap({ menu: 'wali', kelas: w.kelas.nama, satuan: 'hari sekolah', n: w.manual ? w.manual.n : w.hari.length, siswa: w.dariMapel ? w.siswa.map(s => ({ id: s.id, nama: s.nama })) : w.siswa,
+      simpan: async d => { await simpanWali_('simpanInfoWali', { [kunci]: { n: d.pertemuan, isi: d.isi } }); setCrumb(S.label.wali); await gWali(); $('#waliRekap').scrollIntoView(); } });
+  }),
+  hapusRekap: () => pindah_(async () => {
+    if (!await tanya('Hapus isian manual semester ini dan kembali memakai hitungan presensi harian?')) return;
+    await simpanWali_('simpanInfoWali', { ['rekap:' + SEMESTER_AKTIF]: null }); toast('Rekap kembali memakai presensi harian'); await gWali(); $('#waliRekap').scrollIntoView();
   }),
 
   /* data siswa */
@@ -10748,13 +10764,16 @@ const act = {
       S.rekapSem = await call('rekapSemester', S.user.token, S.presKelas, SEMESTER_AKTIF);
       if (S.tanpaManual) throw new Error('Isi manual belum aktif. Jalankan file rekap-manual.sql di Supabase, lalu coba lagi.');
     }
-    gIsiRekap();
+    const r = S.rekapSem;
+    gIsiRekap({ menu: 'presensi', kelas: r.kelas.nama, satuan: 'pertemuan', n: r.pertemuan, siswa: r.siswa, simpan: async d => {
+      await call('simpanRekapManual', S.user.token, r.kelas.id, r.semester, { pertemuan: d.pertemuan, isi: d.isi });
+      go('presensi', true);
+    } });
   }),
   simpanRekapManual: () => jalan(async () => {
-    const d = hitungRekap_(), r = S.rekapSem;
+    const d = hitungRekap_();
     if (d.salah){ (d.pertemuan > 0 ? $('.rekap-isi input.salah') : $('#rmPertemuan')).focus(); throw new Error(d.salah); }
-    await call('simpanRekapManual', S.user.token, r.kelas.id, r.semester, { pertemuan: d.pertemuan, isi: d.isi });
-    toast('Rekap semester tersimpan'); go('presensi', true);
+    await S.isiRekap.simpan(d); toast('Rekap semester tersimpan');
   }),
   hapusRekapManual: () => jalan(async () => {
     const r = S.rekapSem;
