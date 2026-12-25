@@ -9836,7 +9836,7 @@ async function bukaImun(){
 
 /* ---------- Ikan Lapar ---------- */
 /* Permainannya ada di ikan.js, soalnya di ikan-soal.js. */
-const BERKAS_IKAN = ['ikan-soal.js?v=1', BERKAS_IMUN[0], 'ikan.js?v=2']; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+const BERKAS_IKAN = ['ikan-soal.js?v=2', 'ikan.js?v=3']; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
 async function bukaIkan(){
   S.game = null;
   const tunggu = BERKAS_IKAN.map(b => muatSkrip_(b, 'Ikan Lapar belum bisa dimuat.')).filter(Boolean);
