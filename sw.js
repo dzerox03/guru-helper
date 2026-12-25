@@ -1,6 +1,6 @@
 /* Service worker Kelas Bu Eka: aplikasi bisa dipasang, dibuka saat sinyal lemah,
    dan memeriksa tugas/nilai baru secara berkala (jika browser mengizinkan). */
-const VERSI = 'kbe-v18';
+const VERSI = 'kbe-v19';
 const INTI = ['./', './index.html', './lab.js?v=4', './lab-sma.js?v=2', './tts-soal.js?v=2', './lari-soal.js?v=2', './rantai-soal.js?v=1', './imun-soal.js?v=1', './imun.js?v=3', './grafis.js?v=1', './kebun-soal.js?v=1', './organ.js?v=4', './logo-bu-eka.jpg', './ikon-bu-eka.png', './bu-eka.webp', './bu-eka-stiker.webp', './ikon-192.png', './manifest.webmanifest'];
 const CDN = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const CDN_INTI = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js']; // sama dengan di index.html
@@ -100,7 +100,10 @@ function hitung(d) {
     if (k && (k.nilai !== '' && k.nilai != null)) out.push({ key: 'nl:' + t.id + ':' + k.nilai, judul: 'Nilai keluar: ' + k.nilai, isi: t.judul, tab: 'nilai' });
   });
   (d.Pengumuman || []).forEach(p => out.push({ key: 'pg:' + p.id, judul: 'Pengumuman', isi: p.judul, tab: 'beranda' }));
-  (d.Tanya || []).filter(q => q.milik && q.jawaban).forEach(q => out.push({ key: 'tj:' + q.id, judul: 'Bu Eka menjawab pertanyaanmu', isi: q.isi, tab: q.sumber }));
+  (d.Tanya || []).filter(q => q.milik && q.jawaban).forEach(q => {
+    out.push({ key: 'tj:' + q.id, judul: 'Bu Eka menjawab pertanyaanmu', isi: q.isi, tab: q.sumber });
+    (q.balasan || []).filter(b => b.guru).forEach(b => out.push({ key: 'tr:' + b.id, judul: 'Bu Eka membalasmu', isi: b.isi, tab: q.sumber }));
+  });
   return out;
 }
 

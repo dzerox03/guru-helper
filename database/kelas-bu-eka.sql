@@ -1785,7 +1785,7 @@ declare v jsonb := '{}'::jsonb; isi jsonb; n text;
 begin
   foreach n in array array['guru', 'kelas', 'siswa', 'tugas', 'soal', 'kumpul', 'pertemuan', 'absen',
     'jadwal', 'pengumuman', 'materi', 'sikap', 'skor_game', 'soal_game', 'wali_kelas', 'wali_biodata',
-    'wali_harian', 'wali_catatan', 'tanya', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'lab_kerja', 'bank_soal', 'kuis_mulai', 'pelanggaran',
+    'wali_harian', 'wali_catatan', 'tanya', 'tanya_balas', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'lab_kerja', 'bank_soal', 'kuis_mulai', 'pelanggaran',
     'pelanggaran_jenis'] loop
     continue when to_regclass('public.' || n) is null;
     execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]''::jsonb) from public.%I x', n) into isi;
@@ -2330,6 +2330,18 @@ create index if not exists tanya_tugas_idx  on public.tanya(id_tugas);
 alter table public.tanya enable row level security;
 revoke all on public.tanya from public, anon, authenticated;
 
+-- balasan lanjutan di bawah jawaban pertama; dari_guru = false berarti ditulis siswa yang bertanya
+create table if not exists public.tanya_balas (
+  id         uuid primary key default gen_random_uuid(),
+  id_tanya   uuid not null references public.tanya(id) on delete cascade,
+  dari_guru  boolean not null,
+  isi        text not null,
+  dibuat     timestamptz not null default clock_timestamp()
+);
+create index if not exists tanya_balas_idx on public.tanya_balas(id_tanya);
+alter table public.tanya_balas enable row level security;
+revoke all on public.tanya_balas from public, anon, authenticated;
+
 -- kelas siswa yang sedang masuk (sandi awal harus sudah diganti)
 create or replace function public._kelas_penanya(s public.sesi)
 returns uuid language plpgsql stable security definer set search_path = public as $$
@@ -2343,6 +2355,7 @@ end $$;
 
 -- guru: semua pertanyaan di kelas miliknya.
 -- siswa: pertanyaannya sendiri, dan pertanyaan teman sekelas yang SUDAH dijawab.
+-- balasan siswa yang belum ditanggapi guru juga hanya terlihat oleh penulisnya dan guru.
 create or replace function public.data_tanya(p_token text)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
 declare s public.sesi := public._sesi(p_token); v_kelas uuid;
@@ -2354,7 +2367,13 @@ begin
             'idKelas', k.id, 'kelas', k.nama, 'nama', x.nama, 'avatar', x.avatar,
             'milik', s.peran = 'siswa' and q.id_siswa = s.id_user,
             'isi', q.isi, 'dibuat', public._iso(q.dibuat), 'jawaban', q.jawaban,
-            'dijawab', coalesce(public._iso(q.dijawab), '')) order by q.dibuat, q.id), '[]'::jsonb)
+            'dijawab', coalesce(public._iso(q.dijawab), ''),
+            'balasan', (select coalesce(jsonb_agg(jsonb_build_object('id', b.id, 'guru', b.dari_guru, 'isi', b.isi, 'dibuat', public._iso(b.dibuat))
+                order by b.dibuat, b.id), '[]'::jsonb)
+              from public.tanya_balas b where b.id_tanya = q.id
+               and (s.peran = 'guru' or q.id_siswa = s.id_user
+                    or b.dibuat <= (select max(g.dibuat) from public.tanya_balas g where g.id_tanya = q.id and g.dari_guru)))
+            ) order by q.dibuat, q.id), '[]'::jsonb)
           from public.tanya q
           join public.kelas k on k.id = q.id_kelas
           join public.siswa x on x.id = q.id_siswa
@@ -2408,6 +2427,60 @@ begin
     delete from public.tanya where id = p_id and id_siswa = s.id_user and jawaban = '';
   end if;
   if not found then raise exception 'Pertanyaan tidak ditemukan atau sudah dijawab.'; end if;
+  return true;
+end $$;
+
+-- guru: di pertanyaan mana pun di kelasnya. siswa: hanya di pertanyaannya sendiri. Keduanya setelah ada jawaban pertama.
+create or replace function public.balas_tanya(p_token text, p_id uuid, p_isi text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token); v text := trim(coalesce(p_isi, '')); v_guru boolean := s.peran = 'guru';
+        v_kelas uuid; q public.tanya;
+begin
+  if v = '' then raise exception 'Tulis balasannya dulu.'; end if;
+  if length(v) > (case when v_guru then 3000 else 1000 end) then raise exception 'Balasan terlalu panjang.'; end if;
+  if v_guru then
+    select x.* into q from public.tanya x join public.kelas k on k.id = x.id_kelas where x.id = p_id and k.id_guru = s.id_user for update of x;
+  else
+    v_kelas := public._kelas_penanya(s);
+    select x.* into q from public.tanya x where x.id = p_id and x.id_siswa = s.id_user and x.id_kelas = v_kelas for update;
+  end if;
+  if q.id is null then raise exception 'Pertanyaan tidak ditemukan.'; end if;
+  if q.jawaban = '' then raise exception 'Pertanyaan ini belum dijawab.'; end if;
+  if not v_guru and (select count(*) from public.tanya_balas b where b.id_tanya = q.id and not b.dari_guru
+       and b.dibuat > coalesce((select max(g.dibuat) from public.tanya_balas g where g.id_tanya = q.id and g.dari_guru), '-infinity')) >= 5 then
+    raise exception 'Kamu sudah mengirim 5 balasan. Tunggu tanggapan Bu Eka dulu, ya.';
+  end if;
+  insert into public.tanya_balas (id_tanya, dari_guru, isi) values (q.id, v_guru, v);
+  return true;
+end $$;
+
+-- guru memperbaiki balasannya sendiri
+create or replace function public.ubah_balasan(p_token text, p_id uuid, p_isi text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token, 'guru'); v text := trim(coalesce(p_isi, ''));
+begin
+  if v = '' then raise exception 'Tulis balasannya dulu.'; end if;
+  if length(v) > 3000 then raise exception 'Balasan terlalu panjang.'; end if;
+  update public.tanya_balas b set isi = v from public.tanya q join public.kelas k on k.id = q.id_kelas
+   where b.id = p_id and b.dari_guru and q.id = b.id_tanya and k.id_guru = s.id_user;
+  if not found then raise exception 'Balasan tidak ditemukan.'; end if;
+  return true;
+end $$;
+
+-- guru: balasan mana pun di kelasnya. siswa: balasannya sendiri yang belum ditanggapi.
+create or replace function public.hapus_balasan(p_token text, p_id uuid)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token);
+begin
+  if s.peran = 'guru' then
+    delete from public.tanya_balas b using public.tanya q, public.kelas k
+     where b.id = p_id and q.id = b.id_tanya and k.id = q.id_kelas and k.id_guru = s.id_user;
+  else
+    delete from public.tanya_balas b using public.tanya q
+     where b.id = p_id and q.id = b.id_tanya and q.id_siswa = s.id_user and not b.dari_guru
+       and not exists (select 1 from public.tanya_balas g where g.id_tanya = q.id and g.dari_guru and g.dibuat > b.dibuat);
+  end if;
+  if not found then raise exception 'Balasan tidak ditemukan atau sudah ditanggapi.'; end if;
   return true;
 end $$;
 
@@ -2629,7 +2702,7 @@ declare f record;
 begin
   for f in select format('public.%I', c.relname) t from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and c.relname in (
       'guru', 'kelas', 'siswa', 'tugas', 'soal', 'kumpul', 'pertemuan', 'absen', 'jadwal', 'pengumuman', 'materi', 'sikap', 'sesi', 'gagal_login', 'perangkat',
-      'skor_game', 'soal_game', 'lab_kerja', 'wali_kelas', 'wali_biodata', 'wali_harian', 'wali_catatan', 'tanya', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'aktif_siswa',
+      'skor_game', 'soal_game', 'lab_kerja', 'wali_kelas', 'wali_biodata', 'wali_harian', 'wali_catatan', 'tanya', 'tanya_balas', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'aktif_siswa',
       'bank_soal', 'gambar_soal', 'kuis_mulai') loop
     execute format('alter table %s enable row level security', f.t);
     execute format('revoke all on %s from public, anon, authenticated', f.t);
@@ -2644,7 +2717,7 @@ begin
               'simpan_pengumuman', 'hapus_pengumuman', 'simpan_materi', 'hapus_materi', 'simpan_sikap', 'hapus_sikap',
               'simpan_profil', 'ubah_profil_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'data_lab', 'simpan_lab', 'simpan_soal_game', 'atur_papan_skor',
               'data_deskripsi', 'simpan_deskripsi', 'data_wali', 'atur_wali', 'simpan_info_wali', 'simpan_biodata', 'simpan_harian_wali', 'hapus_harian_wali',
-              'simpan_catatan_wali', 'hapus_catatan_wali', 'data_tanya', 'kirim_tanya', 'jawab_tanya', 'hapus_tanya', 'detak_siswa', 'siswa_online',
+              'simpan_catatan_wali', 'hapus_catatan_wali', 'data_tanya', 'kirim_tanya', 'jawab_tanya', 'hapus_tanya', 'balas_tanya', 'ubah_balasan', 'hapus_balasan', 'detak_siswa', 'siswa_online',
               'data_tukin', 'simpan_tukin', 'cadangan_guru', 'reset_data_demo', 'reset_demo',
               'ekspor_semua', 'izin_berkas', 'kumpul_file', 'kumpul_drive')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
