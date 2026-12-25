@@ -1900,7 +1900,7 @@ declare v jsonb := '{}'::jsonb; isi jsonb; n text;
 begin
   foreach n in array array['guru', 'kelas', 'siswa', 'tugas', 'soal', 'kumpul', 'pertemuan', 'absen',
     'jadwal', 'pengumuman', 'materi', 'sikap', 'skor_game', 'soal_game', 'wali_kelas', 'wali_biodata',
-    'wali_harian', 'wali_catatan', 'tanya', 'tanya_balas', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'lab_kerja', 'bank_soal', 'kuis_mulai', 'kirim_ulang', 'rekap_manual', 'pelanggaran',
+    'wali_harian', 'wali_catatan', 'tanya', 'tanya_balas', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'lab_kerja', 'bank_soal', 'kuis_mulai', 'kirim_ulang', 'rekap_manual', 'kisi', 'pelanggaran',
     'pelanggaran_jenis'] loop
     continue when to_regclass('public.' || n) is null;
     execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]''::jsonb) from public.%I x', n) into isi;
@@ -2826,6 +2826,75 @@ begin
   return true;
 end $$;
 
+-- ---------------------------------------------------------------------
+--  Kisi-kisi per bab
+-- ---------------------------------------------------------------------
+-- butir = [{"id": "b1", "teks": "Menjelaskan ciri virus"}]. topik = materi soal bawaan aplikasi untuk latihan ('' = otomatis dari judul)
+create table if not exists public.kisi (
+  id       uuid primary key default gen_random_uuid(),
+  id_guru  uuid not null references public.guru(id) on delete cascade,
+  bab      int not null check (bab between 1 and 99),
+  judul    text not null,
+  kelas    uuid[] not null default '{}',
+  butir    jsonb not null default '[]'::jsonb,
+  catatan  text not null default '',
+  topik    text not null default '',
+  dibuat   timestamptz not null default now()
+);
+create index if not exists kisi_guru_idx on public.kisi(id_guru);
+alter table public.kisi enable row level security;
+revoke all on public.kisi from public, anon, authenticated;
+-- guru: semua kisi-kisi miliknya. siswa: yang dibagikan ke kelasnya, dengan nama mapelnya.
+create or replace function public.data_kisi(p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token); v_kelas uuid;
+begin
+  if s.peran = 'siswa' then v_kelas := public._kelas_penanya(s); end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'bab', x.bab, 'judul', x.judul, 'butir', x.butir, 'catatan', x.catatan, 'topik', x.topik,
+             'kelas', case when s.peran = 'guru' then to_jsonb(x.kelas) else '[]'::jsonb end,
+             'mapel', case when s.peran = 'guru' then '' else (select coalesce(string_agg(k.mapel, ', ' order by k.mapel), '') from public.kelas k
+                        where k.id = any(x.kelas) and v_kelas in (k.id, k.induk)) end)
+             order by x.bab, x.judul), '[]'::jsonb)
+            from public.kisi x
+           where case when s.peran = 'guru' then x.id_guru = s.id_user
+                      else exists (select 1 from public.kelas k where k.id = any(x.kelas) and v_kelas in (k.id, k.induk)) end);
+end $$;
+
+create or replace function public.simpan_kisi(p_token text, p_data jsonb)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token, 'guru'); v_judul text := left(trim(coalesce(p_data->>'judul', '')), 150); v_butir jsonb; v_ids uuid[]; i uuid; v_id uuid;
+begin
+  if coalesce(p_data->>'bab', '') !~ '^[1-9][0-9]?$' then raise exception 'Nomor bab harus angka 1 sampai 99.'; end if;
+  if v_judul = '' then raise exception 'Judul materi wajib diisi.'; end if;
+  select coalesce(jsonb_agg(jsonb_build_object('id', left(e.x->>'id', 20), 'teks', left(trim(e.x->>'teks'), 500)) order by e.n), '[]'::jsonb) into v_butir
+    from jsonb_array_elements(case when jsonb_typeof(p_data->'butir') = 'array' then p_data->'butir' else '[]'::jsonb end) with ordinality e(x, n)
+   where trim(coalesce(e.x->>'teks', '')) <> '' and coalesce(e.x->>'id', '') ~ '^b[0-9]+$';
+  if jsonb_array_length(v_butir) = 0 then raise exception 'Tulis minimal satu kisi-kisi.'; end if;
+  if jsonb_array_length(v_butir) > 100 then raise exception 'Kisi-kisi maksimal 100 baris per bab.'; end if;
+  select coalesce(array_agg(distinct x::uuid), '{}') into v_ids from jsonb_array_elements_text(coalesce(p_data->'kelas', '[]'::jsonb)) x;
+  foreach i in array v_ids loop perform public._cek_kelas(s.id_user, i); end loop;
+  if coalesce(p_data->>'id', '') <> '' then
+    update public.kisi set bab = (p_data->>'bab')::int, judul = v_judul, kelas = v_ids, butir = v_butir,
+           catatan = left(trim(coalesce(p_data->>'catatan', '')), 2000), topik = left(coalesce(p_data->>'topik', ''), 20)
+     where id = (p_data->>'id')::uuid and id_guru = s.id_user returning id into v_id;
+    if v_id is null then raise exception 'Kisi-kisi tidak ditemukan.'; end if;
+    return v_id;
+  end if;
+  insert into public.kisi (id_guru, bab, judul, kelas, butir, catatan, topik)
+  values (s.id_user, (p_data->>'bab')::int, v_judul, v_ids, v_butir, left(trim(coalesce(p_data->>'catatan', '')), 2000), left(coalesce(p_data->>'topik', ''), 20))
+  returning id into v_id;
+  return v_id;
+end $$;
+
+create or replace function public.hapus_kisi(p_token text, p_id uuid)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token, 'guru');
+begin
+  delete from public.kisi where id = p_id and id_guru = s.id_user;
+  if not found then raise exception 'Kisi-kisi tidak ditemukan.'; end if;
+  return true;
+end $$;
+
 -- Data tambahan untuk "Unduh semua data" milik guru yang sedang masuk. Kunci = nama lembar Excel.
 create or replace function public.cadangan_guru(p_token text)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -2857,6 +2926,8 @@ begin
       from public.kuis_susulan i join public.tugas t on t.id = i.id_tugas join public.siswa x on x.id = i.id_siswa join public.kelas k on k.id = t.id_kelas where k.id_guru = g),
     'Bank Soal', (select coalesce(jsonb_agg(jsonb_build_object('topik', b.topik, 'jenis', b.jenis, 'pertanyaan', b.pertanyaan, 'pilihan', b.pilihan, 'kunci', b.kunci,
         'jawab', b.jawab, 'gambar', b.gambar) order by b.topik, b.dibuat), '[]'::jsonb) from public.bank_soal b where b.id_guru = g),
+    'Kisi-kisi', (select coalesce(jsonb_agg(jsonb_build_object('bab', z.bab, 'judul', z.judul, 'nomor', e.n, 'kisi', e.b->>'teks', 'catatan', z.catatan) order by z.bab, z.judul, e.n), '[]'::jsonb)
+      from public.kisi z cross join lateral jsonb_array_elements(z.butir) with ordinality e(b, n) where z.id_guru = g),
     'Riwayat Kelas', (select coalesce(jsonb_agg(jsonb_build_object('nis', x.nis, 'nama', x.nama, 'kelasLama', k.nama, 'sampaiSemester', r.sampai) order by x.nama, r.sampai), '[]'::jsonb)
       from public.riwayat_kelas r join public.siswa x on x.id = r.id_siswa join public.kelas k on k.id = r.id_kelas where k.id_guru = g),
     'Laporan Tukin', (select coalesce(jsonb_agg(jsonb_build_object('bagian', t.bagian, 'isi', t.data) order by t.bagian), '[]'::jsonb) from public.tukin t where t.id_guru = g));
@@ -2956,6 +3027,7 @@ returns boolean language plpgsql security definer set search_path = public, exte
 declare s public.sesi := public._sesi(p_token, 'guru');
 begin
   if not public._demo(s) then raise exception 'Hanya untuk akun demo.'; end if;
+  delete from public.kisi where id_guru = s.id_user;
   return public.reset_demo();
 end $$;
 revoke all on function public.reset_demo() from public, anon, authenticated;
@@ -2977,7 +3049,7 @@ begin
   for f in select format('public.%I', c.relname) t from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and c.relname in (
       'guru', 'kelas', 'siswa', 'tugas', 'soal', 'kumpul', 'pertemuan', 'absen', 'jadwal', 'pengumuman', 'materi', 'sikap', 'sesi', 'gagal_login', 'perangkat',
       'skor_game', 'soal_game', 'lab_kerja', 'wali_kelas', 'wali_biodata', 'wali_harian', 'wali_catatan', 'tanya', 'tanya_balas', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'aktif_siswa',
-      'bank_soal', 'gambar_soal', 'kuis_mulai', 'kirim_ulang', 'rekap_manual') loop
+      'bank_soal', 'gambar_soal', 'kuis_mulai', 'kirim_ulang', 'rekap_manual', 'kisi') loop
     execute format('alter table %s enable row level security', f.t);
     execute format('revoke all on %s from public, anon, authenticated', f.t);
   end loop;
@@ -2992,7 +3064,7 @@ begin
               'simpan_profil', 'data_diri', 'nomor_siswa', 'simpan_diri', 'ubah_profil_guru', 'wa_guru', 'simpan_wa_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'data_lab', 'simpan_lab', 'simpan_soal_game', 'atur_papan_skor',
               'data_deskripsi', 'simpan_deskripsi', 'data_wali', 'atur_wali', 'simpan_info_wali', 'simpan_biodata', 'simpan_harian_wali', 'hapus_harian_wali',
               'simpan_catatan_wali', 'hapus_catatan_wali', 'data_tanya', 'kirim_tanya', 'jawab_tanya', 'hapus_tanya', 'balas_tanya', 'ubah_balasan', 'hapus_balasan', 'minta_kirim_ulang', 'atur_kirim_ulang', 'detak_siswa', 'siswa_online',
-              'data_tukin', 'simpan_tukin', 'cadangan_guru', 'reset_data_demo', 'reset_demo',
+              'data_tukin', 'simpan_tukin', 'data_kisi', 'simpan_kisi', 'hapus_kisi', 'cadangan_guru', 'reset_data_demo', 'reset_demo',
               'ekspor_semua', 'izin_berkas', 'kumpul_file', 'kumpul_drive')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.proname in ('izin_berkas', 'kumpul_file', 'kumpul_drive', 'ekspor_semua') then
