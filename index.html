@@ -130,6 +130,9 @@ label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10p
 .top{position:sticky;top:0;z-index:20;height:64px;background:var(--hijau);color:#fff;display:flex;align-items:center;gap:12px;padding:0 18px}
 #btnMenu{background:none;border:0;color:#fff;cursor:pointer;padding:8px;border-radius:8px;display:grid;place-items:center}
 #btnMenu:hover{background:rgba(255,255,255,.15)}
+#btnKembali{display:flex;align-items:center;gap:4px;flex:none;min-height:44px;margin-left:-8px;padding:0 14px 0 6px;background:none;border:0;border-radius:10px;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+@media(hover:hover){#btnKembali:hover{background:rgba(255,255,255,.15)}}
+#btnKembali[hidden],#btnKembali:not([hidden])~.merek-hp{display:none}
 #hNama{font-size:15px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ava{width:40px;height:40px;border-radius:99px;background:var(--card);color:var(--hijau);display:grid;place-items:center;font-weight:800;flex:none;font-size:15px}
 .crumb{background:var(--card);border-bottom:1px solid var(--line);padding:14px 24px;font-size:15px;color:var(--muted)}
@@ -1289,6 +1292,7 @@ body.gelap #latarGame{filter:brightness(.62) saturate(.9)}
   <div class="isi">
     <header class="top">
       <button id="btnMenu" aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button id="btnKembali" hidden onclick="kembali_()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Kembali</button>
       <b class="merek-hp">Kelas Bu Eka</b>
       <div class="grow"></div>
       <button id="lonceng" hidden aria-label="Notifikasi" onclick="bukaNotif()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span id="jmlNotif" hidden>0</span></button>
@@ -4387,6 +4391,16 @@ function jejak_(tempat, ganti){
   if (ganti || !st.kbe || st.lapis) history.replaceState({ kbe: 1, t: tempat }, '');
   else if (st.t !== tempat) history.pushState({ kbe: 1, t: tempat }, '');
   TEMPAT = tempat;
+  $('#btnKembali').hidden = tempat === 'beranda';
+}
+/** Tombol Kembali di bilah atas (iPhone dan iPad tidak punya tombol kembali).
+    Halaman di dalam sebuah menu naik satu tingkat; halaman menu kembali ke menu yang dibuka sebelumnya. */
+function kembali_(){
+  if ($('#kuisIsi')) return act.keluarKuis();
+  if ($('#bankSoal') && S.bank.editor) return act.bankBatal();
+  if ($('#edSoal') && S.soalTugas.jenis !== 'latihan') return pindah_(() => act.pantau(S.soalTugas.id));
+  if (TEMPAT.endsWith('/')) return go(TEMPAT.slice(0, -1));
+  history.back();
 }
 function tandaiLapis_(){ const st = history.state || {}; if (st.kbe && !st.lapis) history.pushState({ kbe: 1, t: TEMPAT, lapis: 1 }, ''); }
 function tutupLapis_(){
@@ -4822,7 +4836,7 @@ function tampilSemester(){
 }
 function tampilWajibGanti(){
   $$('#nav button').forEach(b => b.classList.remove('on'));
-  setCrumb('Buat kata sandi baru');
+  setCrumb('Buat kata sandi baru'); $('#btnKembali').hidden = true;
   main.innerHTML = `<div class="card" style="max-width:480px;margin:0 auto">
     <h2>Buat kata sandi baru</h2>
     <p class="muted small">Demi keamanan, ganti dulu kata sandi awal (NISN) dengan kata sandi milikmu sendiri. Minimal 6 karakter dan tidak boleh sama dengan NISN.</p>
@@ -5191,7 +5205,7 @@ function renderPantau(filter, scroll){
   const sudahNilai = d.siswa.filter(s => s.nilai !== '').length;
   const belum = d.siswa.filter(s => s.status === 'Belum');
   const head = `
-    <div class="row" style="justify-content:space-between"><button class="link" onclick="go('tugas')">← Kembali ke daftar tugas</button>
+    <div class="row" style="justify-content:flex-end;margin-bottom:12px">
       <button class="btn sec sm" onclick="act.editTugas('${d.tugas.id}', true)">Edit tugas</button></div>
     <datalist id="dlKom">${kom.map(k => `<option value="${esc(k)}">`).join('')}</datalist>
     <div class="card"><div class="item-head"><h2>${esc(d.tugas.judul)}</h2><span class="badge info">${esc(katLabel(d.tugas.kategori))}</span></div>
@@ -7025,7 +7039,7 @@ function renderPantauKuis(scroll){
   const nilai = sudah.map(s => +s.nilai).filter(n => !isNaN(n)), lewat = new Date(d.tugas.tenggat) < new Date();
   const kom = (S.g && S.g.komentarCepat) || [];
   main.innerHTML = `
-    <div class="row" style="justify-content:space-between"><button class="link" onclick="go('tugas')">← Kembali ke daftar tugas</button>
+    <div class="row" style="justify-content:flex-end;margin-bottom:12px">
       <div class="row" style="margin:0"><button class="btn sec sm" onclick="pindah_(() => act.kelolaSoal('${d.tugas.id}'))">Kelola soal</button><button class="btn sec sm" onclick="act.editTugas('${d.tugas.id}', true)">Edit tugas</button></div></div>
     <datalist id="dlKom">${kom.map(k => `<option value="${esc(k)}">`).join('')}</datalist>
     <div class="card"><div class="item-head"><h2>${esc(d.tugas.judul)}</h2><span class="badge pri" style="flex:none">Kuis online · ${soal.length} soal</span></div>
@@ -7118,7 +7132,6 @@ function isiSoalEd_(q, i){
 function renderSoalEditor(scroll){
   const t = S.soalTugas, list = S.soalEdit, baru = adaBaru_();
   main.innerHTML = `
-    <button class="link" onclick="${t.jenis === 'latihan' ? "go('tugas')" : `pindah_(() => act.pantau('${t.id}'))`}">← Kembali ${t.jenis === 'latihan' ? 'ke daftar tugas' : 'ke kuis'}</button>
     <div class="card" id="edSoal"><h2>Soal: ${esc(t.judul)}</h2>
       <p class="muted small">${list.length} soal. Tandai <b>jawaban benar</b> di setiap soal. Urutan soal diacak untuk setiap siswa.${S.mon && S.mon.siswa.some(s => s.jawaban) ? ' <b style="color:var(--warn)">Sudah ada siswa yang mengerjakan: nilai mereka akan dihitung ulang setelah soal disimpan.</b>' : ''}</p>
       <div class="row"><button class="btn sec sm" onclick="act.soalTambah()">+ Tambah soal</button><button class="btn sec sm" onclick="act.soalDariBank()">Ambil dari bank soal</button><button class="btn sec sm" onclick="act.soalTempel()">Tempel dari teks / Word</button></div></div>
@@ -7188,7 +7201,6 @@ function bankTampil_(){
 function renderBank(){
   const B = S.bank, topik = [...new Set(B.list.map(q => q.topik))].sort((a, b) => a.localeCompare(b, 'id'));
   main.innerHTML = `
-    <button class="link" onclick="${B.editor ? 'act.bankBatal()' : "go('tugas')"}">← Kembali ${B.editor ? 'ke soal' : 'ke daftar tugas'}</button>
     <div class="card" id="bankSoal"><h2>${B.editor ? 'Ambil dari bank soal' : 'Bank soal'}</h2>
       <p class="muted small">Setiap soal kuis dan latihan yang Anda simpan masuk ke sini otomatis. Topiknya memakai judul tugas.</p>
       <div class="form"><input id="bkCari" type="search" value="${esc(B.cari || '')}" placeholder="Cari kata dalam soal" aria-label="Cari soal" oninput="S.bank.cari=this.value;S.bank.batas=40;isiBank_()">
@@ -7323,8 +7335,7 @@ function hasilSoal_(q, j){
     + (j == null ? '<div class="catatan">Tidak dijawab.</div>' : '');
 }
 function renderPembahasan(t){
-  main.innerHTML = `<button class="link" onclick="go('tugas')">← Kembali</button>
-    <div class="card"><h2>Pembahasan: ${esc(t.judul)}</h2><div class="muted small">Nilai ${angka(t.nilai)} · ${esc(t.namaFile.replace('Kuis online · ', ''))}</div></div>
+  main.innerHTML = `<div class="card"><h2>Pembahasan: ${esc(t.judul)}</h2><div class="muted small">Nilai ${angka(t.nilai)} · ${esc(t.namaFile.replace('Kuis online · ', ''))}</div></div>
     ${t.soal.map((q, i) => { const j = t.jawaban ? t.jawaban[q.id] : null, p = poin_(q, j);
       return `<div class="card soal-kuis"><div class="tanya">${i + 1}. ${esc(q.pertanyaan)}</div>${gambarSoal_(q)}${hasilSoal_(q, j)}
         ${p > 0 && p < 1 ? `<div class="small muted" style="margin-top:8px">Benar sebagian: ${Math.round(p * 100)}% nilai soal ini.</div>` : ''}</div>`; }).join('')}`;
