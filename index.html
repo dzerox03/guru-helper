@@ -7850,12 +7850,12 @@ const LOGO_WA = '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" str
 const nomorWa_ = v => String(v || '').replace(/[\s().-]/g, '');
 function gambarWa_(){
   const el = $('#chatWa'), u = S.user;
-  const url = u && u.role === 'siswa' ? linkWA_(S.waGuru, `Assalamu'alaikum, saya ${u.nama}${u.kelas ? ' dari kelas ' + u.kelas : ''}. `) : '';
+  const url = u && u.role === 'siswa' ? linkWA_(S.waGuru, `Assalamu'alaikum Bu. 🙏🏻\nMohon maaf mengganggu waktunya.\nSaya *${u.nama.trim()}*${u.kelas ? ` dari kelas *${u.kelas.trim()}*` : ''}.`) : '';
   el.hidden = !url;
   el.innerHTML = !url ? '' : load('wa_sembunyi_' + u.id)
-    ? '<button type="button" class="cw-buka" aria-label="Tampilkan tombol chat guru" onclick="act.sembunyiWa(false)"><span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span></button>'
-    : `<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="Chat Guru lewat WhatsApp">${LOGO_WA}<span>Chat Guru</span></a>
-      <button type="button" class="cw-tutup" aria-label="Sembunyikan tombol chat guru" onclick="act.sembunyiWa(true)"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>`;
+    ? '<button type="button" class="cw-buka" aria-label="Tampilkan tombol Tanya Bu Eka" onclick="act.sembunyiWa(false)"><span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span></button>'
+    : `<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="Tanya Bu Eka lewat WhatsApp">${LOGO_WA}<span>Tanya Bu Eka</span></a>
+      <button type="button" class="cw-tutup" aria-label="Sembunyikan tombol Tanya Bu Eka" onclick="act.sembunyiWa(true)"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>`;
 }
 async function muatWa_(){
   const u = S.user;
