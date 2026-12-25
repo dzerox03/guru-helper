@@ -530,7 +530,6 @@ body.main-game #toast,body.siswa.main-game #toast{bottom:auto;top:76px}
 .tng .grow{min-width:0}
 .tng.utama{flex-wrap:wrap}
 .tng.utama .btn{flex-basis:100%;min-height:46px;border-radius:12px}
-.card.mendesak{border:2px solid #fca5a5}
 .s-tab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#e9ebef;border-radius:12px;padding:4px;margin-bottom:14px;position:sticky;top:64px;z-index:5}
 .s-tab button{min-height:42px;border:0;border-radius:9px;background:none;font:inherit;font-weight:600;font-size:14px;color:#4b5563;cursor:pointer}
 .s-tab button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
@@ -643,7 +642,6 @@ body.gelap .btn{color:#fff}
 body.gelap .btn.sec,body.gelap .btn.ok,body.gelap .btn.danger{color:inherit}
 body.gelap .btn.sec{color:var(--pri)} body.gelap .btn.danger{color:var(--bad)} body.gelap .btn.ok{color:var(--ok)}
 body.gelap .chip.on{background:var(--pri);color:#fff}
-body.gelap .card.mendesak{border-color:#7f1d1d}
 body.gelap .tng .grow b,body.gelap .s-progres b{color:var(--ink)}
 body.gelap .sisa-chip,body.gelap .ik{filter:saturate(.8) brightness(.9)}
 body.gelap .top .av.inisial{background:#e6e9ef}
@@ -827,7 +825,15 @@ h2+.atur-baris>summary{border-top:0}
 
 /* daftar, nilai, game */
 .umum{border-left:0}.umum.pin{background:#fff6d8;border:0}
-.card.mendesak{border:0;outline:3px solid #f58ba0}
+
+/* Kotak "Tenggat terdekat" di beranda siswa: warna penuh sesuai sisa waktu, sama di mode terang dan gelap */
+.card.tgt-kotak{--tk:#facc15;--tk-tua:#ca9a04;--tk-tulis:#3b2a00;--tk-tombol:#713f12;background:var(--tk);color:var(--tk-tulis);box-shadow:0 4px 0 var(--tk-tua)}
+.card.tgt-kotak.tgt-segera{--tk:#c2410c;--tk-tua:#7c2d12;--tk-tulis:#fff;--tk-tombol:#9a3412}
+.card.tgt-kotak.tgt-kritis{--tk:#c8102e;--tk-tua:#7f0a1e;--tk-tulis:#fff;--tk-tombol:#a50d26}
+.tgt-kotak .tng .ik{background:#fff;color:var(--tk-tombol);filter:none}
+.tgt-kotak .tng .grow b,body.gelap .tgt-kotak .tng .grow b{color:inherit;font-size:16px}
+.tgt-kotak .tgt-sisa{display:inline-block;margin-bottom:4px;padding:2px 9px;border-radius:99px;background:#fff;color:var(--tk-tombol);font-size:12.5px;font-weight:800}
+.tgt-kotak .btn,body.gelap .tgt-kotak .btn{background:#fff;color:var(--tk-tombol);box-shadow:0 3px 0 var(--tk-tua)}
 .nilai-kotak{width:60px;height:60px;border-radius:20px;font-size:23px;transform:rotate(-4deg)}
 .stats div,.stats button{border-radius:18px}.stats b{font-size:28px}
 .stats span{font-size:13px}
@@ -5816,6 +5822,11 @@ function kartuProgres_(r){
       <div style="background:#fff7ed"><b data-naik style="color:#b45309">${r.belum.length}</b><span>Belum dikirim</span></div>
     </div></div>`;
 }
+/** Warna kotak tenggat: merah bila tinggal sehari, jingga bila tinggal 3 hari, selebihnya kuning. */
+function warnaTenggat_(iso){
+  const hari = (new Date(iso) - Date.now()) / 864e5;
+  return hari <= 1 ? 'tgt-kritis' : hari <= 3 ? 'tgt-segera' : '';
+}
 async function sBeranda(){
   const d = S.sdata = await call('siswaData', S.user.token);
   const r = ringkasSiswa_(d);
@@ -5827,9 +5838,6 @@ async function sBeranda(){
   const salam = jam < 11 ? 'Selamat pagi' : jam < 15 ? 'Selamat siang' : jam < 18 ? 'Selamat sore' : 'Selamat malam';
   const dekat = r.belum.map(t => Object.assign({}, t, { tenggat: t.batas })).sort((a, b) => a.tenggat.localeCompare(b.tenggat)).slice(0, 3);
   const hari = new Date().getDay() || 7;
-  const ikT = t => t.jenis === 'kuis'
-    ? `<div class="ik" style="background:#ede9fe;color:#6d28d9">${ikon('tugas', 22)}</div>`
-    : `<div class="ik" style="background:${new Date(t.tenggat) - Date.now() <= 864e5 ? '#fee2e2;color:#b91c1c' : '#e0e7ff;color:#3730a3'}">${ikon('materi', 22)}</div>`;
   const aksiT = t => t.jenis === 'kuis' ? `act.kerjakanKuis('${t.id}')` : `act.bukaTugas('${t.id}')`;
   main.innerHTML = `
     ${panggung_(`Halo, ${esc(S.user.nama.split(' ')[0])}!`, salamTanggal_(salam), esc(S.user.kelas || '') + (d.mapel ? ' · ' + esc(d.mapel) : ''),
@@ -5838,6 +5846,13 @@ async function sBeranda(){
         : new Date(dekat[0].tenggat) - Date.now() <= 864e5 ? 'Ada tugas yang tenggatnya kurang dari sehari!'
         : `Tinggal ${r.belum.length} tugas lagi. Semangat!`, tamanSiswa_(d))}
     ${kartuProgres_(r)}
+    ${(d.pengumuman || []).length ? `<h3 class="sec-s">Pengumuman</h3>${d.pengumuman.slice(0, 3).map(p => kartuUmum(p, false)).join('')}` : ''}
+    <h3 class="sec-s">Tenggat terdekat</h3>
+    ${dekat.length ? dekat.map((t, i) => `<div class="card tgt-kotak ${warnaTenggat_(t.tenggat)}">
+      <div class="tng ${i === 0 ? 'utama' : ''}"><div class="ik">${ikon(t.jenis === 'kuis' ? 'tugas' : 'materi', 22)}</div>
+        <div class="grow"><span class="tgt-sisa">${sisa(t.tenggat)}</span><br><b>${esc(t.judul)}</b><div class="small">${tgl(t.tenggat)}${t.jenis === 'kuis' ? ' · ' + t.soal.length + ' soal' : ''}</div></div>
+        <button class="btn ${i === 0 ? '' : 'sm'}" onclick="${aksiT(t)}">${t.jenis === 'kuis' ? (i === 0 ? 'Mulai kuis' : 'Mulai') : (i === 0 ? 'Unggah tugas' : 'Buka')}</button></div></div>`).join('')
+      : `<div class="card"><div class="tng"><div class="ik" style="background:#dcfce7;color:#047857">${ikon('tugas', 22)}</div><div class="grow"><b>Semua tugas sudah dikirim</b><div class="small muted">Kerja bagus! Tugas baru akan muncul di sini.</div></div></div></div>`}
     ${kartuPasang_(true)}${kartuNotif_()}
     <button class="card" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:block" onclick="bukaLencana()">
       <div class="item-head"><b>Lencana kamu</b><span class="small muted">${dapat.length}/${ls.length} · lihat semua ›</span></div>
@@ -5847,13 +5862,6 @@ async function sBeranda(){
         <div class="grow"><b>${baru.length} latihan baru dari guru</b><div class="small muted">${esc(baru[0].judul)}${baru.length > 1 ? ' dan lainnya' : ''} · tidak dinilai</div></div>
         <button class="btn sec sm" onclick="act.mulaiLatihan('${baru[0].id}')">Coba</button></div></div>` : ''; })()}
     ${kartuLab_()}
-    <h3 class="sec-s">Tenggat terdekat</h3>
-    ${dekat.length ? dekat.map((t, i) => `<div class="card ${i === 0 && new Date(t.tenggat) - Date.now() <= 2 * 864e5 ? 'mendesak' : ''}">
-      <div class="tng ${i === 0 ? 'utama' : ''}">${ikT(t)}
-        <div class="grow"><b>${esc(t.judul)}</b><div class="small" style="color:${new Date(t.tenggat) - Date.now() <= 864e5 ? 'var(--bad);font-weight:600' : 'var(--muted)'}">${tgl(t.tenggat)} · ${sisa(t.tenggat).replace('Sisa ', 'sisa ')}${t.jenis === 'kuis' ? ' · ' + t.soal.length + ' soal' : ''}</div></div>
-        <button class="btn ${i === 0 ? '' : 'sec sm'}" onclick="${aksiT(t)}">${t.jenis === 'kuis' ? (i === 0 ? 'Mulai kuis' : 'Mulai') : (i === 0 ? 'Unggah tugas' : 'Buka')}</button></div></div>`).join('')
-      : `<div class="card"><div class="tng"><div class="ik" style="background:#dcfce7;color:#047857">${ikon('tugas', 22)}</div><div class="grow"><b>Semua tugas sudah dikirim</b><div class="small muted">Kerja bagus! Tugas baru akan muncul di sini.</div></div></div></div>`}
-    ${(d.pengumuman || []).length ? `<h3 class="sec-s">Pengumuman</h3>${d.pengumuman.slice(0, 3).map(p => kartuUmum(p, false)).join('')}` : ''}
     ${(d.jadwal || []).length ? `<h3 class="sec-s">Jadwal pelajaran</h3><div class="card">
       ${d.jadwal.map(j => `<div class="sesi-ringkas"><div style="min-width:64px"><b>${NAMA_HARI_UI[j.hari]}</b></div>
         <div class="jam">${esc(j.mulai)}–${esc(j.selesai)}</div><div class="grow small muted">${[j.jamKe ? 'Jam ke-' + esc(j.jamKe) : '', esc(j.ruang)].filter(Boolean).join(' · ')}</div>
