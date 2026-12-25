@@ -1,17 +1,18 @@
 /* Service worker Kelas Bu Eka: aplikasi bisa dipasang, dibuka saat sinyal lemah,
    dan memeriksa tugas/nilai baru secara berkala (jika browser mengizinkan). */
-const VERSI = 'kbe-v14';
-const INTI = ['./', './index.html', './lab.js?v=4', './lab-sma.js?v=2', './tts-soal.js?v=2', './lari-soal.js?v=2', './rantai-soal.js?v=1', './imun-soal.js?v=1', './imun.js?v=3', './grafis.js?v=1', './kebun-soal.js?v=1', './organ.js?v=2', './logo-bu-eka.jpg', './ikon-bu-eka.png', './bu-eka.webp', './bu-eka-stiker.webp', './ikon-192.png', './manifest.webmanifest'];
+const VERSI = 'kbe-v16';
+const INTI = ['./', './index.html', './lab.js?v=4', './lab-sma.js?v=2', './tts-soal.js?v=2', './lari-soal.js?v=2', './rantai-soal.js?v=1', './imun-soal.js?v=1', './imun.js?v=3', './grafis.js?v=1', './kebun-soal.js?v=1', './organ.js?v=4', './logo-bu-eka.jpg', './ikon-bu-eka.png', './bu-eka.webp', './bu-eka-stiker.webp', './ikon-192.png', './manifest.webmanifest'];
 const CDN = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const CDN_INTI = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js']; // sama dengan di index.html
 const CFG = 'kbe-cfg';
+const GAMBAR = 'kbe-gambar'; // gambar Pasang Organ: disimpan sekali, tidak ikut terhapus saat VERSI naik (ganti ?v= bila gambarnya berubah)
 const TUNGGU = 4000; // milidetik menunggu halaman terbaru sebelum memakai salinan di perangkat
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSI).then(c => c.addAll(INTI).then(() => Promise.allSettled(CDN_INTI.map(u => c.add(u))))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSI && k !== CFG).map(k => pindahCDN(k).catch(() => {}).then(() => caches.delete(k)))))
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSI && k !== CFG && k !== GAMBAR).map(k => pindahCDN(k).catch(() => {}).then(() => caches.delete(k)))))
     .then(() => self.clients.claim()));
 });
 // huruf dan pustaka dari simpanan lama tetap dipakai, supaya aplikasi bisa dibuka tanpa sinyal sesudah pembaruan
@@ -46,6 +47,12 @@ self.addEventListener('fetch', e => {
       });
       e.waitUntil(baru.catch(() => {}));
       e.respondWith(halaman(baru));
+      return;
+    }
+    if (u.pathname.indexOf('/organ/') >= 0) {
+      e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => {
+        if (res.ok) { const c = res.clone(); e.waitUntil(caches.open(GAMBAR).then(x => x.put(r, c)).catch(() => {})); } return res;
+      })));
       return;
     }
     e.respondWith(caches.match(r).then(hit => {

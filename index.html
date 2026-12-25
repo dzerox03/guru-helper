@@ -336,8 +336,8 @@ body.gelap .bintang{color:#fbbf24} body.gelap .bintang span{color:#475569}
 .organ-level button:focus-visible,.organ-nama button:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
 .organ-level button:disabled{cursor:not-allowed}
 .organ-level .g-gambar{position:relative;display:block;background:#fff;padding:6px;width:100%}
-.organ-level svg{display:block;width:100%;height:92px}
-.organ-level :disabled svg{filter:grayscale(1);opacity:.3}
+.organ-level svg,.organ-level img{display:block;width:100%;height:104px;object-fit:contain}
+.organ-level :disabled svg,.organ-level :disabled img{filter:grayscale(1);opacity:.3}
 .organ-level .kunci{position:absolute;inset:0;display:grid;place-items:center;font-size:24px}
 .organ-level .g-isi{display:flex;flex-direction:column;gap:2px;padding:8px 9px 9px;flex:1;width:100%}
 .organ-level b{font-size:13px} .organ-level small{font-size:12.5px;line-height:1.25;color:var(--muted)} .organ-level small:last-child{margin-top:auto}
@@ -7625,7 +7625,7 @@ document.addEventListener('keydown', e => {
 /* ---------- Pasang Organ ---------- */
 /* Gambar tiap level ada di organ.js. Tersimpan di perangkat: organLevel[nomor level] = { poin, bintang } (hasil terbaik).
    Skor game = jumlah poin terbaik semua level. */
-const BERKAS_ORGAN = 'organ.js?v=2'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+const BERKAS_ORGAN = 'organ.js?v=4'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
 const NYAWA_ORGAN = 5;
 const NAMA_TAMPIL = 6; // nama yang tampil sekaligus, supaya gambar dan pilihannya muat di satu layar HP
 const nilaiOrgan_ = n => 9 + n; // poin tiap bagian yang benar; makin tinggi levelnya makin besar
@@ -7657,9 +7657,21 @@ async function pilihOrgan(){
     <button class="btn" style="width:100%;min-height:52px;border-radius:14px;margin-bottom:14px" onclick="act.organMain(${buka})">${lulus || buka > 1 ? 'Main' : 'Mulai'} level ${buka}: ${LEVEL_ORGAN[buka - 1].judul}</button>
     ${[...new Set(LEVEL_ORGAN.map(P => P.tingkat))].map(t => `<h3 style="margin:0">${t}</h3><div class="organ-level">${LEVEL_ORGAN.map((P, i) => {
       const n = i + 1, h = hasil[n], kunci = n > buka;
-      return P.tingkat !== t ? '' : `<button class="${n === buka ? 'kini' : ''}" ${kunci ? 'disabled' : ''} onclick="act.organMain(${n})"><span class="g-gambar"><svg viewBox="0 0 320 350" aria-hidden="true">${P.gbr}</svg>${kunci ? '<span class="kunci" aria-hidden="true">🔒</span>' : ''}</span>
+      return P.tingkat !== t ? '' : `<button class="${n === buka ? 'kini' : ''}" ${kunci ? 'disabled' : ''} onclick="act.organMain(${n})"><span class="g-gambar"><img src="${gambarOrgan_('k' + n)}" alt="" width="220" height="241" loading="lazy" decoding="async" onerror="gambarDatar_(this,${i})">${kunci ? '<span class="kunci" aria-hidden="true">🔒</span>' : ''}</span>
         <span class="g-isi"><b>Level ${n}</b><small>${P.judul}</small><small>${h ? gambarBintang_(h.bintang) + ' ' + h.poin : kunci ? 'Terkunci' : 'Hingga ' + (P.titik.length * nilaiOrgan_(n) + bonusOrgan_(n)) + ' poin'}</small></span></button>`;
     }).join('')}</div>`).join('')}</div>`;
+}
+/** gambar 3D tiap level: organ/<nomor>.webp, yang kecil untuk daftar level organ/k<nomor>.webp. Naikkan ?v= bila gambarnya diganti */
+function gambarOrgan_(nama){ return `organ/${nama}.webp?v=2`; }
+/** gambar kecil gagal dimuat (tanpa sinyal): pakai gambar datar dari organ.js */
+function gambarDatar_(img, i){ const w = document.createElement('div'); w.innerHTML = `<svg viewBox="0 0 320 350" aria-hidden="true">${LEVEL_ORGAN[i].gbr}</svg>`; img.replaceWith(w.firstChild); }
+/** gambar level yang sedang dimainkan: gambar datar dulu, diganti gambar 3D begitu selesai dimuat */
+function muatGambarOrgan_(P, n){
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'), im = new Image();
+  g.innerHTML = P.gbr;
+  im.onload = () => { g.innerHTML = `<image href="${gambarOrgan_(n)}" width="320" height="350"/>`; };
+  im.src = gambarOrgan_(n);
+  return g;
 }
 /** letak nomor: menempel pada bagiannya, atau berderet di tepi kiri/kanan sesuai urutan tinggi supaya garisnya tidak bersilang */
 function pinOrgan_(P){
@@ -7675,7 +7687,7 @@ function pinOrgan_(P){
 }
 function mulaiOrgan(n){
   const P = LEVEL_ORGAN[n - 1];
-  S.game = { jenis: 'organ', n: n, P: P, pin: pinOrgan_(P), nama: acak_(P.titik.map(t => t[0])), skor: 0, salah: 0, isi: {}, pilih: '', info: P.petunjuk || '' };
+  S.game = { jenis: 'organ', n: n, P: P, gambar: muatGambarOrgan_(P, n), pin: pinOrgan_(P), nama: acak_(P.titik.map(t => t[0])), skor: 0, salah: 0, isi: {}, pilih: '', info: P.petunjuk || '' };
   renderOrgan();
 }
 function renderOrgan(){
@@ -7683,7 +7695,7 @@ function renderOrgan(){
   const kls = i => G.isi[i] ? 'ok' : habis ? 'lewat' : '', nama = i => G.isi[i] || (habis ? P.titik[i][0] : '');
   const garis = P.titik.map((t, i) => { const [x, y] = G.pin[i]; return x === t[2] && y === t[3] ? '' : `<path d="M${x} ${y}L${t[2]} ${t[3]}" stroke="#fff" stroke-width="3.6"/><path d="M${x} ${y}L${t[2]} ${t[3]}" stroke="#0f172a" stroke-width="1.6"/><circle class="ujung-organ ${kls(i)}" data-pin="${i}" cx="${t[2]}" cy="${t[3]}" r="3.6" fill="#0f172a" stroke="#fff" stroke-width="1.4"/>`; }).join('');
   main.innerHTML = `<div class="g-tebak g-organ bermain">${kepalaGame_('Level ' + G.n, P.judul, '#0369a1', `<span style="text-align:right"><span class="g-skor" style="padding:0">${G.skor}</span><span class="organ-nyawa" role="img" aria-label="Sisa ${Math.max(0, nyawa)} nyawa" style="display:block">${'♥'.repeat(Math.max(0, nyawa))}<i>${'♥'.repeat(Math.min(NYAWA_ORGAN, G.salah))}</i></span></span>`, "act.mainGame('organ')")}
-    <div class="organ-wadah"><svg viewBox="0 0 320 350" role="img" aria-label="${P.judul}">${P.gbr}${garis}</svg>
+    <div class="organ-wadah"><svg viewBox="0 0 320 350" role="img" aria-label="${P.judul}"><g class="organ-gbr"></g>${garis}</svg>
       ${G.pin.map((p, i) => `<button class="pin-organ ${kls(i)}" data-pin="${i}" ${kls(i) ? 'disabled' : ''} style="left:${p[0] / 3.2}%;top:${p[1] / 3.5}%" aria-label="Titik ${i + 1}${nama(i) ? ', ' + nama(i) : ''}" onclick="act.organPin(${i})">${i + 1}</button>`).join('')}</div>
     <div class="organ-sisi">${tuntas ? `<div class="organ-info" aria-live="polite"><b style="color:var(--ok)">Semua bagian terpasang!</b></div><button class="btn" style="width:100%;min-height:50px" onclick="act.organSelesai()">Lihat hasil</button>`
       : habis ? `<div class="organ-info" aria-live="polite"><b style="color:var(--bad)">Nyawamu habis</b>Pelajari jawaban di bawah, lalu coba lagi.</div><button class="btn" style="width:100%;min-height:50px" onclick="act.organMain(${G.n})">Ulangi level ${G.n}</button>`
@@ -7691,6 +7703,7 @@ function renderOrgan(){
       <div class="organ-nama">${sisa.slice(0, NAMA_TAMPIL).map(n => `<button class="${n === G.pilih ? 'on' : ''}" onpointerdown="act.organAmbil(event,'${n}')" onclick="if(!event.detail)act.organPilih('${n}')">${n}</button>`).join('')}</div>
       ${sisa.length > NAMA_TAMPIL ? `<p class="small muted" style="text-align:center;margin:8px 0 0">Nama lain muncul setelah ada yang terpasang</p>` : ''}`}
     ${P.titik.some((t, i) => nama(i)) ? `<ul class="organ-daftar card">${P.titik.map((t, i) => nama(i) ? `<li class="${kls(i)}"><b>${i + 1}</b><span><strong>${nama(i)}</strong><small>${t[1]}</small></span></li>` : '').join('')}</ul>` : ''}</div></div>`;
+  $('.organ-gbr').replaceWith(G.gambar); // simpul yang sama dipakai terus supaya gambarnya tidak berkedip
 }
 
 /* ---------- Rantai Makanan ---------- */
