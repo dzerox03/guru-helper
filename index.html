@@ -60,6 +60,10 @@ input[type=checkbox]{width:18px;height:18px;padding:0;flex:none;accent-color:var
 input:focus,select:focus,textarea:focus{outline:2px solid var(--pri-soft);border-color:var(--pri)}
 label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 4px}
 .form{display:grid;gap:12px}
+.data-diri{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px 20px;margin:6px 0 16px}
+.data-diri .penuh{grid-column:1/-1}
+.data-diri dt{font-size:13px;color:var(--muted)}
+.data-diri dd{margin:2px 0 0;font-weight:600;overflow-wrap:anywhere}
 .form label{margin:0}
 .form label>input,.form label>select,.form label>textarea{margin-top:4px}
 .dua-kol{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -3113,7 +3117,31 @@ function aturWali(token, idKelas) {
   return true;
 }
 function simpanInfoWali(token, info) { const w = waliDemo_(token); w.info = Object.assign({}, w.info, info); return true; }
-function simpanBiodata(token, idSiswa, d) { waliDemo_(token).biodata[idSiswa] = d; return true; }
+function simpanBiodata(token, idSiswa, d) {
+  const b = waliDemo_(token).biodata, lama = b[idSiswa] || {}, x = {};
+  KUNCI_SISWA.forEach(function (k) { if (lama[k]) x[k] = lama[k]; }); // isian siswa tidak ikut terhapus
+  b[idSiswa] = Object.assign(x, d); return true;
+}
+/* Data diri: disimpan bersama biodata wali kelas. Siswa hanya membaca dan mengubah miliknya, tanpa data orang tua dan catatan wali. */
+function biodataDemo_(token, idSiswa) {
+  const u = auth_(token), id = u.role === 'siswa' ? u.id : idSiswa;
+  const s = ST.rowsMentah('Siswa').find(function (x) { return x.id === id; });
+  if (!s) err_('Siswa tidak ditemukan.');
+  if (u.role === 'guru') cekKelas_(u, s.idKelas);
+  const w = WALI_DEMO.kelas[s.idKelas] = WALI_DEMO.kelas[s.idKelas] || { info: {}, biodata: {}, harian: {}, catatan: [] };
+  return w.biodata[id] = w.biodata[id] || {};
+}
+function dataDiri(token, idSiswa) {
+  const b = biodataDemo_(token, idSiswa), x = {};
+  DATA_DIRI.forEach(function (f) { if (b[f[0]]) x[f[0]] = b[f[0]]; });
+  return x;
+}
+function simpanDiri(token, d) {
+  auth_(token, 'siswa');
+  const b = biodataDemo_(token);
+  DATA_DIRI.forEach(function (f) { const v = str_(d[f[0]]); if (v) b[f[0]] = v; else delete b[f[0]]; });
+  return dataDiri(token);
+}
 function simpanHarianWali(token, tanggal, absen) { waliDemo_(token).harian[cekTanggal_(tanggal)] = absen; return true; }
 function hapusHarianWali(token, tanggal) { delete waliDemo_(token).harian[tanggal]; return true; }
 function urutTanggal_(a, b) { return b.tanggal.localeCompare(a.tanggal); }
@@ -3393,7 +3421,7 @@ function isiDataDemo() {
   const wl = { info: { struktur: { 'Ketua kelas': 's1', 'Sekretaris 1': 's2', 'Bendahara 1': 's6' }, piket: { s1: 1, s2: 2, s3: 3, s4: 4, s5: 5, s6: 1 },
       denah: { baris: 2, kolom: 2, isi: 2, kursi: { '0-0': 's1', '0-1': 's2', '0-2': 's3', '0-3': 's6', '1-0': 's4' } },
       inventaris: [{ nama: 'Meja siswa', baik: 16, ringan: 2, berat: 0, ket: '' }, { nama: 'Papan tulis', baik: 1, ringan: 0, berat: 0, ket: 'Bantuan komite' }, { nama: 'Kipas angin', baik: 1, ringan: 0, berat: 1, ket: 'Perlu diganti' }] },
-    biodata: { s1: { jk: 'L', tempatLahir: 'Sampit', tglLahir: '2010-04-12', ayah: 'Pak Pratama', hpOrtu: '081200000001' }, s4: { jk: 'L', ibu: 'Bu Saputra', hpOrtu: '081200000004' }, s2: { jk: 'P' }, s3: { jk: 'P' }, s5: { jk: 'L' }, s6: { jk: 'P' } },
+    biodata: { s1: { jk: 'L', tempatLahir: 'Sampit', tglLahir: '2010-04-12', ayah: 'Pak Pratama', hpOrtu: '081200000001' }, s4: { jk: 'L', ibu: 'Bu Saputra', hpOrtu: '081200000004' }, s2: { jk: 'P', panggilan: 'Bunga', hp: '081200000012', hobi: 'Membaca dan menanam bunga', citaCita: 'Dokter', makanan: 'Soto Banjar' }, s3: { jk: 'P' }, s5: { jk: 'L' }, s6: { jk: 'P' } },
     harian: {}, catatan: [{ id: 'wc1', idSiswa: 's4', tanggal: tgl(new Date(now - 2 * D)), jenis: 'Panggilan orang tua', uraian: 'Beberapa kali tidak masuk tanpa keterangan.', tindakLanjut: 'Orang tua akan mengantar ke sekolah selama dua minggu.', selesai: false },
       { id: 'wc2', idSiswa: 's2', tanggal: tgl(new Date(now - 4 * D)), jenis: 'Prestasi', uraian: 'Juara 2 lomba pidato tingkat kabupaten.', tindakLanjut: 'Didampingi guru Bahasa Indonesia', selesai: true }] };
   wl.info.tatib = { aturan: 'Hadir tepat waktu.\nMelaksanakan piket sesuai jadwal.', komitmen: 'Saling menghargai dan membantu.\nMenjaga nama baik kelas.' };
@@ -3739,6 +3767,8 @@ const API = {
   async resetDataDemo(t) { const r = await rpc('reset_data_demo', { p_token: t }); SNAP = null; return r; },
   async ubahProfilGuru(t, d) { const r = await rpc('ubah_profil_guru', { p_token: t, p_data: d }); basi(); return r; },
   async simpanProfil(t, av, foto) { const r = await rpc('simpan_profil', { p_token: t, p_avatar: av, p_foto: foto }); basi(); return r; },
+  dataDiri: (t, id) => rpc('data_diri', { p_token: t, p_siswa: id || null }),
+  simpanDiri: (t, d) => rpc('simpan_diri', { p_token: t, p_data: d }),
   detakSiswa: t => rpc('detak_siswa', { p_token: t }),
   siswaOnline: t => rpc('siswa_online', { p_token: t }),
   async fotoKelas(t, k) { return await rpc('foto_kelas', { p_token: t, p_kelas: k }); },
@@ -4425,7 +4455,7 @@ const keTSV = rows => rows.map(r => r.map(v => String(v == null ? '' : v).replac
    Penyimpanan dan unduhan tidak termasuk: keduanya tetap diselesaikan. */
 let LANGKAH = 0;
 const BACA_ = new Set(['guruData', 'daftarSemester', 'dasbor', 'siswaData', 'daftarSiswa', 'fotoKelas', 'monitor', 'rekapNilai', 'daftarRemedial', 'deskripsiRapor', 'dataDeskripsi',
-  'presensiHari', 'rekapPresensi', 'rekapSemester', 'laporanOrtu', 'dataSikap', 'dataGame', 'dataWali', 'dataBank', 'bahanTukin', 'dataTukin', 'dataTerhapus']);
+  'presensiHari', 'rekapPresensi', 'rekapSemester', 'laporanOrtu', 'dataSikap', 'dataGame', 'dataWali', 'dataDiri', 'dataBank', 'bahanTukin', 'dataTukin', 'dataTerhapus']);
 function call(fn, ...args){
   busy(true);
   const langkah = LANGKAH, lewat = () => BACA_.has(fn) && langkah !== LANGKAH;
@@ -4620,7 +4650,7 @@ function keluar(diam, yakin){
   if (!diam && !yakin && adaUbah_()) return pindah_(() => keluar(false, true));
   if (S.user && !diam) call('logout', S.user.token).catch(() => {});
   tinggalkanUjian_(); S.ujian = null; S.ujianCoba = null; S.bank = null;
-  S.user = null; S.g = null; S.online = null; S.notif = null; S.lencana = null; S.dgame = null; S.sdata = null; S.game = null; S.lab = null; S.w = null; S.waliUbah = false; store('tugas_sesi');
+  S.user = null; S.g = null; S.online = null; S.notif = null; S.lencana = null; S.dgame = null; S.sdata = null; S.diri = undefined; S.game = null; S.lab = null; S.w = null; S.waliUbah = false; store('tugas_sesi');
   cacheCfg_('akun', null);
   SNAP = null; SNAP_PROSES = null; S.luring = 0; tampilLuring_(); LANGKAH++;
   if (!DEMO) simpanan_.kosongkan();
@@ -5358,7 +5388,7 @@ function opsiSiswa_(btn, id){
   tandaiLapis_();
   const m = document.createElement('div'), r = btn.getBoundingClientRect();
   m.id = 'menuOpsi'; m.setAttribute('role', 'menu');
-  m.innerHTML = `<button role="menuitem" onclick="act.ubahSiswa('${id}')">Edit</button><button role="menuitem" onclick="act.reset('${id}')">Reset sandi</button><button role="menuitem" class="bahaya" onclick="act.hapusSiswa('${id}')">Hapus siswa</button>`;
+  m.innerHTML = `<button role="menuitem" onclick="act.lihatDiri('${id}')">Data diri</button><button role="menuitem" onclick="act.ubahSiswa('${id}')">Edit</button><button role="menuitem" onclick="act.reset('${id}')">Reset sandi</button><button role="menuitem" class="bahaya" onclick="act.hapusSiswa('${id}')">Hapus siswa</button>`;
   document.body.appendChild(m);
   const batas = window.innerHeight - ($('#navBawah') ? $('#navBawah').offsetHeight : 0) - 8;
   m.style.left = Math.max(8, r.right - m.offsetWidth) + 'px';
@@ -5442,6 +5472,13 @@ const JENIS_BINA = ['Konseling', 'Panggilan orang tua', 'Kunjungan rumah', 'Pela
 const JABATAN_KELAS = ['Ketua kelas', 'Wakil ketua', 'Sekretaris 1', 'Sekretaris 2', 'Bendahara 1', 'Bendahara 2', 'Seksi keagamaan', 'Seksi kebersihan', 'Seksi keamanan', 'Seksi olahraga', 'Seksi perlengkapan'];
 const BIODATA = [['jk', 'Jenis kelamin'], ['tempatLahir', 'Tempat lahir'], ['tglLahir', 'Tanggal lahir'], ['alamat', 'Alamat'], ['hp', 'HP siswa'], ['ayah', 'Nama ayah'],
   ['ibu', 'Nama ibu'], ['wali', 'Nama wali (jika ada)'], ['kerjaOrtu', 'Pekerjaan orang tua'], ['hpOrtu', 'HP/WA orang tua'], ['catatan', 'Catatan khusus']];
+/* Data diri yang bisa diisi siswa di menu Akun: [kunci, nama, contoh isian]. Yang kuncinya sama dengan BIODATA adalah data yang sama. */
+const DATA_DIRI = [['panggilan', 'Nama panggilan'], ['jk', 'Jenis kelamin'], ['tempatLahir', 'Tempat lahir'], ['tglLahir', 'Tanggal lahir'], ['hp', 'Nomor WA', 'mis. 081234567890'], ['alamat', 'Alamat', 'Jalan, RT/RW, desa atau kelurahan'],
+  ['hobi', 'Hobi', 'mis. membaca, futsal'], ['citaCita', 'Cita-cita', 'mis. dokter'], ['makanan', 'Makanan kesukaan', 'mis. soto'], ['minuman', 'Minuman kesukaan', 'mis. es teh'],
+  ['warna', 'Warna kesukaan'], ['pelajaran', 'Pelajaran kesukaan'], ['moto', 'Moto hidup', 'Kalimat yang membuatmu semangat']];
+const KUNCI_SISWA = DATA_DIRI.map(f => f[0]).filter(k => !BIODATA.some(b => b[0] === k)); // hanya diisi siswa, tidak ada di formulir wali kelas
+const isiDataDiri_ = (k, v) => k === 'jk' ? (v === 'L' ? 'Laki-laki' : 'Perempuan') : k === 'tglLahir' ? tglHari(v).replace(/^[^,]*, /, '') : v;
+const daftarDiri_ = (d, kunci) => `<dl class="data-diri">${DATA_DIRI.filter(f => d[f[0]] && (!kunci || kunci.includes(f[0]))).map(f => `<div ${['alamat', 'moto'].includes(f[0]) ? 'class="penuh"' : ''}><dt>${f[1]}</dt><dd>${esc(isiDataDiri_(f[0], d[f[0]]))}</dd></div>`).join('')}</dl>`;
 function linkWA_(hp, teks){
   let n = String(hp || '').replace(/\D/g, '');
   if (n[0] === '0') n = '62' + n.slice(1); else if (n[0] === '8') n = '62' + n;
@@ -5619,7 +5656,7 @@ async function unduhTemplateSiswa_(w){
 
 function waliSiswa_(w){
   const wajib = ['jk', 'tglLahir', 'alamat', 'hpOrtu'];
-  return `<div class="card"><h2>Data siswa dan orang tua</h2><p class="muted small" style="margin:0">Hanya terlihat oleh Anda sebagai wali kelas, tidak oleh siswa. Isi seperlunya saja.</p>
+  return `<div class="card"><h2>Data siswa dan orang tua</h2><p class="muted small" style="margin:0">Data orang tua dan catatan khusus hanya terlihat oleh Anda. Jenis kelamin, kelahiran, alamat, dan HP juga bisa dilihat dan diisi siswa sendiri di menu Akun.</p>
       <div class="row" style="margin-top:12px"><button class="btn sec sm" onclick="aksiWali.templateSiswa()">Unduh template</button><button class="btn sm" onclick="this.nextElementSibling.click()">Import Excel</button><input type="file" id="wImpor" accept=".xlsx,.xls,.csv" aria-label="File Excel data siswa" hidden onchange="aksiWali.importSiswa(this)"></div>
       <p class="muted small" style="margin:10px 0 0">Template sudah berisi NISN dan nama siswa kelas ini. Isi di Excel, lalu import kembali.</p></div>
     <div class="card"><ul class="slist">${w.siswa.map((s, i) => { const b = s.bio, ortu = [b.ayah, b.ibu, b.wali].filter(Boolean).join(' / '), kurang = wajib.filter(k => !b[k]).length;
@@ -5851,7 +5888,8 @@ async function dialogWali_(judul, isi, simpan, siap){
 const simpanWali_ = (fn, ...a) => call(fn, S.user.token, ...a);
 
 const lembarWali_ = {
-  siswa: w => [['No', 'NISN', 'Nama'].concat(BIODATA.map(b => b[1]))].concat(w.siswa.map((s, i) => [i + 1, s.nis, s.nama].concat(BIODATA.map(b => s.bio[b[0]] || '')))),
+  siswa: w => { const kolom = BIODATA.concat(DATA_DIRI.filter(f => KUNCI_SISWA.includes(f[0])));
+    return [['No', 'NISN', 'Nama'].concat(kolom.map(b => b[1]))].concat(w.siswa.map((s, i) => [i + 1, s.nis, s.nama].concat(kolom.map(b => s.bio[b[0]] || '')))); },
   hadir: w => [['No', 'NISN', 'Nama', 'Hadir', 'Izin', 'Sakit', 'Alpa', '% Hadir'].concat(w.hari)].concat(w.siswa.map((s, i) => [i + 1, s.nis, s.nama, s.H, s.I, s.S, s.A, s.persen == null ? '' : s.persen].concat(w.hari.map(t => (w.d.harian[t][s.id] || { s: 'H' }).s)))),
   bina: w => [['Tanggal', 'Nama', 'Jenis', 'Uraian', 'Tindak lanjut', 'Status']].concat(w.d.catatan.filter(c => semesterDari_(c.tanggal) === SEMESTER_AKTIF).slice().reverse().map(c => [c.tanggal, (w.siswa.find(s => s.id === c.idSiswa) || {}).nama || '', c.jenis, c.uraian, c.tindakLanjut, c.selesai ? 'Selesai' : 'Berjalan'])),
   jurnal: w => [['Hari, tanggal', 'Kegiatan wali kelas', 'Keterangan']].concat(jurnalWali_(w).map(j => [tglHari(j.tanggal), j.kegiatan, j.keterangan])),
@@ -5900,7 +5938,7 @@ const aksiWali = {
       <div class="dua-kol">${f('tempatLahir')}${f('tglLahir', 'type="date"')}</div>
       <label>Alamat<textarea data-bio="alamat" rows="2" maxlength="500">${esc(b.alamat)}</textarea></label>${f('hp', 'type="tel"')}
       <div class="dua-kol">${f('ayah')}${f('ibu')}</div>${f('wali')}${f('kerjaOrtu')}${f('hpOrtu', 'type="tel" placeholder="mis. 0812…"')}
-      <label>Catatan khusus<textarea data-bio="catatan" rows="2" maxlength="1000" placeholder="mis. alergi, jarak rumah jauh">${esc(b.catatan)}</textarea></label></div>`, async () => {
+      <label>Catatan khusus<textarea data-bio="catatan" rows="2" maxlength="1000" placeholder="mis. alergi, jarak rumah jauh">${esc(b.catatan)}</textarea></label></div>${KUNCI_SISWA.some(k => b[k]) ? '<h3 style="margin:18px 0 0">Diisi siswa</h3>' + daftarDiri_(b, KUNCI_SISWA) : ''}`, async () => {
       const d = {};
       $$('[data-bio]').forEach(el => { if (el.value.trim()) d[el.dataset.bio] = el.value.trim(); });
       await simpanWali_('simpanBiodata', id, d); toast('Data siswa tersimpan');
@@ -7469,10 +7507,25 @@ const formSandi_ = () => `<div class="form">
       <label>Sandi baru (min. 6 karakter)<input type="password" id="pBaru" autocomplete="new-password"></label>
       <label>Ulangi sandi baru<input type="password" id="pBaru2" autocomplete="new-password"></label>
       <button class="btn" onclick="act.gantiSandi()">Simpan sandi</button></div>`;
+/* S.diri: undefined = belum dimuat, null = fungsinya belum ada di database (kartu disembunyikan), 'galat' = gagal dimuat */
+const isiDiri_ = () => { const d = S.diri, ada = d && Object.keys(d).length;
+  return `<h2>Data diri</h2>` + (d === undefined ? '<p class="small muted" style="margin:0">Memuat…</p>'
+    : d === 'galat' ? '<p class="small muted">Data diri belum bisa dimuat.</p><button class="btn sec sm" onclick="muatDiri_()">Coba lagi</button>'
+    : `${ada ? daftarDiri_(d) : '<p class="small muted">Kenalkan dirimu ke Bu Eka: nomor WA, alamat, hobi, cita-cita, makanan kesukaan, dan lainnya.</p>'}
+      ${S.user.demo ? '' : `<button class="btn ${ada ? 'sec' : ''}" onclick="act.ubahDiri()">${ada ? 'Ubah' : 'Isi'} data diri</button>`}
+      <p class="small muted" style="margin:10px 0 0">Hanya terlihat olehmu dan gurumu.</p>`); };
+function gambarDiri_(){ const k = $('#bDiri'); if (k){ k.hidden = S.diri === null; if (S.diri !== null) k.innerHTML = isiDiri_(); } }
+async function muatDiri_(){
+  const u = S.user;
+  let d;
+  try { d = await call('dataDiri', u.token); } catch(e){ d = tanpaFungsi_(e) ? null : S.diri || 'galat'; }
+  if (S.user === u){ S.diri = d; gambarDiri_(); }
+}
 async function vAkun(){
   if (S.user.role === 'guru') return vPengaturan_();
   main.innerHTML = `
-    ${S.user.demo ? '<div class="card"><b>Akun demo</b><p class="small muted" style="margin:4px 0 0">Ganti kata sandi, foto profil, dan unggah file dinonaktifkan di akun ini.</p></div>' : kartuProfil_()}
+    ${S.user.demo ? '<div class="card"><b>Akun demo</b><p class="small muted" style="margin:4px 0 0">Ganti kata sandi, foto profil, data diri, dan unggah file dinonaktifkan di akun ini.</p></div>' : kartuProfil_()}
+    <div class="card" id="bDiri" ${S.diri === null ? 'hidden' : ''}>${S.diri === null ? '' : isiDiri_()}</div>
     ${kartuTampilan_()}
     ${kartuPasang_(false)}
     <div class="card"><h2>Notifikasi</h2>${DEMO ? '<p class="small muted" style="margin:0">Notifikasi HP aktif di aplikasi asli (bukan demo).</p>'
@@ -7484,6 +7537,7 @@ async function vAkun(){
     <div class="card"><div class="item-head"><div><b>${esc(S.user.nama)}</b><div class="muted small">Kelas ${esc(S.user.kelas || '')} · NISN ${esc(S.user.nis || '')}</div></div>
       <button class="btn danger" onclick="keluar()">Keluar</button></div></div>`;
   pasangMata(main);
+  muatDiri_();
 }
 /** Satu baris Pengaturan yang bisa dibuka. S.aturBuka mengingat baris yang terbuka saat halaman digambar ulang. */
 const barisAtur_ = (kunci, ik, judul, ket, isi) => `<details class="atur-baris" ${kunci === 'tema' ? 'id="bTampilan"' : ''} ${S.aturBuka[kunci] ? 'open' : ''} ontoggle="S.aturBuka.${kunci}=this.open">
@@ -10245,6 +10299,28 @@ const act = {
       if (mapel !== k.mapel) await call('simpanSetelan', S.user.token, id, Object.assign({}, k.setelan, { mapel: mapel }));
     })) { if (terubah) await isiKelas_(id); return; }
     toast('Kelas diperbarui'); await isiKelas_(id);
+  }),
+  lihatDiri: id => jalan(async () => {
+    const s = S.kelasSiswa.find(x => x.id === id), d = await perluSql_(call('dataDiri', S.user.token, id)), wa = linkWA_(d.hp, '');
+    await modal(s.nama, Object.keys(d).length ? daftarDiri_(d) + (wa ? `<a class="btn ok sm" href="${esc(wa)}" target="_blank" rel="noopener">WA siswa</a>` : '')
+      : '<p style="margin:0">Data diri belum diisi. Siswa bisa mengisinya sendiri di menu Akun.</p>', 'Tutup', '');
+  }),
+  /* data diri siswa di menu Akun */
+  ubahDiri: () => jalan(async () => {
+    const d = await call('dataDiri', S.user.token);
+    const f = (k, ket) => { const x = DATA_DIRI.find(y => y[0] === k); return `<label>${x[1]}<input data-diri="${k}" value="${esc(d[k])}" maxlength="200" autocomplete="off" placeholder="${x[2] || ''}" ${ket || ''}></label>`; };
+    if (!await dialogIsi_('Data diri', `<div class="form"><p class="small muted" style="margin:0">Isi yang kamu mau saja. Hanya terlihat olehmu dan gurumu, tidak oleh teman sekelas.</p>
+      ${f('panggilan')}<label>Jenis kelamin<select data-diri="jk"><option value="">Belum diisi</option><option value="L" ${d.jk === 'L' ? 'selected' : ''}>Laki-laki</option><option value="P" ${d.jk === 'P' ? 'selected' : ''}>Perempuan</option></select></label>
+      <div class="dua-kol">${f('tempatLahir')}${f('tglLahir', `type="date" min="1950-01-01" max="${hariIni()}"`)}</div>${f('hp', 'type="tel" inputmode="tel"')}
+      <label>Alamat<textarea data-diri="alamat" rows="2" maxlength="500" placeholder="${DATA_DIRI.find(x => x[0] === 'alamat')[2]}">${esc(d.alamat)}</textarea></label>
+      <div class="dua-kol">${f('hobi')}${f('citaCita')}</div><div class="dua-kol">${f('makanan')}${f('minuman')}</div><div class="dua-kol">${f('warna')}${f('pelajaran')}</div>${f('moto')}</div>`, async () => {
+      const x = {};
+      $$('[data-diri]').forEach(el => { x[el.dataset.diri] = el.value.trim(); });
+      if ($('[data-diri=tglLahir]').validity.badInput) throw new Error('Tanggal lahir belum lengkap.');
+      if (x.hp && x.hp !== d.hp && !/^\+?\d{9,15}$/.test(x.hp = x.hp.replace(/[\s().-]/g, ''))) throw new Error('Nomor WA belum benar. Contoh: 081234567890.');
+      S.diri = await call('simpanDiri', S.user.token, x);
+    })) return;
+    toast('Data diri tersimpan'); gambarDiri_();
   }),
   ubahSiswa: id => jalan(async () => {
     const s = S.kelasSiswa.find(x => x.id === id);
