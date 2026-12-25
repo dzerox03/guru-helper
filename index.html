@@ -5599,11 +5599,12 @@ async function gKelas(){
   const d = S.g = await call('guruData', S.user.token), buka = S.bukaKelas;
   S.bukaKelas = ''; setCrumb(S.label.kelas);
   if (buka && d.kelas.some(k => k.id === buka)) return isiKelas_(buka);
-  const kelas = kelasUtama_();
+  const utama = kelasUtama_(), kelas = utama.flatMap(k => mapelKelas_(k.id).map(m => Object.assign({}, m, { nama: k.nama, jumlahKini: k.jumlahKini }))); // satu kartu tiap mapel
   main.innerHTML = `
-    <div class="card"><div class="item-head"><h2>Daftar kelas (${kelas.length})</h2><button class="btn" onclick="act.tambahKelas()">+ Kelas</button></div>
+    <div class="card"><div class="item-head"><h2>Daftar kelas${kelas.length === utama.length ? ` (${kelas.length})` : ''}</h2><div class="row">
+      ${kelas.length && adaMapelLain_() ? '<button class="btn sec" onclick="act.salinKelas()">Salin kelas</button>' : ''}<button class="btn" onclick="act.tambahKelas()">+ Kelas</button></div></div>
       ${kelas.length ? `<div class="daftar-kls">${kelas.map(k => `<button class="kartu-kls" onclick="act.bukaKelas('${k.id}')">
-        <span><b>${esc(k.nama)}</b><small>${esc(sebutSemua_(k.id)) || 'Mapel belum diisi'}</small><small>${k.jumlahKini} siswa</small></span>
+        <span><b>${esc(k.nama)}</b><small>${esc(k.mapel) || 'Mapel belum diisi'}</small><small>${k.jumlahKini} siswa${k.induk ? ', sama dengan ' + esc(utama.find(u => u.id === k.induk).mapel) : ''}</small></span>
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`).join('')}</div>`
         : '<p class="muted" style="margin:10px 0 0">Belum ada kelas. Tekan <b>+ Kelas</b> untuk membuat kelas pertama, lalu tambahkan siswanya.</p>'}
     </div>`;
@@ -5626,7 +5627,7 @@ async function isiKelas_(id){
       <div><b>${esc(sebutSemua_(id)) || 'Mapel belum diisi'}</b> <span class="muted">· ${siswa.length} siswa</span></div>
       <div class="row" style="margin-top:12px"><button class="btn" onclick="act.tambahSiswa()">+ Siswa</button>
         <button class="btn sec" onclick="act.editKelas('${id}')">Edit kelas</button>
-        ${adaMapelLain_() ? `<button class="btn sec" onclick="act.tambahMapel('${id}')">+ Mapel</button>` : ''}
+        ${adaMapelLain_() ? `<button class="btn sec" onclick="act.salinKelas('${id}')">Salin kelas</button>` : ''}
         ${siswa.length ? `<button class="btn sec" onclick="act.pindahSiswa('${id}')">Pindah / naik kelas</button>` : ''}</div>
       ${mapel.length > 1 ? `<h3 style="margin:18px 0 0">Mapel di kelas ini</h3>${mapel.map(k => `<div class="baris"><div class="grow"><b>${esc(k.mapel || 'Belum diisi')}</b><div class="small muted">KKM ${k.setelan.kkm}</div></div>
         <button class="btn sec sm" onclick="act.ubahMapel('${k.id}')">Ubah</button>${k.induk ? `<button class="btn danger sm" onclick="act.hapusMapel('${k.id}')">Hapus</button>` : ''}</div>`).join('')}
@@ -10699,13 +10700,20 @@ const act = {
     })) { if (terubah) await isiKelas_(id); return; }
     toast('Kelas diperbarui'); await isiKelas_(id);
   }),
-  tambahMapel: id => jalan(async () => {
-    const k = kelasUtama_().find(x => x.id === id);
-    if (!k.mapel) throw new Error('Isi dulu mata pelajaran yang sekarang lewat Edit kelas.');
-    if (!await dialogIsi_('Tambah mapel di ' + k.nama, isianMapel_('') + `
-      <p class="small muted">Untuk mapel lain yang Anda ajar di kelas ini. Siswanya tidak perlu didaftarkan lagi. Tugas, presensi, jadwal, dan nilainya terpisah dari ${esc(sebutSemua_(id))}. KKM dan bobot awalnya sama dengan ${esc(k.mapel)}, dan bisa diubah di menu Nilai.</p>`,
-      () => perluSql_(call('tambahMapel', S.user.token, id, $('#kMapel').value.trim())), 'Tambah')) return;
-    toast('Mapel ditambahkan'); await isiKelas_(id);
+  /* Kelas yang sama untuk mapel lain. Tanpa id: kelas asalnya dipilih di dialog. */
+  salinKelas: id => jalan(async () => {
+    const semua = kelasUtama_(), k = semua.find(x => x.id === id);
+    if (k && !k.mapel) throw new Error('Isi dulu mata pelajaran yang sekarang lewat Edit kelas.');
+    let asal = id;
+    if (!await dialogIsi_(k ? 'Salin kelas ' + k.nama : 'Salin kelas', (k ? '' : `<label>Kelas yang disalin<select id="kAsal">${semua.map(x => `<option value="${x.id}">${esc(x.nama)} (${esc(sebutSemua_(x.id)) || 'mapel belum diisi'}, ${x.jumlahKini} siswa)</option>`).join('')}</select></label>`)
+      + isianMapel_('').replace('Mata pelajaran<', 'Mapel baru<') + `
+      <p class="small muted">Siswanya langsung sama dan tidak perlu didaftarkan lagi. Bila nanti ada siswa baru atau pindah, kedua kelas ikut berubah. Tugas, presensi, jadwal, dan nilai mapel baru dimulai dari kosong. KKM dan bobotnya disalin, dan bisa diubah di menu Nilai.</p>`,
+      async () => {
+        if (!k) asal = $('#kAsal').value;
+        await perluSql_(call('tambahMapel', S.user.token, asal, $('#kMapel').value.trim()));
+      }, 'Salin')) return;
+    toast('Kelas disalin');
+    if (k) await isiKelas_(asal); else await gKelas();
   }),
   ubahMapel: id => jalan(async () => {
     const k = S.g.kelas.find(x => x.id === id), induk = k.induk || id;
