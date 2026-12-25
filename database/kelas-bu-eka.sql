@@ -2245,6 +2245,14 @@ begin
   return true;
 end $$;
 
+-- isian yang hanya ditulis siswa di menu Akun
+create or replace function public._kunci_siswa()
+returns text[] language sql immutable as $$ select array['panggilan', 'hobi', 'citaCita', 'makanan', 'minuman', 'warna', 'pelajaran', 'moto'] $$;
+-- data diri yang boleh dibaca dan diubah siswa; data orang tua dan catatan wali tidak termasuk
+create or replace function public._kunci_diri()
+returns text[] language sql immutable set search_path = public as $$ select array['jk', 'tempatLahir', 'tglLahir', 'hp', 'alamat'] || public._kunci_siswa() $$;
+
+-- wali kelas: mengganti biodata; isian siswa yang tidak ada di formulir wali tetap tersimpan
 create or replace function public.simpan_biodata(p_token text, p_siswa uuid, p_data jsonb)
 returns boolean language plpgsql security definer set search_path = public as $$
 declare s public.sesi := public._sesi(p_token, 'guru'); k uuid := public._wali(s);
@@ -2252,9 +2260,47 @@ begin
   perform public._tolak_demo(s);
   perform public._siswa_wali(k, p_siswa::text);
   if jsonb_typeof(p_data) is distinct from 'object' or length(p_data::text) > 8000 then raise exception 'Biodata tidak valid atau terlalu panjang.'; end if;
-  insert into public.wali_biodata (id_siswa, data) values (p_siswa, p_data)
-  on conflict (id_siswa) do update set data = excluded.data;
+  insert into public.wali_biodata as b (id_siswa, data) values (p_siswa, p_data)
+  on conflict (id_siswa) do update set data =
+    (select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) from jsonb_each(b.data) e where e.key = any(public._kunci_siswa())) || excluded.data;
   return true;
+end $$;
+
+-- siswa: data dirinya sendiri (p_siswa diabaikan). guru: siswa di kelasnya.
+create or replace function public.data_diri(p_token text, p_siswa uuid default null)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token); v uuid := p_siswa;
+begin
+  if s.peran = 'siswa' then v := s.id_user;
+  elsif not exists (select 1 from public.siswa x join public.kelas k on k.id = x.id_kelas where x.id = v and k.id_guru = s.id_user) then
+    raise exception 'Siswa tidak ditemukan.';
+  end if;
+  return (select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb)
+            from public.wali_biodata b cross join lateral jsonb_each(b.data) e where b.id_siswa = v and e.key = any(public._kunci_diri()));
+end $$;
+
+create or replace function public.simpan_diri(p_token text, p_data jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token, 'siswa'); lama jsonb; baru jsonb := '{}'::jsonb; n text; v text;
+begin
+  perform public._tolak_demo(s);
+  if jsonb_typeof(p_data) is distinct from 'object' then raise exception 'Data diri tidak valid.'; end if;
+  insert into public.wali_biodata (id_siswa) values (s.id_user) on conflict do nothing;
+  select data into lama from public.wali_biodata where id_siswa = s.id_user for update;
+  foreach n in array public._kunci_diri() loop
+    v := case when p_data ? n then trim(coalesce(p_data->>n, '')) else coalesce(lama->>n, '') end;
+    continue when v = '';
+    -- isian lama dari wali kelas yang tidak diubah tidak diperiksa ulang
+    if v is distinct from lama->>n then
+      if length(v) > (case when n = 'alamat' then 500 else 200 end) then raise exception 'Isian terlalu panjang.'; end if;
+      if n = 'jk' and v not in ('L', 'P') then raise exception 'Jenis kelamin tidak valid.'; end if;
+      if n = 'hp' and v !~ '^\+?[0-9]{9,15}$' then raise exception 'Nomor WA belum benar. Contoh: 081234567890.'; end if;
+      if n = 'tglLahir' and public._tgl_wali(v) not between date '1950-01-01' and current_date + 1 then raise exception 'Tanggal lahir tidak valid.'; end if;
+    end if;
+    baru := baru || jsonb_build_object(n, v);
+  end loop;
+  update public.wali_biodata set data = (data - public._kunci_diri()) || baru where id_siswa = s.id_user;
+  return baru;
 end $$;
 
 create or replace function public.simpan_harian_wali(p_token text, p_tanggal text, p_absen jsonb)
@@ -2715,7 +2761,7 @@ begin
               'simpan_presensi', 'hapus_presensi', 'simpan_jadwal', 'hapus_jadwal', 'salin_jadwal', 'simpan_soal', 'kirim_kuis', 'data_susulan', 'atur_susulan',
               'mulai_kuis', 'catat_kuis', 'selesaikan_kuis', 'buat_remedial', 'data_bank', 'ubah_bank', 'hapus_bank', 'simpan_gambar', 'ambil_gambar',
               'simpan_pengumuman', 'hapus_pengumuman', 'simpan_materi', 'hapus_materi', 'simpan_sikap', 'hapus_sikap',
-              'simpan_profil', 'ubah_profil_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'data_lab', 'simpan_lab', 'simpan_soal_game', 'atur_papan_skor',
+              'simpan_profil', 'data_diri', 'simpan_diri', 'ubah_profil_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'data_lab', 'simpan_lab', 'simpan_soal_game', 'atur_papan_skor',
               'data_deskripsi', 'simpan_deskripsi', 'data_wali', 'atur_wali', 'simpan_info_wali', 'simpan_biodata', 'simpan_harian_wali', 'hapus_harian_wali',
               'simpan_catatan_wali', 'hapus_catatan_wali', 'data_tanya', 'kirim_tanya', 'jawab_tanya', 'hapus_tanya', 'balas_tanya', 'ubah_balasan', 'hapus_balasan', 'detak_siswa', 'siswa_online',
               'data_tukin', 'simpan_tukin', 'cadangan_guru', 'reset_data_demo', 'reset_demo',
