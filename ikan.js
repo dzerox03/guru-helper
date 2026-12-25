@@ -1,4 +1,4 @@
-/* Game Ikan Lapar: makan ikan yang lebih kecil, tumbuh, dan hindari pemangsa. Lima perairan, level terus berlanjut.
+/* Game Ikan Lapar: makan ikan yang lebih kecil, tumbuh, dan hindari pemangsa. Sepuluh perairan, 100 level.
    Dimuat saat game dibuka, bersama ikan-soal.js. Setiap berkas ini berubah, naikkan nomor ?v= di BERKAS_IKAN (index.html) dan di sw.js.
    Tersimpan di perangkat: ikanLevel[level] = { b: bintang, p: poin terbaik }, ikanSudah = sidik soal yang sudah dijawab benar,
    ikanTamat = berapa kali semua soal habis. Skor yang dikirim = jumlah poin terbaik semua level. */
@@ -38,7 +38,41 @@ const JENIS_IKAN = {
   kapak: { nama: 'Ikan kapak', h: .72, w: '#8fb3c9', p: '#e4f4ff', ekor: 'cagak', pola: 'cahaya', corak: '#7ff4ff', ket: 'Cahaya di perutnya menyamarkan bayangannya dari pemangsa di bawah.' },
   lentera: { nama: 'Ikan lentera', h: .34, w: '#3f5b8f', p: '#7b9ccc', ekor: 'cagak', pola: 'cahaya', corak: '#aaff9e', ket: 'Naik ke permukaan pada malam hari untuk mencari makan, lalu turun lagi pada siang hari.' },
   viper: { nama: 'Ikan viper', h: .23, w: '#3a7078', p: '#74b0b0', ekor: 'cagak', pola: 'cahaya', corak: '#8ff0ff', gigi: 2, panjang: 1, ket: 'Taringnya sangat panjang sehingga tidak muat di dalam mulut.' },
-  goblin: { nama: 'Hiu goblin', h: .27, w: '#d391a0', p: '#f8dfe3', ekor: 'hiu', hiu: '#b06a80', moncong: 1, gigi: 1, ket: 'Rahangnya bisa menjulur ke depan untuk menyambar mangsa.' }
+  goblin: { nama: 'Hiu goblin', h: .27, w: '#d391a0', p: '#f8dfe3', ekor: 'hiu', hiu: '#b06a80', moncong: 1, gigi: 1, ket: 'Rahangnya bisa menjulur ke depan untuk menyambar mangsa.' },
+
+  kakap: { nama: 'Kakap putih', h: .4, w: '#7d8f86', p: '#f2f4e4', ekor: 'bulat', pola: 'sisik', corak: '#55665e', ket: 'Hidup di muara dan mangrove. Umumnya dewasa sebagai jantan, lalu banyak yang berubah menjadi betina.' },
+  windu: { nama: 'Udang windu', rupa: 'udang', h: .4, w: '#5f8f7a', ket: 'Udang muda tumbuh di antara akar mangrove, lalu pindah ke laut saat dewasa.' },
+  sumpit: { nama: 'Ikan sumpit', h: .48, w: '#e9dc9a', p: '#fffbe6', ekor: 'cagak', pola: 'belang', corak: '#2e2a22', ket: 'Menyemburkan air dari mulut untuk menjatuhkan serangga di daun.' },
+  kiper: { nama: 'Ikan kiper', h: .7, w: '#8fa05a', p: '#dfe6b0', ekor: 'cagak', pola: 'bintik', corak: '#2f3a1a', ket: 'Tahan hidup di air tawar, payau, dan laut. Duri siripnya berbisa.' },
+  bandeng: { nama: 'Bandeng', h: .33, w: '#8fb0c4', p: '#ffffff', ekor: 'cagak', ket: 'Pemakan alga yang sering dibudidayakan di tambak payau.' },
+  muara: { nama: 'Buaya muara', rupa: 'buaya', h: .3, w: '#5b6350', ket: 'Reptil terbesar yang masih hidup. Mangrove dan muara adalah tempat berburunya.' },
+
+  belida: { nama: 'Belida', h: .46, w: '#9aa3b5', p: '#eef1f6', ekor: 'bulat', pola: 'bintik', corak: '#3a4256', ket: 'Ikan berpunggung melengkung dari sungai dan danau. Beberapa jenisnya dilindungi di Indonesia.' },
+  berudu: { nama: 'Berudu', polos: 1, h: .5, w: '#4a4238', p: '#8f8470', ekor: 'bulat', ket: 'Anak katak, bukan ikan. Bernapas dengan insang sebelum bermetamorfosis.' },
+  wader: { nama: 'Wader', h: .32, w: '#cdb566', p: '#fffbe2', ekor: 'cagak', pola: 'garis', corak: '#8d7430', ket: 'Ikan kecil bergerombol yang menyukai air jernih.' },
+  betok: { nama: 'Betok', h: .46, w: '#5f7a45', p: '#d8dfa8', ekor: 'bulat', pola: 'sisik', corak: '#33471f', ket: 'Dengan organ labirin, ikan ini bisa merayap di darat untuk mencari air.' },
+  tambakan: { nama: 'Tambakan', h: .58, w: '#a9b98c', p: '#f3f5dd', ekor: 'cagak', pola: 'garis', corak: '#6e7d55', ket: 'Dikenal dengan bibirnya yang menjulur seperti berciuman. Makanannya alga dan plankton.' },
+  tapah: { nama: 'Ikan tapah', h: .36, w: '#5a5468', p: '#d9d3de', ekor: 'cagak', sungut: 1, gigi: 1, ket: 'Kerabat lele berukuran sangat besar, pemangsa di sungai dan danau Kalimantan.' },
+
+  tenggiri: { nama: 'Tenggiri', h: .27, w: '#4f7ba0', p: '#f3f8fb', ekor: 'sabit', pola: 'belang', corak: '#27476a', panjang: 1, gigi: 1, ket: 'Pemburu ikan kecil, dan bahan pempek serta amplang.' },
+  selar: { nama: 'Selar', h: .36, w: '#8fb7a0', p: '#fbfff5', ekor: 'cagak', pola: 'garis', corak: '#f3cf3c', ket: 'Berenang bergerombol di perairan pantai.' },
+  bawal: { nama: 'Bawal putih', h: .72, w: '#b9c4cf', p: '#ffffff', ekor: 'cagak', ket: 'Bentuknya pipih seperti ketupat. Salah satu makanannya adalah ubur-ubur.' },
+  merah: { nama: 'Kakap merah', h: .46, w: '#e0445a', p: '#ffd9d6', ekor: 'cagak', pola: 'sisik', corak: '#a92238', ket: 'Hidup di dasar berkarang dan bisa berumur puluhan tahun.' },
+  martil: { nama: 'Hiu martil', h: .3, w: '#7d8a94', p: '#eef2f4', ekor: 'hiu', hiu: '#5a666f', martil: 1, gigi: 1, ket: 'Kepala lebarnya membantu merasakan listrik lemah dari tubuh mangsa.' },
+
+  antartika: { nama: 'Ikan gigi Antartika', h: .38, w: '#6d6a78', p: '#cfcbd6', ekor: 'bulat', pola: 'belang', corak: '#474452', gigi: 1, ket: 'Darahnya mengandung protein antibeku sehingga tidak membeku di air yang sangat dingin.' },
+  krill: { nama: 'Krill', rupa: 'udang', h: .4, w: '#ff7468', ket: 'Mirip udang dan jumlahnya luar biasa banyak. Makanan utama banyak paus, penguin, dan ikan di kutub.' },
+  perak: { nama: 'Ikan perak Antartika', h: .25, w: '#c3cfdd', p: '#ffffff', ekor: 'cagak', ket: 'Telurnya mengapung di bawah lapisan es laut.' },
+  es: { nama: 'Ikan es', h: .33, w: '#bfe3ec', p: '#ffffff', ekor: 'bulat', pola: 'belang', corak: '#86b9c9', ket: 'Darahnya bening karena tidak punya hemoglobin. Oksigen langsung larut dalam plasmanya.' },
+  cumi: { nama: 'Cumi-cumi', rupa: 'cumi', h: .35, w: '#f08aa8', ket: 'Moluska, bukan ikan. Bergerak dengan semburan air dan mempunyai tiga jantung.' },
+  weddell: { nama: 'Anjing laut Weddell', rupa: 'anjinglaut', h: .36, w: '#6b7280', ket: 'Mamalia yang bernapas dengan paru-paru. Ia menyelam lama di bawah es untuk berburu ikan.' },
+
+  xifak: { nama: 'Xiphactinus', h: .3, w: '#3f7f8c', p: '#dff0e6', ekor: 'sabit', panjang: 1, gigi: 2, ket: 'Ikan purba sepanjang sekitar 5 meter. Ada fosilnya yang menyimpan ikan Gillicus utuh di dalam perut.' },
+  amonit: { nama: 'Amonit', rupa: 'amonit', h: .5, w: '#d9964a', ket: 'Kerabat cumi-cumi yang bercangkang spiral. Punah bersama dinosaurus nonunggas.' },
+  apso: { nama: 'Apsopelix', h: .36, w: '#a6b86a', p: '#fbffe2', ekor: 'cagak', pola: 'garis', corak: '#6d7f36', ket: 'Ikan kecil dari zaman Kapur, dikenal hanya dari fosilnya.' },
+  enkodus: { nama: 'Enchodus', h: .3, w: '#a5678e', p: '#f3dcea', ekor: 'cagak', gigi: 2, ket: 'Dijuluki ikan haring bertaring karena dua gigi depannya panjang.' },
+  gilikus: { nama: 'Gillicus', h: .33, w: '#5d8fc0', p: '#eaf3fb', ekor: 'sabit', pola: 'sisik', corak: '#376493', ket: 'Ikan purba sepanjang hampir 2 meter, mangsa Xiphactinus.' },
+  mosa: { nama: 'Mosasaurus', rupa: 'mosa', h: .3, w: '#4c5f87', ket: 'Reptil laut raksasa zaman Kapur, masih berkerabat dengan biawak dan ular.' }
 };
 /* rantai: empat mangsa dari kecil ke besar, lalu pemangsa yang tidak bisa dimakan */
 const PERAIRAN = [
@@ -46,26 +80,32 @@ const PERAIRAN = [
   { id: 'sungai', nama: 'Sungai Kalimantan', ikon: '🌿', ket: 'Jadilah toman, pemburu di sungai dan rawa.', aku: 'toman', rantai: ['galah', 'seluang', 'sepat', 'lais', 'buaya'], air: ['#c9b46a', '#7d7a35', '#38401c'], warna: '#4d6b1f', ubur: 0 },
   { id: 'lamun', nama: 'Padang Lamun', ikon: '🌱', ket: 'Jadilah barakuda muda di padang lamun.', aku: 'barakuda', rantai: ['rebon', 'teri', 'baronang', 'belanak', 'kuwe'], air: ['#8df0d8', '#1f9f9a', '#0b5560'], warna: '#0f766e', ubur: 1 },
   { id: 'lepas', nama: 'Laut Lepas', ikon: '🌊', ket: 'Jadilah tuna sirip kuning di laut luas.', aku: 'tuna', rantai: ['teri', 'lemuru', 'kembung', 'cakalang', 'marlin'], air: ['#4aa8f0', '#1650a8', '#081f56'], warna: '#1d4ed8', ubur: 1 },
-  { id: 'dalam', nama: 'Laut Dalam', ikon: '🔦', ket: 'Jadilah ikan pemancing di tempat tanpa cahaya matahari.', aku: 'pemancing', rantai: ['kopepoda', 'kapak', 'lentera', 'viper', 'goblin'], air: ['#17396e', '#0a1a44', '#03071c'], warna: '#3730a3', ubur: 1 }
+  { id: 'dalam', nama: 'Laut Dalam', ikon: '🔦', ket: 'Jadilah ikan pemancing di tempat tanpa cahaya matahari.', aku: 'pemancing', rantai: ['kopepoda', 'kapak', 'lentera', 'viper', 'goblin'], air: ['#17396e', '#0a1a44', '#03071c'], warna: '#3730a3', ubur: 1 },
+  { id: 'bakau', nama: 'Hutan Mangrove', ikon: '🌳', ket: 'Jadilah kakap putih di antara akar mangrove.', aku: 'kakap', rantai: ['windu', 'sumpit', 'kiper', 'bandeng', 'muara'], air: ['#a9cf9a', '#3f7f68', '#173d36'], warna: '#2f6b3a', ubur: 1 },
+  { id: 'danau', nama: 'Danau dan Rawa', ikon: '🪷', ket: 'Jadilah belida di danau yang tenang.', aku: 'belida', rantai: ['berudu', 'wader', 'betok', 'tambakan', 'tapah'], air: ['#a4dcc0', '#3a8a7a', '#123f45'], warna: '#0f6b5c', ubur: 0 },
+  { id: 'selat', nama: 'Selat Karimata', ikon: '⛵', ket: 'Jadilah tenggiri di selat antara Kalimantan dan Belitung.', aku: 'tenggiri', rantai: ['teri', 'selar', 'bawal', 'merah', 'martil'], air: ['#7fe0e8', '#1f86b8', '#0c3b70'], warna: '#0b6a99', ubur: 1 },
+  { id: 'kutub', nama: 'Laut Antartika', ikon: '🧊', ket: 'Jadilah ikan gigi Antartika di bawah lapisan es.', aku: 'antartika', rantai: ['krill', 'perak', 'es', 'cumi', 'weddell'], air: ['#d8f3ff', '#5aa6d0', '#17456f'], warna: '#33719c', ubur: 1 },
+  { id: 'purba', nama: 'Laut Purba', ikon: '🦴', ket: 'Kembali ke zaman Kapur, jutaan tahun yang lalu.', aku: 'xifak', rantai: ['amonit', 'apso', 'enkodus', 'gilikus', 'mosa'], air: ['#ffd49a', '#b5647a', '#3a1f4f'], warna: '#8a3f66', ubur: 1, bersih: 1 }
 ];
-const LEVEL_PERAIRAN = 4;
+const LEVEL_PERAIRAN = 10, LEVEL_AKHIR = PERAIRAN.length * LEVEL_PERAIRAN;
 const LAUT = { L: 40, D: 24 }; // ukuran perairan; semua jarak memakai satuan yang sama
 const BESAR_AKU = [.5, .85, 1.32, 2], BESAR_IKAN = [.36, .68, 1.08, 1.65, 2.5]; // setengah panjang badan
 const LAJU_IKAN = [1.5, 1.8, 2, 2.1, 2.3];
 
 const dataIkan_ = () => { const st = load(kunciGame_()) || {}; st.ikanLevel = st.ikanLevel || {}; st.ikanSudah = st.ikanSudah || []; return st; };
 const totalIkan_ = st => Math.min(99999, Object.values(st.ikanLevel).reduce((a, x) => a + x.p, 0));
-const levelIkanBuka_ = st => { let n = 1; while (st.ikanLevel[n]) n++; return n; };
-/** aturan satu level: makin tinggi makin banyak pemangsa dan makin gesit */
+const levelIkanBuka_ = st => { let n = 1; while (st.ikanLevel[n]) n++; return Math.min(n, LEVEL_AKHIR); };
+/** aturan satu level: makin tinggi makin gesit pemangsanya. Level ke-5 tiap perairan = Kawanan (mangsa melimpah, pemangsa bertambah),
+    level ke-10 = Raja (satu pemangsa raksasa). Poin satu level paling banyak 999 supaya jumlah 100 level tetap di bawah batas server. */
 function levelIkan_(n){
-  const urut = (n - 1) % LEVEL_PERAIRAN, sulit = Math.min(.8, (n - 1) / 36);
-  return { n: n, T: PERAIRAN[Math.floor((n - 1) / LEVEL_PERAIRAN) % PERAIRAN.length], sulit: sulit, tahap: n === 1 ? 2 : urut < 2 ? 3 : 4,
-    butuh: Math.round(n === 1 ? 14 : 16 + sulit * 5), puncak: n === 1 ? 1 : Math.min(3, 1 + Math.floor(urut / 3) + Math.round(sulit)), ubur: n > 1 ? 1 + Math.round(sulit * 3) : 0, plastik: n > 2 ? 1 + Math.round(sulit * 3) : 0 };
+  const urut = (n - 1) % LEVEL_PERAIRAN, sulit = (n - 1) / LEVEL_AKHIR * .8, T = PERAIRAN[Math.floor((n - 1) / LEVEL_PERAIRAN) % PERAIRAN.length], kawanan = urut === 4, raja = urut === 9;
+  return { n: n, T: T, sulit: sulit, tahap: n === 1 ? 2 : urut < 3 ? 3 : 4, kawanan: kawanan, raja: raja, butuh: Math.round((n === 1 ? 14 : 15 + urut * .35 + sulit * 4) * (kawanan ? 1.3 : 1)),
+    puncak: raja || !kawanan && urut < 7 && sulit < .5 ? 1 : 2, ubur: n > 1 ? 1 + Math.round(urut / 6 + sulit * 2) : 0, plastik: n > 2 && !T.bersih ? 1 + Math.round(urut / 6 + sulit * 2) : 0 };
 }
-/** soal diacak; yang belum pernah dijawab benar didahulukan (diambil dari belakang) */
+/** soal ikan yang belum pernah dijawab benar didahulukan (diambil dari belakang), lalu soal biologi umum dari imun-soal.js */
 function antreIkan_(){
   const s = new Set(dataIkan_().ikanSudah), sudah = q => s.has(sidikSoal_(q[0]));
-  return acak_(SOAL_IKAN.filter(sudah)).concat(acak_(SOAL_IKAN.filter(q => !sudah(q))));
+  return acak_([].concat(...Object.values(SOAL_IMUN))).concat(acak_(SOAL_IKAN.filter(q => !sudah(q))));
 }
 function catatSoalIkan_(tanya){
   const st = dataIkan_(), id = sidikSoal_(tanya); if (st.ikanSudah.includes(id)) return;
@@ -79,19 +119,19 @@ function catatSoalIkan_(tanya){
 function pilihIkan(){
   S.game = null;
   const st = dataIkan_(), kini = levelIkanBuka_(st), P = LEVEL_PERAIRAN, bab = [];
-  for (let d = 0; d < Math.max(PERAIRAN.length, Math.ceil(kini / P)); d++) {
-    const T = PERAIRAN[d % PERAIRAN.length];
-    bab.push(`<section class="im-bab" style="--im:${T.warna}"><h3><span aria-hidden="true">${T.ikon}</span> ${T.nama}</h3><p class="small muted">${T.ket}</p>
+  for (let d = 0; d < PERAIRAN.length; d++) {
+    const T = PERAIRAN[d], usai = Array.from({ length: P }, (_, i) => st.ikanLevel[d * P + 1 + i]).filter(Boolean).length;
+    bab.push(`<details class="im-bab mi-bab" style="--im:${T.warna}" ${Math.ceil(kini / P) === d + 1 ? 'open' : ''}><summary><span aria-hidden="true">${T.ikon}</span> ${T.nama}<small>${usai === P ? 'Tamat' : usai ? 'Sedang berjalan' : d * P < kini ? 'Terbuka' : '🔒'}</small></summary><p class="small muted">${T.ket}</p>
       <div class="im-level">${Array.from({ length: P }, (_, i) => {
         const k = d * P + 1 + i, x = st.ikanLevel[k], buka = k <= kini;
         return `<button ${buka ? '' : 'disabled'} class="${k === kini ? 'kini' : x ? 'usai' : ''}" aria-label="Level ${k}${x ? ', ' + x.b + ' dari 3 bintang' : buka ? '' : ', terkunci'}" onclick="act.ikanLevel(${k})"><b>${buka ? k : '🔒'}</b>${x ? `<small aria-hidden="true">${'★'.repeat(x.b)}<i>${'★'.repeat(3 - x.b)}</i></small>` : `<small>${buka ? 'Main' : k}</small>`}</button>`;
-      }).join('')}</div></section>`);
+      }).join('')}</div></details>`);
   }
   const temu = Math.min(PERAIRAN.length, Math.ceil(kini / P)), jenis = [...new Set([].concat(...PERAIRAN.map((T, i) => [T.aku].concat(T.rantai).map(j => j + '|' + (i < temu ? 1 : 0)))))];
   const buku = {}; jenis.forEach(k => { const [j, b] = k.split('|'); buku[j] = buku[j] || +b; });
   main.innerHTML = `<div class="g-tebak">${kepalaGame_('Ikan Lapar', `Skor ${totalIkan_(st)}`, '#0369a1')}
-    <button class="btn" style="width:100%;min-height:54px;border-radius:14px;margin-bottom:12px" onclick="act.ikanLevel(${kini})">${kini > 1 ? 'Lanjut ke' : 'Mulai dari'} Level ${kini}</button>
-    <div class="card">${bab.join('')}<p class="small muted" style="margin:14px 0 0">Setelah Level ${bab.length * P}, level berikutnya terus bertambah.</p></div>
+    <button class="btn" style="width:100%;min-height:54px;border-radius:14px;margin-bottom:12px" onclick="act.ikanLevel(${kini})">${st.ikanLevel[kini] ? 'Ulangi' : kini > 1 ? 'Lanjut ke' : 'Mulai dari'} Level ${kini}</button>
+    <div class="card">${bab.join('')}</div>
     <div class="card"><h2>Buku ikan</h2><div class="im-buku">${Object.keys(buku).map(j => `<div class="${buku[j] ? '' : 'kunci'}"><canvas data-mi="${j}" width="128" height="128" aria-hidden="true"></canvas><span><b>${buku[j] ? JENIS_IKAN[j].nama : '???'}</b><small>${buku[j] ? JENIS_IKAN[j].ket : 'Terbuka di ' + PERAIRAN.find(T => T.aku === j || T.rantai.includes(j)).nama}</small></span></div>`).join('')}</div></div></div>`;
   ikonIkan_();
 }
@@ -127,6 +167,7 @@ function mulaiIkan(n){
     <p>${n === 1 ? 'Makan yang <b>lebih kecil</b> supaya tumbuh. Jauhi yang <b>lebih besar</b>!' : A.ket}</p>
     <p>${sentuh ? 'Geser jari di mana saja untuk berenang. Tombol <b>Melesat</b> untuk kabur atau menyergap.' : 'Arahkan tetikus atau tekan tombol panah untuk berenang. Klik atau spasi untuk melesat.'}</p>
     ${n === 1 ? '<p>Ambil <b>mutiara</b>, jawab soalnya, dan dapatkan kekuatan.</p>' : ''}
+    ${L.kawanan ? '<p><b>Level Kawanan!</b> Mangsa melimpah, pemangsa juga bertambah.</p>' : ''}${L.raja ? `<p><b>Awas, Raja ${JENIS_IKAN[T.rantai[4]].nama}!</b> Tubuhnya raksasa dan matanya tajam.</p>` : ''}
     ${L.ubur && T.ubur && n < 5 ? '<p>Awas <b>ubur-ubur</b>, sengatannya membuatmu lambat.</p>' : ''}${L.plastik && n < 9 ? '<p>Jangan telan <b>kantong plastik</b>!</p>' : ''}
     <button class="btn im-mulai" onclick="act.ikanLanjut()">Mulai</button>`);
   ikonIkan_(); segarIkan_(); G.ukur();
@@ -172,16 +213,17 @@ function ikanBaru_(G, tk, awal, dekat){
   const r = BESAR_IKAN[tk - 1] * (.93 + Math.random() * .14); let [x, y, arah] = letakMuncul_(G, r);
   if (awal) { do { x = dekat ? G.p.x + (Math.random() - .5) * 10 : Math.random() * LAUT.L; y = dekat ? G.p.y + (Math.random() - .5) * 12 : 1 + Math.random() * (LAUT.D - 3); } while (Math.hypot(x - G.p.x, y - G.p.y) < (tk <= G.tahap ? 2.5 : 5.5) + r); arah = Math.random() < .5 ? 1 : -1; }
   const n = tk === 1 ? 3 + Math.floor(Math.random() * 4) : tk === 2 && G.tahap > 1 ? 1 + Math.floor(Math.random() * 3) : 1;
-  for (let i = 0; i < n; i++) G.ikan.push({ tk: tk, j: G.T.rantai[tk - 1], r: r * (n > 1 ? .92 + Math.random() * .14 : 1), x: x - arah * (i ? .5 + Math.random() * n * .5 : 0), y: Math.max(.6, Math.min(LAUT.D - 1.4, y + (i ? (Math.random() - .5) * n * .55 : 0))), arah: arah, balik: arah, vx: 0, vy: 0, f: Math.random() * 6, laju: LAJU_IKAN[tk - 1] * (.8 + Math.random() * .4), ay: 0, belok: 1 + Math.random() * 4, kejar: 0, lelah: 1 + Math.random() * 2, buka: 0 });
+  const raja = tk === 5 && G.L.raja;
+  for (let i = 0; i < n; i++) G.ikan.push({ raja: raja, tk: tk, j: G.T.rantai[tk - 1], r: r * (raja ? 1.35 : n > 1 ? .92 + Math.random() * .14 : 1), x: x - arah * (i ? .5 + Math.random() * n * .5 : 0), y: Math.max(.6, Math.min(LAUT.D - 1.4, y + (i ? (Math.random() - .5) * n * .55 : 0))), arah: arah, balik: arah, vx: 0, vy: 0, f: Math.random() * 6, laju: LAJU_IKAN[tk - 1] * (.8 + Math.random() * .4), ay: 0, belok: 1 + Math.random() * 4, kejar: 0, lelah: 1 + Math.random() * 2, buka: 0 });
 }
 function isiLaut_(G, awal){
   const n = [0, 0, 0, 0, 0, 0]; G.ikan.forEach(f => n[f.tk]++);
   const s = G.tahap, L = G.L, target = [0, 0, 0, 0, 0, 0];
-  for (let t = 1; t <= 4; t++) target[t] = t === s ? 24 : t < s ? 9 : t === s + 1 ? 3 + Math.round(L.sulit) : t === s + 2 ? 1 : 0;
+  for (let t = 1; t <= 4; t++) target[t] = t === s ? (L.kawanan ? 40 : 24) : t < s ? 9 : t === s + 1 ? 3 + Math.round(L.sulit) : t === s + 2 ? 1 : 0;
   target[5] = L.puncak;
   // layar jangan sampai kosong dari mangsa
   const K = G.kam || { x: G.p.x - 5, y: G.p.y - 7, l: 10, t: 14 }, dekat = G.ikan.filter(f => f.tk <= s && f.x > K.x - 2 && f.x < K.x + K.l + 2 && f.y > K.y && f.y < K.y + K.t).length;
-  if (dekat < 5 && G.ikan.length < 90) ikanBaru_(G, s, awal, true);
+  if (dekat < 5 && G.ikan.length < 100) ikanBaru_(G, s, awal, true);
   for (let t = 1; t <= 5; t++) if (n[t] < target[t]) { ikanBaru_(G, t, awal); break; }
   if (G.T.ubur && G.ubur.length < L.ubur) G.ubur.push({ x: Math.random() * LAUT.L, y: LAUT.D + 1, r: .75 + Math.random() * .35, f: Math.random() * 6 });
   if (G.plastik.length < L.plastik) G.plastik.push({ x: Math.random() * LAUT.L, y: -1.5 - Math.random() * 4, r: .8, f: Math.random() * 6 });
@@ -209,7 +251,7 @@ function langkahIkan_(G, dt){
       if (d < 2 + p.r * 1.4 && !p.kebal) { const cepat = 2.6 + f.tk * .25 + L.sulit * .4; vx = -dx / d * cepat; vy = -dy / d * cepat; if (Math.abs(vx) > .4) f.arah = Math.sign(vx); }
       f.kejar = 0;
     } else {
-      const lihat = f.tk === 5 ? 4 + G.tahap * .8 + L.sulit : 2.4 + f.r + L.sulit * .5;
+      const lihat = f.tk === 5 ? 4 + G.tahap * .8 + L.sulit + (f.raja ? 2 : 0) : 2.4 + f.r + L.sulit * .5;
       if (f.kejar) { f.kejar = Math.max(0, f.kejar - dt); if (!f.kejar || p.kebal || d > lihat * 1.5) { f.kejar = 0; f.lelah = 3.8 - L.sulit; } }
       else if (!f.lelah && !p.kebal && d < lihat && dx * f.arah > 0) f.kejar = f.tk === 5 ? 1.8 + L.sulit * .8 : 1.1;
       if (f.kejar) { const v = f.tk === 5 ? kejarLaju : kejarLaju * .85; vx = dx / d * v; vy = dy / d * v; if (Math.abs(dx) > .3) f.arah = Math.sign(dx); }
@@ -255,7 +297,7 @@ function langkahIkan_(G, dt){
 function tulisIkan_(G, teks, x, y, w){ G.efek.push({ teks: teks, x: x, y: y, w: w || '#fde047', t: 0 }); }
 function telanIkan_(G, f){
   G.kombo++; G.komboSampai = G.t + 1.7; G.makan++; G.p.gigit = .16; G.temu[f.j] = 1;
-  const kali = Math.min(5, 1 + Math.floor(G.kombo / 4)), poin = f.tk * 5 * kali; G.skor += poin;
+  const kali = Math.min(5, 1 + Math.floor(G.kombo / 4)), poin = f.tk * 2 * kali; G.skor += poin;
   G.isi += (f.tk === G.tahap ? 1 : .4) * (G.daya.lahap ? 2 : 1);
   tulisIkan_(G, '+' + poin + (kali > 1 ? ' ×' + kali : ''), f.x, f.y, kali > 1 ? '#fb923c' : '#fde047'); (G.pecah = G.pecah || []).push([f.x, f.y, JENIS_IKAN[f.j].w, f.r]);
   if (G.isi < G.L.butuh) return;
@@ -296,20 +338,20 @@ const DAYA_IKAN = { perisai: ['Perisai', 'menahan satu gigitan', 15], gesit: ['G
 function selesaiIkan_(menang){
   const G = S.game, n = G.L.n, st = dataIkan_(), lama = st.ikanLevel[n], semula = totalIkan_(st); S.game = null;
   if (menang) {
-    const poin = G.skor + G.nyawa * 50;
+    const poin = Math.min(999, G.skor + G.nyawa * 25);
     st.ikanLevel[n] = { b: Math.max(G.nyawa, lama ? lama.b : 0), p: Math.max(poin, lama ? lama.p : 0) }; store(kunciGame_(), st);
   }
   const total = totalIkan_(st), naik = total - semula; catatGame_('ikan', total);
-  const T = levelIkan_(n + 1).T, pindah = menang && T !== G.T, temu = G.T.rantai.filter(j => G.temu[j]);
+  const akhir = n >= LEVEL_AKHIR, T = akhir ? G.T : levelIkan_(n + 1).T, pindah = menang && T !== G.T, temu = G.T.rantai.filter(j => G.temu[j]);
   window.scrollTo(0, 0); if (menang) rayakan_();
-  main.innerHTML = `<div class="selesai"><div class="card">${bintangBesar_(menang ? G.nyawa : 0)}<h2 style="font-size:24px">${menang ? `Level ${n} selesai!` : 'Kamu dimakan ' + G.pemangsa.toLowerCase()}</h2>
+  main.innerHTML = `<div class="selesai"><div class="card">${bintangBesar_(menang ? G.nyawa : 0)}<h2 style="font-size:24px">${menang ? (akhir ? 'Hebat, semua level selesai!' : `Level ${n} selesai!`) : 'Kamu dimakan ' + G.pemangsa.toLowerCase()}</h2>
       <div>${G.makan} hewan dimakan${G.benar ? ` · ${G.benar} soal benar` : ''}${menang ? '' : '. Coba lagi, jaga jarak dari yang lebih besar!'}</div>
       <div class="small muted" style="margin-top:6px">${naik ? `<b style="color:var(--ok)">+${naik} poin</b> · ` : ''}Skor totalmu ${total}</div>
       ${pindah ? `<p style="margin:10px 0 0">Berikutnya: <b>${T.nama}</b> ${T.ikon}</p>` : ''}</div>
     ${G.plastikTelan ? '<div class="card" style="text-align:left"><b>Kantong plastik</b><p class="small" style="margin:6px 0 0">Hewan laut sering menelan plastik karena mirip ubur-ubur. Perutnya terasa penuh padahal tidak mendapat gizi. Kurangi plastik dan buang sampah pada tempatnya.</p></div>' : ''}
     ${daftarIstilah_('Pelajari lagi', G.gagal)}
-    ${menang ? `<button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.ikanLevel(${n + 1})">Lanjut ke Level ${n + 1}</button>` : ''}
-    <button class="btn ${menang ? 'sec' : ''}" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="act.ikanLevel(${n})">${menang ? 'Ulangi' : 'Coba lagi'} Level ${n}</button>
+    ${menang && !akhir ? `<button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.ikanLevel(${n + 1})">Lanjut ke Level ${n + 1}</button>` : ''}
+    <button class="btn ${menang && !akhir ? 'sec' : ''}" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="act.ikanLevel(${n})">${menang ? 'Ulangi' : 'Coba lagi'} Level ${n}</button>
     <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin:10px 0" onclick="act.mainGame('ikan')">Pilih level</button>
     ${daftarIstilah_('Hewan yang kamu temui', temu.map(j => [JENIS_IKAN[j].nama, JENIS_IKAN[j].ket]))}</div>`;
 }
@@ -327,7 +369,7 @@ function gambarIkan_(c, j, x, y, r, o){
   const A = JENIS_IKAN[j], px = r * (o.dpr || 1), l = r * 1.7, sx = Math.abs(o.balik) < .15 ? (o.balik < 0 ? -.15 : .15) : o.balik, kibas = Math.sin((o.t * (o.cepat ? 17 : 8)) + o.f);
   c.save(); c.translate(x, y); c.scale(sx, 1); if (o.miring) c.rotate(o.miring);
   if (!A.rupa) { const a = -.6 * r; c.save(); c.translate(a, 0); c.scale(.8 + kibas * .24, 1); c.translate(-a, 0); c.drawImage(stiker_(j + 'e' + (o.aku ? 1 : 0), px, q => ekorIkan_(q, A, o.aku)), -l, -l, l * 2, l * 2); c.restore(); }
-  else if (j !== 'buaya') c.rotate(kibas * .08);
+  else if (A.rupa !== 'buaya' && A.rupa !== 'mosa') c.rotate(kibas * .08);
   c.drawImage(stiker_(j + 'b' + (o.buka ? 1 : 0) + (o.aku ? 1 : 0), px, q => (A.rupa ? RUPA_IKAN[A.rupa] : badanIkan_)(q, A, o.buka, o.aku)), -l, -l, l * 2, l * 2);
   c.restore();
 }
@@ -359,7 +401,7 @@ function badanIkan_(q, A, buka, aku){
   if (A.umpan) { q.strokeStyle = aku ? '#fff' : g; q.lineWidth = .06; q.beginPath(); q.moveTo(.3, -h * .85); q.quadraticCurveTo(.55, -1.35, 1.12, -.92); q.stroke(); const s = q.createRadialGradient(1.14, -.86, 0, 1.14, -.86, .42); s.addColorStop(0, '#fffff0'); s.addColorStop(.25, '#d9ff7a'); s.addColorStop(1, 'rgba(180,255,90,0)'); q.fillStyle = s; q.beginPath(); q.arc(1.14, -.86, .42, 0, 7); q.fill(); }
   // sirip punggung dan sirip dubur
   if (A.hiu) { tepi_(q, k => { k.moveTo(.2, -h * .8); k.quadraticCurveTo(.02, -h * 1.7, -.2, -h * 2.05); k.quadraticCurveTo(-.16, -h * 1.2, -.25, -h * .6); k.closePath(); }, A.w, g, aku); q.fillStyle = A.hiu; q.beginPath(); q.moveTo(-.055, -h * 1.75); q.lineTo(-.2, -h * 2.05); q.lineTo(-.175, -h * 1.5); q.closePath(); q.fill(); }
-  else {
+  else if (!A.polos) {
     const t = A.panjang ? .32 : .3; tepi_(q, k => { k.moveTo(.32, -h * .82); k.quadraticCurveTo(.1, -h - t, -.22, -h * .72 - t * .72); k.quadraticCurveTo(-.4, -h * .3 - .16, -.48, -h * .18); k.closePath(); }, sirip, g, aku);
     tepi_(q, k => { k.moveTo(.0, h * .85); k.quadraticCurveTo(-.12, h + .22, -.3, h * .66 + .2); k.quadraticCurveTo(-.4, h * .3 + .1, -.46, h * .2); k.closePath(); }, sirip, g, aku);
   }
@@ -382,7 +424,7 @@ function badanIkan_(q, A, buka, aku){
   q.strokeStyle = bening_(g, .7); q.lineWidth = .035;
   if (A.hiu) [.3, .24, .18].forEach(x => { q.beginPath(); q.moveTo(x, -h * .3); q.lineTo(x - .03, h * .25); q.stroke(); }); else { q.beginPath(); q.arc(.2, 0, h * .55, -1, 1); q.stroke(); }
   // sirip dada
-  tepi_(q, k => { k.moveTo(.18, h * .3); k.quadraticCurveTo(-.02, h * .35, -.18, h * .35 + (A.hiu ? .42 : .22)); k.quadraticCurveTo(.08, h * .5 + (A.hiu ? .2 : .16), .24, h * .5); k.closePath(); }, sirip, g, 0, .04);
+  if (!A.polos) tepi_(q, k => { k.moveTo(.18, h * .3); k.quadraticCurveTo(-.02, h * .35, -.18, h * .35 + (A.hiu ? .42 : .22)); k.quadraticCurveTo(.08, h * .5 + (A.hiu ? .2 : .16), .24, h * .5); k.closePath(); }, sirip, g, 0, .04);
   if (A.sungut) { q.strokeStyle = g; q.lineWidth = .03; q.beginPath(); q.moveTo(.86, h * .3); q.quadraticCurveTo(1.1, h * .5, 1.12, .42); q.moveTo(.8, h * .45); q.quadraticCurveTo(.95, .4, .88, .52); q.stroke(); }
   // mulut dan gigi
   if (!buka) { q.strokeStyle = g; q.lineWidth = .04; q.beginPath(); q.moveTo(.95, h * .2); q.quadraticCurveTo(.8, h * .38, .66, h * (A.gigi ? .3 : .18)); q.stroke(); }
@@ -392,8 +434,9 @@ function badanIkan_(q, A, buka, aku){
     if (buka) for (let i = 0; i < 4; i++) { const u = i / 4; gigi(.86 - u * .26, -h * .46 * (1 - u) + u * -h * .08, 1); gigi(.82 - u * .24, h * .44 * (1 - u) + u * h * .1, -1); }
     else [.9, .82, .74].forEach((x, i) => gigi(x, h * (.24 + i * .05), i % 2 ? -1 : 1));
   }
+  if (A.martil) tepi_(q, k => { k.moveTo(.66, -.4); k.quadraticCurveTo(.8, -.5, .92, -.4); k.lineTo(1, .02); k.lineTo(.94, .36); k.quadraticCurveTo(.8, .46, .7, .34); k.quadraticCurveTo(.76, 0, .66, -.4); k.closePath(); }, A.w, g);
   // mata
-  const e = Math.max(.085, Math.min(.16, h * .3)), ex = A.panjang || A.paruh || A.hiu ? .6 : .52, ey = -h * .32;
+  const e = Math.max(.085, Math.min(.16, h * .3)), ex = A.martil ? .8 : A.panjang || A.paruh || A.hiu ? .6 : .52, ey = A.martil ? -.32 : -h * .32;
   if (A.pola === 'mata' ) { q.fillStyle = '#fff'; q.beginPath(); q.arc(ex, ey, e * 1.25, 0, 7); q.fill(); }
   mataIkan_(q, ex, ey, e, A.gigi && !aku);
 }
@@ -418,6 +461,36 @@ const RUPA_IKAN = {
     tepi_(q, k => k.ellipse(-.65, 0, .3, .14, 0, 0, 7), A.w, g); tepi_(q, k => k.ellipse(.15, 0, .72, .42, 0, 0, 7), isiBulat_(q, .15, 0, .7, A.w), g);
     q.strokeStyle = bening_(g, .5); [-.2, .02, .24].forEach(x => { q.beginPath(); q.moveTo(x, -.36); q.quadraticCurveTo(x + .1, 0, x, .36); q.stroke(); }); mataIkan_(q, .6, 0, .15);
   },
+  cumi(q, A){
+    const g = gelap_(A.w, .5); q.lineWidth = .08; for (let i = -3; i <= 3; i++) { q.strokeStyle = i % 2 ? A.w : gelap_(A.w, .2); q.beginPath(); q.moveTo(.45, i * .05); q.quadraticCurveTo(.8, i * .16, 1.15 + (Math.abs(i) === 2 ? .35 : 0), i * .1); q.stroke(); }
+    tepi_(q, k => { k.moveTo(-1.1, 0); k.quadraticCurveTo(-.95, -.5, -.45, -.42); k.lineTo(-.45, .42); k.quadraticCurveTo(-.95, .5, -1.1, 0); k.closePath(); }, terang_(A.w, .2), g);
+    tepi_(q, k => { k.moveTo(-1.1, 0); k.quadraticCurveTo(-.4, -.42, .22, -.24); k.lineTo(.22, .24); k.quadraticCurveTo(-.4, .42, -1.1, 0); k.closePath(); }, tegak_(q, .32, A.w, terang_(A.w, .55)), g);
+    tepi_(q, k => k.ellipse(.36, 0, .22, .2, 0, 0, 7), A.w, g); q.fillStyle = bening_(g, .45); [[-.6, -.08], [-.35, .1], [-.15, -.1], [-.4, -.16], [0, .1]].forEach(([x, y]) => { q.beginPath(); q.arc(x, y, .035, 0, 7); q.fill(); }); mataIkan_(q, .38, -.06, .12);
+  },
+  amonit(q, A){
+    const g = gelap_(A.w, .55); q.lineWidth = .08; for (let i = 0; i < 6; i++) { q.strokeStyle = i % 2 ? '#f3a7a0' : '#d9776f'; q.beginPath(); q.moveTo(.5, .28 + i * .05); q.quadraticCurveTo(.85, .2 + i * .1, 1.15, .08 + i * .14); q.stroke(); }
+    tepi_(q, k => k.ellipse(.55, .38, .24, .24, 0, 0, 7), '#eb938a', g);
+    tepi_(q, k => k.arc(-.1, -.05, .72, 0, 7), isiBulat_(q, -.1, -.05, .75, A.w), g);
+    q.strokeStyle = bening_(g, .55); q.lineWidth = .04; for (let a = 0; a < 6.28; a += .4) { q.beginPath(); q.moveTo(-.1 + Math.cos(a) * .42, -.05 + Math.sin(a) * .42); q.lineTo(-.1 + Math.cos(a + .12) * .69, -.05 + Math.sin(a + .12) * .69); q.stroke(); }
+    q.strokeStyle = g; q.lineWidth = .05; q.beginPath(); for (let a = 0; a < 15; a += .2) { const r = .72 * Math.pow(.86, a), x = -.1 + Math.cos(a + .5) * r, y = -.05 + Math.sin(a + .5) * r; if (a) q.lineTo(x, y); else q.moveTo(x, y); } q.stroke(); mataIkan_(q, .6, .32, .13);
+  },
+  anjinglaut(q, A, buka){
+    const g = gelap_(A.w, .55), isi = tegak_(q, .38, A.w, '#d5d9df');
+    tepi_(q, k => { k.moveTo(-.85, 0); k.quadraticCurveTo(-1.2, -.3, -1.35, -.2); k.quadraticCurveTo(-1.2, 0, -1.35, .24); k.quadraticCurveTo(-1.1, .25, -.85, .06); k.closePath(); }, gelap_(A.w, .15), g);
+    if (buka) tepi_(q, k => { k.moveTo(.7, .05); k.quadraticCurveTo(1, .2, 1.02, .34); k.quadraticCurveTo(.8, .36, .6, .24); k.closePath(); }, '#7f1d3a', g);
+    tepi_(q, k => { k.moveTo(1.05, -.06); k.quadraticCurveTo(1, -.32, .68, -.32); k.bezierCurveTo(.3, -.34, .2, -.48, -.15, -.44); k.quadraticCurveTo(-.7, -.32, -.95, -.02); k.quadraticCurveTo(-.6, .4, -.05, .44); k.quadraticCurveTo(.45, .4, .72, .14); k.quadraticCurveTo(1.02, .12, 1.05, -.06); k.closePath(); }, isi, g);
+    q.fillStyle = bening_(terang_(A.w, .6), .6); [[-.5, -.12, .06], [-.25, -.25, .07], [-.05, -.1, .05], [.12, -.26, .06], [-.35, .05, .05], [-.65, 0, .04]].forEach(([x, y, r]) => { q.beginPath(); q.ellipse(x, y, r * 1.4, r, .3, 0, 7); q.fill(); });
+    tepi_(q, k => { k.moveTo(.3, .22); k.quadraticCurveTo(.12, .5, -.08, .68); k.quadraticCurveTo(0, .4, .08, .22); k.closePath(); }, gelap_(A.w, .15), g);
+    q.fillStyle = '#180f22'; q.beginPath(); q.ellipse(1.02, -.12, .06, .045, 0, 0, 7); q.fill(); q.strokeStyle = g; q.lineWidth = .02; [-.04, .02, .08].forEach(y => { q.beginPath(); q.moveTo(.92, y - .02); q.lineTo(.74, y + .05); q.stroke(); }); mataIkan_(q, .78, -.16, .1, 1);
+  },
+  mosa(q, A, buka){
+    const g = gelap_(A.w, .55), isi = tegak_(q, .36, A.w, '#cfd8e8'), sirip = gelap_(A.w, .15);
+    tepi_(q, k => { k.moveTo(-.3, -.2); k.quadraticCurveTo(-.9, -.22, -1.25, -.02); k.quadraticCurveTo(-1.4, -.3, -1.62, -.42); k.quadraticCurveTo(-1.5, 0, -1.6, .3); k.quadraticCurveTo(-.95, .22, -.3, .22); k.closePath(); }, isi, g);
+    [[-.5, .5], [.3, .62]].forEach(([x, y]) => tepi_(q, k => { k.moveTo(x + .16, .14); k.quadraticCurveTo(x, y * .8, x - .22, y); k.quadraticCurveTo(x - .22, .35, x - .12, .14); k.closePath(); }, sirip, g));
+    const rahang = (s, r) => { q.save(); q.translate(.6, 0); q.rotate(r); tepi_(q, k => { k.moveTo(-.12, 0); k.lineTo(-.12, s * .24); k.quadraticCurveTo(.45, s * .24, .95, s * .07); k.lineTo(.97, 0); k.closePath(); }, s < 0 ? A.w : '#c3cee0', g); q.fillStyle = '#fff'; for (let x = .1; x < .88; x += .13) { q.beginPath(); q.moveTo(x, 0); q.lineTo(x + .045, -s * .1); q.lineTo(x + .09, 0); q.fill(); } q.restore(); };
+    if (buka) { q.fillStyle = '#7f1d3a'; q.beginPath(); q.moveTo(.5, 0); q.lineTo(1.3, -.28); q.lineTo(1.3, .28); q.fill(); } rahang(1, buka ? .28 : 0); rahang(-1, buka ? -.3 : 0);
+    tepi_(q, k => { k.moveTo(.72, -.2); k.quadraticCurveTo(.3, -.5, -.2, -.42); k.quadraticCurveTo(-.6, -.32, -.8, -.16); k.lineTo(-.8, .18); k.quadraticCurveTo(0, .5, .66, .22); k.closePath(); }, isi, g); q.strokeStyle = bening_('#243352', .6); q.lineWidth = .06; for (let x = -.6; x < .4; x += .2) { q.beginPath(); q.moveTo(x, -.36); q.lineTo(x + .06, -.12); q.stroke(); } mataIkan_(q, .58, -.2, .1, 1);
+  },
   buaya(q, A, buka){
     const g = gelap_(A.w, .55), isi = tegak_(q, .32, A.w, '#e6dfa8');
     tepi_(q, k => { k.moveTo(-.2, -.18); k.quadraticCurveTo(-.9, -.2, -1.6, .08); k.quadraticCurveTo(-.9, .25, -.2, .2); k.closePath(); }, isi, g);
@@ -434,8 +507,8 @@ const RUPA_IKAN = {
 /** hiasan dasar perairan; z = kedalaman (makin kecil makin jauh) */
 function hiasLaut_(G){
   STIKER_IKAN = {}; const id = G.T.id, acak = (a, b) => a + Math.random() * (b - a);
-  const macam = { karang: ['cabang', 'otak', 'kipas', 'cabang', 'batu', 'anemon'], sungai: ['akar', 'batu', 'rumput', 'rumput'], lamun: ['rumput', 'rumput', 'rumput', 'batu', 'otak'], lepas: ['batu'], dalam: ['tabung', 'batu', 'tabung', 'cabang'] }[id];
-  const warna = { karang: ['#ff6f91', '#ffb347', '#b57bff', '#ff8c5a', '#4fd6b8'], sungai: ['#6f7d2c', '#8a6a3a'], lamun: ['#37b26c', '#2a9460', '#63c97a'], lepas: ['#2b4c8c'], dalam: ['#7a3f8f', '#a34a5e', '#3d5a99'] }[id];
+  const macam = { karang: ['cabang', 'otak', 'kipas', 'cabang', 'batu', 'anemon'], sungai: ['akar', 'batu', 'rumput', 'rumput'], lamun: ['rumput', 'rumput', 'rumput', 'batu', 'otak'], lepas: ['batu'], dalam: ['tabung', 'batu', 'tabung', 'cabang'], bakau: ['akar', 'akar', 'rumput', 'batu'], danau: ['rumput', 'rumput', 'batu'], selat: ['batu', 'cabang', 'kipas', 'rumput'], kutub: ['batu', 'anemon', 'batu'], purba: ['kipas', 'batu', 'otak', 'tabung'] }[id];
+  const warna = { karang: ['#ff6f91', '#ffb347', '#b57bff', '#ff8c5a', '#4fd6b8'], sungai: ['#6f7d2c', '#8a6a3a'], lamun: ['#37b26c', '#2a9460', '#63c97a'], lepas: ['#2b4c8c'], dalam: ['#7a3f8f', '#a34a5e', '#3d5a99'], bakau: ['#5f7f3a', '#7a6a3a'], danau: ['#3f9a5a', '#6fae4a'], selat: ['#f08a5a', '#c77dff', '#3fae8a'], kutub: ['#f7b5a0', '#e8d9f0'], purba: ['#d9805a', '#9a5f9f', '#c9a04a'] }[id];
   G.hias = Array.from({ length: { lepas: 8, lamun: 60 }[id] || 30 }, () => ({ j: macam[Math.floor(Math.random() * macam.length)], x: acak(-2, LAUT.L + 2), b: acak(.8, 2.1) * (id === 'lamun' ? .85 : 1), w: warna[Math.floor(Math.random() * warna.length)], f: acak(0, 6) })).sort((a, b) => b.b - a.b);
   G.butir = Array.from({ length: 46 }, () => ({ x: acak(0, 1), y: acak(0, 1), r: acak(.5, 1), z: acak(.25, 1) }));
 }
@@ -472,10 +545,12 @@ function gambarLaut_(G){
   // butir melayang: gelembung, lumpur, atau salju laut
   c.fillStyle = T.id === 'dalam' ? 'rgba(170,220,255,.6)' : T.id === 'sungai' ? 'rgba(255,240,190,.35)' : 'rgba(255,255,255,.4)';
   if (HEMAT < 2) G.butir.forEach((b, i) => { const naik = T.id === 'dalam' || T.id === 'sungai' ? G.t * .012 : -G.t * .03, x = ((b.x - K.x * b.z / l) % 1 + 1) % 1 * W, y = ((b.y + naik * b.z - K.y * b.z / t) % 1 + 1) % 1 * H; c.beginPath(); c.arc(x + Math.sin(G.t + i) * 3, y, b.r * b.z * (T.id === 'dalam' ? 2 : 3), 0, 7); c.fill(); });
+  // lapisan es di permukaan Laut Antartika
+  if (T.id === 'kutub' && K.y < 2.2) { c.fillStyle = '#f4fcff'; c.strokeStyle = '#a5d6ec'; c.lineWidth = u * .07; for (let i = Math.floor(K.x / 4) - 1; i * 4 < K.x + l + 1; i++) { const h = .7 + (i * 37 % 7 + 7) % 7 * .12; c.beginPath(); c.moveTo(X(i * 4), -9); c.lineTo(X(i * 4 + .25), Y(h * .7)); c.lineTo(X(i * 4 + 1.5), Y(h)); c.lineTo(X(i * 4 + 3), Y(h * .8)); c.lineTo(X(i * 4 + 3.7), -9); c.closePath(); c.fill(); c.stroke(); } }
   // permukaan dan dasar
   if (K.y < 1) { c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = u * .09; c.beginPath(); for (let x = -9; x <= W + 12; x += 12) c.lineTo(x, Y(.12) + Math.sin(x / u * 1.6 + K.x * 1.6 + G.t * 1.8) * u * .07); c.stroke(); }
   if (K.y + t > LAUT.D - 3.4) {
-    const pasir = { karang: '#ecd59a', sungai: '#5d4a26', lamun: '#dfd096', lepas: '#1c3a75', dalam: '#1d1c3f' }[T.id], alas = y => { c.beginPath(); c.moveTo(-9, H + 12); for (let x = -9; x <= W + 20; x += 20) { const w = x / u + K.x; c.lineTo(x, Y(LAUT.D - y + Math.sin(w * .8) * .14 + Math.sin(w * .31) * .16)); } c.lineTo(W + 20, H + 12); c.closePath(); c.fill(); };
+    const pasir = { karang: '#ecd59a', sungai: '#5d4a26', lamun: '#dfd096', lepas: '#1c3a75', dalam: '#1d1c3f', bakau: '#5a4f33', danau: '#6b6440', selat: '#d9c48f', kutub: '#8fa9bd', purba: '#a8734f' }[T.id], alas = y => { c.beginPath(); c.moveTo(-9, H + 12); for (let x = -9; x <= W + 20; x += 20) { const w = x / u + K.x; c.lineTo(x, Y(LAUT.D - y + Math.sin(w * .8) * .14 + Math.sin(w * .31) * .16)); } c.lineTo(W + 20, H + 12); c.closePath(); c.fill(); };
     c.lineCap = c.lineJoin = 'round'; c.fillStyle = gelap_(pasir, .22); alas(1.15);
     G.hias.forEach(h => { const x = X(h.x); if (x < -u * 2.5 || x > W + u * 2.5) return; c.save(); c.translate(x, Y(LAUT.D - .75)); gambarHias_[h.j](c, h.b * u, h.w, G.t + h.f); c.restore(); });
     c.fillStyle = pasir; alas(.6);
@@ -489,7 +564,7 @@ function gambarLaut_(G){
     if (x < 0 || x > W || y < 0 || y > H) { const a = Math.atan2(y - H / 2, x - W / 2), k = Math.min((W / 2 - 24) / Math.abs(Math.cos(a) || .001), (H / 2 - 24) / Math.abs(Math.sin(a) || .001)); c.save(); c.translate(W / 2 + Math.cos(a) * k, H / 2 + Math.sin(a) * k); c.rotate(a); c.fillStyle = '#fff2b0'; c.strokeStyle = 'rgba(60,30,0,.7)'; c.lineWidth = 3; c.beginPath(); c.moveTo(13, 0); c.lineTo(-8, -11); c.lineTo(-8, 11); c.closePath(); c.stroke(); c.fill(); c.restore(); }
   }
   const tampak = f => { const x = X(f.x), y = Y(f.y), r = f.r * u * 1.8; return x > -r && x < W + r && y > -r && y < H + r; };
-  const satu = f => { if (!tampak(f)) return; gambarIkan_(c, f.j, X(f.x), Y(f.y), f.r * u, { t: G.t, f: f.f, balik: f.balik, miring: Math.max(-.5, Math.min(.5, Math.atan2(f.vy, Math.abs(f.vx) + .6))), buka: f.buka, cepat: f.kejar, dpr: dpr }); if (f.kejar) tulisan_(c, '!', X(f.x), Y(f.y - f.r * JENIS_IKAN[f.j].h - .5), Math.max(17, u * .55), '#ff5a5a'); };
+  const satu = f => { if (!tampak(f)) return; gambarIkan_(c, f.j, X(f.x), Y(f.y), f.r * u, { t: G.t, f: f.f, balik: f.balik, miring: Math.max(-.5, Math.min(.5, Math.atan2(f.vy, Math.abs(f.vx) + .6))), buka: f.buka, cepat: f.kejar, dpr: dpr }); if (f.raja) tulisan_(c, '👑', X(f.x + f.arah * f.r * .45), Y(f.y - f.r * .55), Math.max(18, f.r * u * .4), '#ffd43b'); if (f.kejar) tulisan_(c, '!', X(f.x), Y(f.y - f.r * JENIS_IKAN[f.j].h - .5), Math.max(17, u * .55), '#ff5a5a'); };
   const besar = G.ikan.filter(f => f.tk > G.tahap).sort((a, b) => b.r - a.r); besar.forEach(satu); G.ikan.forEach(f => { if (f.tk <= G.tahap) satu(f); });
   G.plastik.forEach(f => { if (tampak(f)) gambarPlastik_(c, X(f.x), Y(f.y), f.r * u, f.f); });
   // ikan pemain
@@ -531,9 +606,9 @@ Object.assign(act, {
   ikanJawab(i){
     const G = S.game, q = G && G.q; if (!q) return; G.q = null;
     const ok = i === q.b, d = Object.keys(DAYA_IKAN)[Math.floor(Math.random() * 3)], D = DAYA_IKAN[d];
-    if (ok) { G.benar++; G.skor += 40; G.daya[d] = D[2]; catatSoalIkan_(q.t); } else G.gagal.push([q.p[q.b], q.t]);
+    if (ok) { G.benar++; G.skor += 15; G.daya[d] = D[2]; catatSoalIkan_(q.t); } else G.gagal.push([q.p[q.b], q.t]);
     segarIkan_();
-    tutupIkan_(ok ? `<b>Benar! +40 poin</b><p><b>${D[0]}</b>: ${D[1]}</p>` : `<b>Belum tepat</b><p>Jawabannya: ${esc(q.p[q.b])}</p>`);
+    tutupIkan_(ok ? `<b>Benar! +15 poin</b><p><b>${D[0]}</b>: ${D[1]}</p>` : `<b>Belum tepat</b><p>Jawabannya: ${esc(q.p[q.b])}</p>`);
     G.p.kebal = Math.max(G.p.kebal, 1.5); setTimeout(() => { if (S.game === G && !document.hidden) jalankanIkan_(G); else if (S.game === G) { G.jeda = false; act.ikanJeda(); } }, ok ? 1100 : 1900);
   }
 });

@@ -1287,9 +1287,10 @@ body.layar-game #toast{bottom:auto!important;top:72px}
 .layar-game .g-ikan{max-width:1200px;height:calc(var(--tg) - 20px)}.g-ikan .lr-wadah{flex:1;min-height:200px}.g-ikan .lr-wadah>canvas{position:absolute;inset:0}
 .mi-rantai{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 6px;margin:0 auto 10px;width:100%;max-width:640px;background:var(--card);color:var(--ink);border-radius:16px;padding:6px 8px 8px;box-shadow:0 3px 0 rgba(0,0,0,.16)}
 .mi-rantai>div{text-align:center;opacity:.5}.mi-rantai>.bisa{opacity:1}.mi-rantai canvas{display:block;width:34px;height:34px;margin:0 auto}.mi-rantai small{display:block;font-size:12px;line-height:1.15;font-weight:700;overflow-wrap:anywhere}
-.mi-rantai>div{position:relative}.mi-rantai>[data-t]::before{content:"⚠";position:absolute;left:4px;top:0;font-size:13px;line-height:1}.mi-rantai>.bisa::before{content:"✓"!important;color:var(--ok);font-weight:800}
+.mi-rantai>div{position:relative}@media (max-width:430px){.mi-rantai small{font-size:11px;letter-spacing:-.2px}}.mi-rantai>[data-t]::before{content:"⚠";position:absolute;left:4px;top:0;font-size:13px;line-height:1}.mi-rantai>.bisa::before{content:"✓"!important;color:var(--ok);font-weight:800}
 .mi-rantai>.mi-tumbuh{grid-column:1/-1;opacity:1;height:11px;border-radius:9px;background:var(--mute-soft);overflow:hidden}.mi-tumbuh i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(#7bee9b,#22a852);transition:width .25s}
 .mi-lesat{position:absolute;right:14px;bottom:14px;width:78px;height:78px;border:3px solid #fff;border-radius:50%;background:rgba(15,35,70,.55);color:#fff;font:700 13px/1 var(--judul);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;opacity:.65}.mi-lesat b{display:block;font-size:28px;line-height:.8;margin-bottom:5px}.mi-lesat.siap{background:linear-gradient(#ffe26b,#ffb520);color:#4a2500;opacity:.92}.mi-lesat:active{transform:scale(.94)}
+.mi-bab summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font:700 17px/1.2 var(--judul);list-style:none}.mi-bab summary::-webkit-details-marker{display:none}.mi-bab summary small{margin-left:auto;font-size:13px;font-weight:600;color:var(--muted)}.mi-bab summary::after{content:"›";font-size:22px;color:var(--muted);transition:transform .2s}.mi-bab[open] summary::after{transform:rotate(90deg)}
 .lr-tutup .mi-aku{display:block;width:112px!important;height:84px;object-fit:cover;margin:0 auto}
 /* HP yang diputar mendatar */
 @media (orientation:landscape) and (max-height:520px) and (min-width:640px){
@@ -9602,7 +9603,7 @@ async function bukaImun(){
 
 /* ---------- Ikan Lapar ---------- */
 /* Permainannya ada di ikan.js, soalnya di ikan-soal.js. */
-const BERKAS_IKAN = ['ikan-soal.js?v=1', 'ikan.js?v=1']; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+const BERKAS_IKAN = ['ikan-soal.js?v=1', BERKAS_IMUN[0], 'ikan.js?v=2']; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
 async function bukaIkan(){
   S.game = null;
   const tunggu = BERKAS_IKAN.map(b => muatSkrip_(b, 'Ikan Lapar belum bisa dimuat.')).filter(Boolean);
@@ -9751,7 +9752,7 @@ Object.assign(aksiGame, {
 
 /* ---------- Papan skor kelas ---------- */
 const NAMA_GAME = { tts: 'Teka-teki silang', lari: 'Lari Sel', kata: 'Tebak Kata', organ: 'Pasang Organ', ekosistem: 'Rantai Makanan', memori: 'Kartu Memori', kilat: 'Benar atau Salah', pilah: 'Pilah Makhluk Hidup', kebun: 'Kebun Mini', pertahanan: 'Pertahanan Tubuh', labirin: 'Labirin Sel', ikan: 'Ikan Lapar' };
-const BINTANG = { tts: [50, 75, 95], lari: [150, 350, 700], kata: [50, 300, 1000], organ: [300, 8000, 30000], ekosistem: [60, 500, 2000], memori: [40, 65, 85], kilat: [60, 140, 220], pilah: [100, 220, 400], kebun: [3, 10, 25], pertahanan: [300, 1500, 3500], labirin: [150, 400, 800], ikan: [400, 4000, 12000] };
+const BINTANG = { tts: [50, 75, 95], lari: [150, 350, 700], kata: [50, 300, 1000], organ: [300, 8000, 30000], ekosistem: [60, 500, 2000], memori: [40, 65, 85], kilat: [60, 140, 220], pilah: [100, 220, 400], kebun: [3, 10, 25], pertahanan: [300, 1500, 3500], labirin: [150, 400, 800], ikan: [200, 4000, 20000] };
 const bintang_ = (g, skor) => BINTANG[g].filter(b => skor >= b).length;
 const jumlahBintang_ = skor => Object.keys(skor || {}).reduce((a, g) => a + (BINTANG[g] ? bintang_(g, skor[g].terbaik) : 0), 0);
 const jumlahMain_ = skor => Object.keys(skor || {}).reduce((a, g) => a + (NAMA_GAME[g] ? skor[g].kali : 0), 0); // nilai Lab Virtual (pk…) tidak dihitung
