@@ -436,6 +436,16 @@ create table if not exists public.kirim_ulang (
 );
 alter table public.kirim_ulang enable row level security;
 revoke all on public.kirim_ulang from public, anon, authenticated;
+-- rekap kehadiran satu semester yang diketik guru: isi = {"<id siswa>": {"I": 1, "S": 2, "A": 0}}
+create table if not exists public.rekap_manual (
+  id_kelas   uuid not null references public.kelas(id) on delete cascade,
+  semester   text not null check (semester ~ '^\d{4}-[12]$'),
+  pertemuan  int not null check (pertemuan between 1 and 999),
+  isi        jsonb not null default '{}'::jsonb,
+  primary key (id_kelas, semester)
+);
+alter table public.rekap_manual enable row level security;
+revoke all on public.rekap_manual from public, anon, authenticated;
 -- [akhir: kolom]
 
 -- ---------------------------------------------------------------------
@@ -1254,6 +1264,46 @@ begin
   return true;
 end $$;
 
+-- Rekap semester yang diketik guru menggantikan hitungan presensi harian. Siswa hanya menerima angkanya sendiri.
+create or replace function public.data_rekap_manual(p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token);
+begin
+  if s.peran = 'guru' then
+    return (select coalesce(jsonb_agg(jsonb_build_object('idKelas', r.id_kelas, 'semester', r.semester, 'pertemuan', r.pertemuan::text, 'isi', r.isi::text)), '[]'::jsonb)
+              from public.rekap_manual r join public.kelas k on k.id = r.id_kelas where k.id_guru = s.id_user);
+  end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('idKelas', r.id_kelas, 'semester', r.semester, 'pertemuan', r.pertemuan::text,
+                   'isi', jsonb_build_object(s.id_user::text, r.isi->(s.id_user::text))::text)), '[]'::jsonb)
+            from public.rekap_manual r
+           where r.isi ? s.id_user::text and public._induk(r.id_kelas) = public._kelas_pada(s.id_user, r.semester));
+end $$;
+
+-- p_data = {"pertemuan": 32, "isi": {...}}; null = hapus isian manual
+create or replace function public.simpan_rekap_manual(p_token text, p_kelas uuid, p_semester text, p_data jsonb)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token, 'guru'); e record; n int; v jsonb := '{}'::jsonb;
+begin
+  perform public._cek_kelas(s.id_user, p_kelas);
+  if coalesce(p_semester, '') !~ '^\d{4}-[12]$' then raise exception 'Semester tidak valid.'; end if;
+  if p_data is null or jsonb_typeof(p_data) = 'null' then
+    delete from public.rekap_manual where id_kelas = p_kelas and semester = p_semester;
+    return true;
+  end if;
+  if coalesce(p_data->>'pertemuan', '') !~ '^[0-9]{1,3}$' or (p_data->>'pertemuan')::int < 1 then raise exception 'Jumlah pertemuan harus angka 1 sampai 999.'; end if;
+  n := (p_data->>'pertemuan')::int;
+  for e in select x.id, x.nama, coalesce(j.value->>'I', '0') i, coalesce(j.value->>'S', '0') sk, coalesce(j.value->>'A', '0') a
+             from jsonb_each(coalesce(p_data->'isi', '{}'::jsonb)) j join public.siswa x on x.id::text = j.key
+            where public._kelas_pada(x.id, p_semester) = public._induk(p_kelas) loop
+    if e.i !~ '^[0-9]{1,3}$' or e.sk !~ '^[0-9]{1,3}$' or e.a !~ '^[0-9]{1,3}$' then raise exception '%: izin, sakit, dan alpa harus berupa angka.', e.nama; end if;
+    if e.i::int + e.sk::int + e.a::int > n then raise exception '%: jumlah tidak hadir melebihi jumlah pertemuan.', e.nama; end if;
+    v := v || jsonb_build_object(e.id::text, jsonb_build_object('I', e.i::int, 'S', e.sk::int, 'A', e.a::int));
+  end loop;
+  insert into public.rekap_manual values (p_kelas, p_semester, n, v)
+  on conflict (id_kelas, semester) do update set pertemuan = excluded.pertemuan, isi = excluded.isi;
+  return true;
+end $$;
+
 -- ---------------------------------------------------------------------
 --  Jadwal mengajar
 -- ---------------------------------------------------------------------
@@ -1850,7 +1900,7 @@ declare v jsonb := '{}'::jsonb; isi jsonb; n text;
 begin
   foreach n in array array['guru', 'kelas', 'siswa', 'tugas', 'soal', 'kumpul', 'pertemuan', 'absen',
     'jadwal', 'pengumuman', 'materi', 'sikap', 'skor_game', 'soal_game', 'wali_kelas', 'wali_biodata',
-    'wali_harian', 'wali_catatan', 'tanya', 'tanya_balas', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'lab_kerja', 'bank_soal', 'kuis_mulai', 'kirim_ulang', 'pelanggaran',
+    'wali_harian', 'wali_catatan', 'tanya', 'tanya_balas', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'lab_kerja', 'bank_soal', 'kuis_mulai', 'kirim_ulang', 'rekap_manual', 'pelanggaran',
     'pelanggaran_jenis'] loop
     continue when to_regclass('public.' || n) is null;
     execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]''::jsonb) from public.%I x', n) into isi;
@@ -2927,7 +2977,7 @@ begin
   for f in select format('public.%I', c.relname) t from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and c.relname in (
       'guru', 'kelas', 'siswa', 'tugas', 'soal', 'kumpul', 'pertemuan', 'absen', 'jadwal', 'pengumuman', 'materi', 'sikap', 'sesi', 'gagal_login', 'perangkat',
       'skor_game', 'soal_game', 'lab_kerja', 'wali_kelas', 'wali_biodata', 'wali_harian', 'wali_catatan', 'tanya', 'tanya_balas', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'aktif_siswa',
-      'bank_soal', 'gambar_soal', 'kuis_mulai', 'kirim_ulang') loop
+      'bank_soal', 'gambar_soal', 'kuis_mulai', 'kirim_ulang', 'rekap_manual') loop
     execute format('alter table %s enable row level security', f.t);
     execute format('revoke all on %s from public, anon, authenticated', f.t);
   end loop;
@@ -2936,7 +2986,7 @@ begin
               'login', 'kenali_perangkat', 'logout', 'ganti_sandi', 'tambah_guru', 'simpan_komentar', 'data_guru', 'data_guru_semester', 'data_siswa',
               'tambah_kelas', 'tambah_mapel', 'ubah_kelas', 'simpan_setelan', 'hapus_kelas', 'tambah_siswa', 'ubah_siswa', 'pindah_siswa', 'hapus_siswa', 'hapus_semua_siswa', 'reset_sandi',
               'buat_tugas', 'ubah_tugas', 'salin_tugas', 'hapus_tugas', 'simpan_nilai', 'simpan_remedial', 'atur_kelompok', 'atur_rubrik',
-              'simpan_presensi', 'hapus_presensi', 'simpan_jadwal', 'hapus_jadwal', 'salin_jadwal', 'simpan_soal', 'kirim_kuis', 'data_susulan', 'atur_susulan',
+              'simpan_presensi', 'hapus_presensi', 'data_rekap_manual', 'simpan_rekap_manual', 'simpan_jadwal', 'hapus_jadwal', 'salin_jadwal', 'simpan_soal', 'kirim_kuis', 'data_susulan', 'atur_susulan',
               'mulai_kuis', 'catat_kuis', 'selesaikan_kuis', 'buat_remedial', 'data_bank', 'ubah_bank', 'hapus_bank', 'simpan_gambar', 'ambil_gambar',
               'simpan_pengumuman', 'hapus_pengumuman', 'simpan_materi', 'hapus_materi', 'simpan_sikap', 'hapus_sikap',
               'simpan_profil', 'data_diri', 'nomor_siswa', 'simpan_diri', 'ubah_profil_guru', 'wa_guru', 'simpan_wa_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'data_lab', 'simpan_lab', 'simpan_soal_game', 'atur_papan_skor',
