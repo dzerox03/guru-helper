@@ -212,6 +212,8 @@ create table if not exists public.lab_kerja (
   primary key (id_siswa, praktikum)
 );
 alter table public.lab_kerja enable row level security;
+-- praktikum Lab Virtual yang tampil bagi siswa kelas ini: null = semua, [] = tidak ada, selain itu daftar kodenya
+alter table public.kelas add column if not exists lab jsonb;
 revoke all on public.skor_game, public.soal_game from public, anon, authenticated;
 revoke all on public.guru, public.kelas, public.siswa, public.tugas, public.kumpul,
               public.pertemuan, public.absen, public.sesi, public.jadwal, public.pengumuman,
@@ -2235,6 +2237,33 @@ begin
   return jsonb_build_object('beda', true, 'isi', l.isi, 'ubah', l.ubah);
 end $$;
 
+-- Lab Virtual per kelas: guru menerima pengaturan semua kelasnya, siswa hanya milik kelasnya
+create or replace function public.data_lab_kelas(p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public, extensions as $$
+declare s public.sesi := public._sesi(p_token);
+begin
+  if s.peran = 'siswa' then
+    return jsonb_build_object('lab', (select k.lab from public.siswa x join public.kelas k on k.id = public._induk(x.id_kelas) where x.id = s.id_user));
+  end if;
+  return jsonb_build_object('kelas', (select coalesce(jsonb_object_agg(k.id, k.lab), '{}'::jsonb) from public.kelas k where k.id_guru = s.id_user and k.induk is null));
+end $$;
+
+create or replace function public.atur_lab(p_token text, p_kelas jsonb, p_lab jsonb)
+returns boolean language plpgsql security definer set search_path = public, extensions as $$
+declare s public.sesi := public._sesi(p_token, 'guru'); i uuid; v jsonb := nullif(p_lab, 'null'::jsonb);
+begin
+  if jsonb_typeof(coalesce(p_kelas, 'null'::jsonb)) <> 'array' or jsonb_array_length(p_kelas) = 0 then raise exception 'Pilih minimal satu kelas.'; end if;
+  if v is not null then
+    if jsonb_typeof(v) <> 'array' or jsonb_array_length(v) > 100 then raise exception 'Daftar praktikum tidak valid.'; end if;
+    if exists (select 1 from jsonb_array_elements(v) e where jsonb_typeof(e) <> 'string' or e #>> '{}' !~ '^[a-z]{2,10}$') then raise exception 'Daftar praktikum tidak valid.'; end if;
+  end if;
+  for i in select x::uuid from jsonb_array_elements_text(p_kelas) x loop
+    perform public._cek_kelas(s.id_user, i);
+    update public.kelas set lab = v where id = public._induk(i);
+  end loop;
+  return true;
+end $$;
+
 create or replace function public.simpan_soal_game(p_token text, p_kelas jsonb, p_soal jsonb)
 returns int language plpgsql security definer set search_path = public, extensions as $$
 declare s public.sesi := public._sesi(p_token, 'guru'); i uuid; q jsonb; n int := 0;
@@ -3061,7 +3090,7 @@ begin
               'simpan_presensi', 'hapus_presensi', 'data_rekap_manual', 'simpan_rekap_manual', 'simpan_jadwal', 'hapus_jadwal', 'salin_jadwal', 'simpan_soal', 'kirim_kuis', 'data_susulan', 'atur_susulan',
               'mulai_kuis', 'catat_kuis', 'selesaikan_kuis', 'buat_remedial', 'data_bank', 'ubah_bank', 'hapus_bank', 'simpan_gambar', 'ambil_gambar',
               'simpan_pengumuman', 'hapus_pengumuman', 'simpan_materi', 'hapus_materi', 'simpan_sikap', 'hapus_sikap',
-              'simpan_profil', 'data_diri', 'nomor_siswa', 'simpan_diri', 'ubah_profil_guru', 'wa_guru', 'simpan_wa_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'data_lab', 'simpan_lab', 'simpan_soal_game', 'atur_papan_skor',
+              'simpan_profil', 'data_diri', 'nomor_siswa', 'simpan_diri', 'ubah_profil_guru', 'wa_guru', 'simpan_wa_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'data_lab', 'simpan_lab', 'data_lab_kelas', 'atur_lab', 'simpan_soal_game', 'atur_papan_skor',
               'data_deskripsi', 'simpan_deskripsi', 'data_wali', 'atur_wali', 'simpan_info_wali', 'simpan_biodata', 'simpan_harian_wali', 'hapus_harian_wali',
               'simpan_catatan_wali', 'hapus_catatan_wali', 'data_tanya', 'kirim_tanya', 'jawab_tanya', 'hapus_tanya', 'balas_tanya', 'ubah_balasan', 'hapus_balasan', 'minta_kirim_ulang', 'atur_kirim_ulang', 'detak_siswa', 'siswa_online',
               'data_tukin', 'simpan_tukin', 'data_kisi', 'simpan_kisi', 'hapus_kisi', 'cadangan_guru', 'reset_data_demo', 'reset_demo',
