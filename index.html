@@ -277,6 +277,19 @@ span.no{width:26px;height:26px;border-radius:99px;background:var(--mute-soft);di
 .upload{display:grid;gap:8px;margin-top:12px}
 .lampiran{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .lampiran a,.lampiran span{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border-radius:10px;padding:7px 10px;font-size:14px;text-decoration:none;color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ks-butir{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.ks-butir li{display:flex;gap:10px;align-items:flex-start;line-height:1.45}
+.ks-butir li>b{flex:none;min-width:28px;height:28px;padding:0 6px;border-radius:9px;display:grid;place-items:center;font-size:13px;background:#ccfbf1;color:#0f766e}
+.ks-butir li>span{padding-top:3px;min-width:0;overflow-wrap:anywhere}
+.ks-bab>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center}
+.ks-bab>summary::-webkit-details-marker{display:none}
+.ks-bab>summary::after{content:'›';font-size:24px;line-height:1;color:var(--muted);transition:transform .2s}
+.ks-bab[open]>summary::after{transform:rotate(90deg)}
+.ks-no{flex:none;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;align-content:center;background:#0f766e;color:#fff;font-weight:800;font-size:20px;line-height:1.1}
+.ks-no small{font-size:10px;letter-spacing:.06em;font-weight:700}
+.ks-latih{margin-top:16px;padding:14px;border-radius:14px;background:var(--pri-soft)}
+.ks-latih .chip{min-width:44px;min-height:40px}
+body.gelap .ks-butir li>b{background:#134e4a;color:#99f6e4}
 details.buat>summary{list-style:none;cursor:pointer;font-weight:700;font-size:16px;display:flex;justify-content:space-between;align-items:center}
 details.buat>summary::-webkit-details-marker{display:none}
 details.buat>summary::after{content:'+';font-size:22px;color:var(--pri);font-weight:600}
@@ -3187,6 +3200,7 @@ function cadanganDemo_(u) {
     Object.keys(w.harian).forEach(function (t) { Object.keys(w.harian[t]).forEach(function (id) { out['Presensi Wali'].push(Object.assign({ tanggal: t }, siswa[id], { status: w.harian[t][id].s, ket: w.harian[t][id].k })); }); });
     w.catatan.forEach(function (c) { out.Pembinaan.push(Object.assign({}, siswa[c.idSiswa], { tanggal: c.tanggal, jenis: c.jenis, uraian: c.uraian, tindakLanjut: c.tindakLanjut, selesai: c.selesai })); });
   });
+  out['Kisi-kisi'] = [].concat.apply([], KISI_DEMO.map(function (k) { return k.butir.map(function (b, i) { return { bab: k.bab, judul: k.judul, nomor: i + 1, kisi: b.teks, catatan: k.catatan }; }); }));
   ST.rowsMentah('SkorGame').forEach(function (g) { if (siswa[g.idSiswa]) out['Skor Game'].push(Object.assign({}, siswa[g.idSiswa], { game: g.game, terbaik: g.terbaik, kali: g.kali, terakhir: g.terakhir })); });
   return out;
 }
@@ -3265,6 +3279,28 @@ function tanyaKini_(token) {
   if (list) ST.rows('Kelas').forEach(function (k) { nama[k.id] = labelKelas_(k); });
   return list && list.map(function (q) { return Object.assign({}, q, { kelas: nama[q.idKelas] || q.kelas }); });
 }
+
+/* --- Kisi-kisi per bab (mode demo; di Supabase lewat data_kisi, simpan_kisi, hapus_kisi) ---
+   butir = [{ id, teks }]; topik = materi soal bawaan untuk latihan: '' otomatis dari judul, 'tidak' tanpa soal bawaan */
+let KISI_DEMO = [];
+function dataKisi(token) {
+  const u = auth_(token), kelas = u.role === 'guru' ? null : grup_(u.idKelas);
+  return KISI_DEMO.filter(function (k) { return !kelas || kelas.some(function (x) { return k.kelas.indexOf(x.id) >= 0; }); })
+    .map(function (k) { return Object.assign({}, k, { mapel: kelas ? kelas.filter(function (x) { return k.kelas.indexOf(x.id) >= 0; }).map(function (x) { return x.mapel || ''; }).join(', ') : '' }); })
+    .sort(function (a, b) { return a.bab - b.bab || a.judul.localeCompare(b.judul, 'id'); });
+}
+function simpanKisi(token, d) {
+  const u = auth_(token, 'guru'), bab = +d.bab, judul = str_(d.judul);
+  if (!(bab >= 1 && bab <= 99) || bab % 1) err_('Nomor bab harus angka 1 sampai 99.');
+  if (!judul) err_('Judul materi wajib diisi.');
+  if (!d.butir.length) err_('Tulis minimal satu kisi-kisi.');
+  if (d.butir.length > 100) err_('Kisi-kisi maksimal 100 baris per bab.');
+  d.kelas.forEach(function (id) { cekKelas_(u, id); });
+  const isi = { id: d.id || ST.uid(), bab: bab, judul: judul, kelas: d.kelas, butir: d.butir, catatan: str_(d.catatan), topik: d.topik || '' };
+  KISI_DEMO = KISI_DEMO.filter(function (k) { return k.id !== isi.id; }).concat(isi);
+  return isi.id;
+}
+function hapusKisi(token, id) { auth_(token, 'guru'); KISI_DEMO = KISI_DEMO.filter(function (k) { return k.id !== id; }); return true; }
 
 /* --- Laporan Tukin: laporan kinerja harian & capaian bulanan, disusun dari jadwal dan presensi --- */
 const TUKIN_DEMO = {};
@@ -3685,6 +3721,13 @@ function isiDataDemo() {
         { d: 'Kloroplas', b: 'Tempat fotosintesis, hanya pada sel tumbuhan' }, { d: 'Lisosom', b: 'Mencerna zat dan organel yang rusak' }, { d: 'Dinding sel', b: 'Lapisan kaku dari selulosa pada sel tumbuhan' }]) },
     { id: 'm2', idGuru: 'g1', judul: 'Video: Fotosintesis', deskripsi: '', kelas: JSON.stringify(['k1']), fileId: '', fileNama: '', fileUrl: '', tautan: 'https://id.wikipedia.org/wiki/Fotosintesis', dibuat: iso(now - 2 * D) }
   ]);
+  const kisi = (id, bab, judul, kelas, butir, catatan) => ({ id, bab, judul, kelas, butir: butir.map((teks, i) => ({ id: 'b' + (i + 1), teks })), catatan: catatan || '', topik: '' });
+  KISI_DEMO = [
+    kisi('ks1', 1, 'Virus', ['k1', 'k2'], ['Menjelaskan ciri-ciri virus dan alasan virus bukan sel', 'Menyebutkan bagian tubuh virus: kapsid, selubung, dan materi genetik', 'Membedakan daur litik dan daur lisogenik', 'Mengurutkan tahap replikasi virus',
+      'Menyebutkan penyakit akibat virus beserta cara penularannya', 'Menjelaskan peran vaksin dalam mencegah penyakit virus'], 'Baca buku paket halaman 30 sampai 52.'),
+    kisi('ks2', 2, 'Jamur (Fungi)', ['k1', 'k2'], ['Menjelaskan ciri umum jamur dan cara memperoleh makanannya', 'Membedakan hifa, miselium, dan spora', 'Mengelompokkan jamur ke dalam Zygomycota, Ascomycota, dan Basidiomycota',
+      'Menyebutkan peran jamur dalam pembuatan tempe, tapai, dan roti', 'Menjelaskan simbiosis jamur pada lichen dan mikoriza'])
+  ];
   ST.append('Tanya', [
     { id: 'tj1', idKelas: 'k1', idSiswa: 's2', sumber: 'materi', idSumber: 'm1', isi: 'Bu, kenapa sel hewan tidak punya dinding sel?', dibuat: iso(now - 4 * D),
       jawaban: 'Hewan bergerak, jadi selnya perlu lentur. Bentuk tubuhnya ditopang oleh rangka, bukan oleh dinding sel seperti pada tumbuhan.', dijawab: iso(now - 3 * D) },
@@ -4113,6 +4156,10 @@ const API = {
   hapusCatatanWali: (t, id) => rpc('hapus_catatan_wali', { p_token: t, p_id: id }),
   // laporan tukin
   async bahanTukin(t, b) { await snap(SEGAR, semesterPeriode_(b)); return bahanTukin(t, b); },
+  // siswa: bila file SQL-nya belum dijalankan, halamannya tampil kosong
+  dataKisi: t => S.user.role === 'guru' ? perluSql_(rpc('data_kisi', { p_token: t })) : rpc('data_kisi', { p_token: t }).catch(e => { if (tanpaFungsi_(e)) return []; throw e; }),
+  simpanKisi: (t, d) => perluSql_(rpc('simpan_kisi', { p_token: t, p_data: d })),
+  hapusKisi: (t, id) => rpc('hapus_kisi', { p_token: t, p_id: id }),
   dataTukin: (t, b) => rpc('data_tukin', { p_token: t, p_bulan: b }),
   simpanTukin: (t, bagian, d) => rpc('simpan_tukin', { p_token: t, p_bagian: bagian, p_data: d }),
   // lain-lain
@@ -4203,7 +4250,7 @@ function load(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ 
 
 /* ================= Tampilan hidup ================= */
 const TENANG = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
-const WARNA_TAB = { beranda: '#3246b8', jadwal: '#2563eb', umum: '#b45309', tugas: '#c2317f', materi: '#0f766e', presensi: '#15803d',
+const WARNA_TAB = { beranda: '#3246b8', jadwal: '#2563eb', umum: '#b45309', tugas: '#c2317f', materi: '#0f766e', kisi: '#0d9488', presensi: '#15803d',
   game: '#7c3aed', nilai: '#3246b8', sikap: '#be123c', laporan: '#15803d', kelas: '#0e7490', wali: '#a21caf', akun: '#4b5a8c', tanya: '#9333ea', tukin: '#0f766e', lab: '#0369a1' };
 const WARNA_BUNGA = ['#f0569f', '#ffc83d', '#ff7a59', '#9b6bff', '#ffffff'];
 function faseHari_(){
@@ -4845,7 +4892,7 @@ const keTSV = rows => rows.map(r => r.map(v => String(v == null ? '' : v).replac
    Penyimpanan dan unduhan tidak termasuk: keduanya tetap diselesaikan. */
 let LANGKAH = 0;
 const BACA_ = new Set(['guruData', 'daftarSemester', 'dasbor', 'siswaData', 'daftarSiswa', 'fotoKelas', 'monitor', 'rekapNilai', 'daftarRemedial', 'deskripsiRapor', 'dataDeskripsi',
-  'presensiHari', 'rekapPresensi', 'rekapSemester', 'laporanOrtu', 'dataSikap', 'dataGame', 'dataWali', 'dataDiri', 'dataBank', 'bahanTukin', 'dataTukin', 'dataTerhapus']);
+  'presensiHari', 'rekapPresensi', 'rekapSemester', 'laporanOrtu', 'dataSikap', 'dataGame', 'dataWali', 'dataDiri', 'dataBank', 'dataKisi', 'bahanTukin', 'dataTukin', 'dataTerhapus']);
 function call(fn, ...args){
   busy(true);
   const langkah = LANGKAH, lewat = () => BACA_.has(fn) && langkah !== LANGKAH;
@@ -4965,9 +5012,9 @@ function masuk(u){
   $('#kakiSekolah').textContent = NAMA_SEKOLAH;
   tampilNama_();
   const menu = u.role === 'guru'
-    ? [['beranda','Beranda','rumah'],['h','PEMBELAJARAN'],['jadwal','Jadwal Mengajar'],['materi','Bank Materi'],['tugas','Tugas & Kuis'],['tanya','Pertanyaan Siswa'],['lab','Lab Virtual'],['game','Game Siswa'],
+    ? [['beranda','Beranda','rumah'],['h','PEMBELAJARAN'],['jadwal','Jadwal Mengajar'],['materi','Bank Materi'],['kisi','Kisi-kisi','papan'],['tugas','Tugas & Kuis'],['tanya','Pertanyaan Siswa'],['lab','Lab Virtual'],['game','Game Siswa'],
        ['h','KELAS'],['kelas','Kelas & Siswa'],['presensi','Presensi & Jurnal'],['umum','Pengumuman'],['h','PENILAIAN'],['nilai','Nilai'],['sikap','Catatan Sikap'],['laporan','Laporan Orang Tua'],['h','TUGAS TAMBAHAN'],['wali','Wali Kelas'],['h','LAPORAN KINERJA'],['tukin','Laporan Tukin'],['h','AKUN'],['akun','Pengaturan','atur']]
-    : [['beranda','Beranda'],['tugas','Tugas Saya'],['materi','Materi'],['lab','Lab Virtual'],['game','Game Biologi'],['nilai','Nilai & Kehadiran'],['h','AKUN'],['akun','Akun']];
+    : [['beranda','Beranda'],['tugas','Tugas Saya'],['materi','Materi'],['kisi','Kisi-kisi','papan'],['lab','Lab Virtual'],['game','Game Biologi'],['nilai','Nilai & Kehadiran'],['h','AKUN'],['akun','Akun']];
   S.label = {}; S.ikonTab = {};
   menu.forEach(m => { if (m[0] !== 'h') { S.label[m[0]] = m[1]; S.ikonTab[m[0]] = m[2] || m[0]; } });
   $('#nav').innerHTML = menu.map(m => m[0] === 'h' ? `<div class="nav-h">${m[1]}</div>`
@@ -5044,7 +5091,7 @@ function keluar(diam, yakin){
   if (!diam && !yakin && adaUbah_()) return pindah_(() => keluar(false, true));
   if (S.user && !diam) call('logout', S.user.token).catch(() => {});
   tinggalkanUjian_(); S.ujian = null; S.ujianCoba = null; S.bank = null;
-  S.user = null; S.g = null; S.online = null; S.notif = null; S.lencana = null; S.dgame = null; S.sdata = null; S.diri = undefined; S.waGuru = undefined; gambarWa_(); S.game = null; S.lab = null; S.w = null; S.waliUbah = false; store('tugas_sesi');
+  S.user = null; S.g = null; S.online = null; S.notif = null; S.lencana = null; S.dgame = null; S.sdata = null; S.diri = undefined; S.waGuru = undefined; gambarWa_(); S.game = null; S.lab = null; S.lat = null; S.kisi = null; S.kisiAtur = null; S.kisiBuka = ''; S.kisiKelas = ''; S.w = null; S.waliUbah = false; store('tugas_sesi');
   cacheCfg_('akun', null);
   SNAP = null; SNAP_PROSES = null; S.luring = 0; tampilLuring_(); LANGKAH++;
   if (!DEMO) simpanan_.kosongkan();
@@ -5061,8 +5108,8 @@ function go(tab, yakin, mundur){
   setCrumb(S.label[tab]);
   window.scrollTo(0, 0);
   const r = S.user.role === 'guru'
-    ? {beranda: gBeranda, jadwal: gJadwal, umum: gUmum, tugas: gTugas, materi: gMateri, tanya: gTanya, presensi: gPresensi, lab: vLab, game: gGame, nilai: gNilai, sikap: gSikap, laporan: gLaporan, wali: gWali, tukin: gTukin, kelas: gKelas, akun: vAkun}
-    : {beranda: sBeranda, tugas: sTugas, materi: sMateri, lab: vLab, game: sGame, nilai: sNilai, akun: vAkun};
+    ? {beranda: gBeranda, jadwal: gJadwal, umum: gUmum, tugas: gTugas, materi: gMateri, kisi: gKisi, tanya: gTanya, presensi: gPresensi, lab: vLab, game: gGame, nilai: gNilai, sikap: gSikap, laporan: gLaporan, wali: gWali, tukin: gTukin, kelas: gKelas, akun: vAkun}
+    : {beranda: sBeranda, tugas: sTugas, materi: sMateri, kisi: sKisi, lab: vLab, game: sGame, nilai: sNilai, akun: vAkun};
   if (S.user.role === 'siswa' && S.user.wajibGanti) return tampilWajibGanti();
   S.tab = tab; S.game = null; S.lab = null; LANGKAH++; jejak_(tab, mundur); tutupPanggung_();
   main.classList.remove('diam'); main.innerHTML = MUAT_;
@@ -6770,7 +6817,7 @@ async function sBeranda(){
       return baru.length ? `<div class="card"><div class="tng"><span class="ik" style="background:#cffafe;color:#0e7490">${ikon('tugas', 22)}</span>
         <div class="grow"><b>${baru.length} latihan baru dari guru</b><div class="small muted">${sebutMapel_(baru[0])}${esc(baru[0].judul)}${baru.length > 1 ? ' dan lainnya' : ''} · tidak dinilai</div></div>
         <button class="btn sec sm" onclick="act.mulaiLatihan('${baru[0].id}')">Coba</button></div></div>` : ''; })()}
-    ${kartuLab_()}
+    ${kartuKisi_()}${kartuLab_()}
     ${(d.jadwal || []).length ? `<h3 class="sec-s">Jadwal pelajaran</h3><div class="card">
       ${d.jadwal.map(j => `<div class="sesi-ringkas"><div style="min-width:64px"><b>${NAMA_HARI_UI[j.hari]}</b></div>
         <div class="jam">${esc(j.mulai)}–${esc(j.selesai)}</div><div class="grow small muted">${[d.perMapel.length > 1 ? `<b style="color:var(--ink)">${esc(j.mapel)}</b>` : '', j.jamKe ? 'Jam ke-' + esc(j.jamKe) : '', esc(j.ruang)].filter(Boolean).join(' · ')}</div>
@@ -6937,12 +6984,162 @@ async function sMateri(){
   ambilLab_();
   const d = S.sdata = await call('siswaData', S.user.token);
   main.innerHTML = `<div class="card"><h2>Materi pelajaran</h2><div class="muted small">Materi yang dibagikan guru untuk kelas ${esc(S.user.kelas || '')}.</div></div>
-    ${kartuLab_()}
+    ${kartuKisi_()}${kartuLab_()}
     ${(d.materi || []).map(m => `<div class="card item"><b>${esc(m.judul)}</b><div class="muted small">${sebutMapel_(m)}${tgl(m.dibuat)}</div>
       ${m.deskripsi ? `<p class="pre">${esc(m.deskripsi)}</p>` : ''}${linkMateri(m)}
       ${m.kartu && m.kartu.length ? `<button class="btn" style="margin-top:12px;background:#a16207" onclick="act.mulaiKartu('${m.id}')">${ikon('materi', 18)} Belajar dengan kartu (${m.kartu.length})</button>` : ''}${kotakTanya_('materi', m.id)}</div>`).join('') || '<div class="card"><p class="muted">Belum ada materi.</p></div>'}
     ${kartuLatihan_(d)}`;
   fokusTanya_();
+}
+
+/* ================= Kisi-kisi per bab =================
+   Guru menulis kisi-kisi tiap bab, siswa membacanya lalu membuat soal latihan sendiri dari situ.
+   Soalnya dipilih dari soal bawaan (lari-soal.js dan kisi-soal.js) yang paling cocok dengan kata-kata di kisi-kisi. */
+const BERKAS_KISI = 'kisi-soal.js?v=1'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+/* id materi soal bawaan, namanya, dan kata di judul bab yang menunjuk ke sana. Yang lebih khusus di atas. */
+const TOPIK_KISI = [
+  ['virus', 'Virus', /virus|virion/], ['fungi', 'Jamur (Fungi)', /jamur|fungi/], ['monera', 'Bakteri (Monera)', /bakteri|monera|archae/], ['protista', 'Protista', /protista|protozoa|ganggang|alga/],
+  ['plantae', 'Tumbuhan (Plantae)', /plantae|(dunia|kingdom|kerajaan|klasifikasi) tumbuhan|lumut|tumbuhan paku|spermatophyta/], ['animalia', 'Hewan (Animalia)', /animalia|(dunia|kingdom|kerajaan|klasifikasi) hewan|vertebrata/],
+  ['hayati', 'Keanekaragaman hayati', /hayati|biodiversitas/], ['imun', 'Sistem pertahanan tubuh', /imun|pertahanan tubuh|kekebalan/], ['reproduksi', 'Sistem reproduksi', /(sistem|organ|alat) reproduksi|reproduksi manusia/],
+  ['koordinasi', 'Sistem koordinasi', /koordinasi|saraf|hormon|endokrin|indra/], ['ekskresi', 'Sistem ekskresi', /ekskresi/], ['darah', 'Sistem peredaran darah', /peredaran darah|sirkulasi/],
+  ['napas', 'Sistem pernapasan', /pernapasan|pernafasan|respirasi manusia/], ['gerak', 'Sistem gerak', /sistem gerak|rangka|otot/], ['enzim', 'Enzim dan metabolisme', /enzim|metabolisme|katabolisme|anabolisme/],
+  ['mutasi', 'Mutasi', /mutasi/], ['evolusi', 'Evolusi', /evolusi/], ['waris', 'Pewarisan sifat manusia', /(pewarisan sifat|hereditas|penyakit keturunan).*manusia/], ['genetika', 'Genetika', /genetik|\bdna\b|kromosom|pewarisan sifat|hereditas|mendel/],
+  ['sel', 'Struktur dan fungsi sel', /^sel$|struktur.*\bsel\b|organel|biologi sel|sel (hewan|tumbuhan)/]
+];
+function topikKisi_(k){
+  if (k.topik) return k.topik === 'tidak' ? '' : k.topik;
+  const j = k.judul.toLowerCase().trim(), t = TOPIK_KISI.find(x => x[2].test(j));
+  return t ? t[0] : '';
+}
+const namaTopik_ = id => (TOPIK_KISI.find(x => x[0] === id) || [])[1] || '';
+const daftarButir_ = k => `<ol class="ks-butir">${k.butir.map((b, i) => `<li><b>${i + 1}</b><span>${esc(b.teks)}</span></li>`).join('')}</ol>`;
+const kepalaBab_ = (k, ket) => `<span class="ks-no"><small>BAB</small>${k.bab}</span><div class="grow" style="min-width:0"><b>${esc(k.judul)}</b><div class="small muted">${ket}</div></div>`;
+/** Satu baris = satu kisi-kisi; nomor dan tanda butir dari Word dibuang. Baris yang tidak berubah mempertahankan id-nya. */
+function uraiKisi_(teks, lama){
+  const ada = (lama || []).slice();
+  let n = ada.reduce((a, b) => Math.max(a, +b.id.slice(1) || 0), 0);
+  return String(teks || '').split(/\r?\n/).map(b => b.trim().replace(/^(?:[-•*–·▪]|\d{1,2}(?:\.\d{1,2})*[.)]|\d{1,2}(?:\.\d{1,2})+|[a-z][.)])\s+/, '').trim()).filter(Boolean)
+    .map(t => { const i = ada.findIndex(b => b.teks === t); return i >= 0 ? ada.splice(i, 1)[0] : { id: 'b' + (++n), teks: t }; });
+}
+function isianKisi_(k, a){
+  return `<div class="dua-kol" style="grid-template-columns:90px 1fr"><label>Bab<input id="${a}Bab" type="number" min="1" max="99" inputmode="numeric" value="${k.bab}"></label>
+      <label>Judul materi<input id="${a}Judul" maxlength="150" value="${esc(k.judul)}" placeholder="mis. Virus"></label></div>
+    <label>Kisi-kisi, satu baris satu kisi-kisi<textarea id="${a}Butir" rows="8" placeholder="Menjelaskan ciri-ciri virus&#10;Membedakan daur litik dan lisogenik&#10;Menyebutkan penyakit akibat virus">${esc(k.butir.map(b => b.teks).join('\n'))}</textarea></label>
+    <div class="small muted" style="margin-top:-6px">Bisa ditempel langsung dari Word. Nomor di depan baris dihapus otomatis.</div>
+    <div><label>Bagikan ke kelas</label><div class="pilih-kelas" id="${a}Kelas">${S.g.kelas.map(x => { const on = k.kelas.indexOf(x.id) >= 0;
+      return `<label class="${on ? 'on' : ''}"><input type="checkbox" value="${x.id}" ${on ? 'checked' : ''} onchange="this.parentNode.classList.toggle('on', this.checked)">${esc(x.nama)}</label>`; }).join('') || '<span class="small muted">Belum ada kelas</span>'}</div>
+      <div class="small muted" style="margin-top:4px">Tanpa kelas, kisi-kisi hanya terlihat oleh Anda.</div></div>
+    <label>Catatan untuk siswa (opsional)<textarea id="${a}Catatan" rows="2" maxlength="2000" placeholder="mis. Baca buku paket halaman 30 sampai 52">${esc(k.catatan)}</textarea></label>
+    <label>Soal bawaan untuk latihan siswa<select id="${a}Topik"><option value="">Otomatis dari judul</option>${TOPIK_KISI.map(t => `<option value="${t[0]}" ${t[0] === k.topik ? 'selected' : ''}>${esc(t[1])}</option>`).join('')}<option value="tidak" ${k.topik === 'tidak' ? 'selected' : ''}>Tidak memakai soal bawaan</option></select></label>`;
+}
+const bacaKisi_ = (a, lama) => ({ id: lama ? lama.id : '', bab: $(`#${a}Bab`).value, judul: $(`#${a}Judul`).value, butir: uraiKisi_($(`#${a}Butir`).value, lama && lama.butir),
+  kelas: $$(`#${a}Kelas input:checked`).map(i => i.value), catatan: $(`#${a}Catatan`).value, topik: $(`#${a}Topik`).value });
+
+async function gKisi(){
+  const [g, list] = await Promise.all([call('guruData', S.user.token), call('dataKisi', S.user.token)]), isian = isianLama_();
+  S.g = g; S.kisi = list;
+  const nama = {}; g.kelas.forEach(k => { nama[k.id] = k.nama; });
+  if (S.kisiKelas && !nama[S.kisiKelas]) S.kisiKelas = '';
+  const f = S.kisiKelas || '', tampil = list.filter(k => !f || k.kelas.indexOf(f) >= 0);
+  main.innerHTML = `
+    <div class="card"><details class="buat" data-jaga ${list.length ? '' : 'open'}><summary>Tambah kisi-kisi bab</summary>
+      <div class="form">${isianKisi_({ bab: Math.min(99, tampil.reduce((a, k) => Math.max(a, k.bab), 0) + 1), judul: '', butir: [], kelas: f ? [f] : [], catatan: '', topik: '' }, 'ks')}
+        <button class="btn" onclick="act.simpanKisi(this)">Simpan kisi-kisi</button></div></details></div>
+    ${g.kelas.length > 1 && list.length ? `<div class="chips kelas-bar">${[{ id: '', nama: 'Semua kelas' }].concat(g.kelas).map(k => `<button class="chip ${k.id === f ? 'on' : ''}" onclick="act.saringKisi('${k.id}')">${esc(k.nama)}</button>`).join('')}</div>` : ''}
+    ${tampil.map(k => { const kls = k.kelas.map(id => nama[id]).filter(Boolean), topik = topikKisi_(k);
+      return `<div class="card item"><details class="ks-bab"><summary>${kepalaBab_(k, k.butir.length + ' kisi-kisi')}</summary>${daftarButir_(k)}${k.catatan ? `<p class="catatan pre">${esc(k.catatan)}</p>` : ''}</details>
+        <div class="badges">${kls.map(n => `<span class="badge ok">${esc(n)}</span>`).join('') || '<span class="badge mute">Belum dibagikan</span>'}${topik ? `<span class="badge info">Soal latihan: ${esc(namaTopik_(topik))}</span>` : '<span class="badge warn">Belum ada soal latihan</span>'}</div>
+        <div class="row"><button class="btn sec sm" onclick="act.editKisi('${k.id}')">Edit</button><button class="btn danger sm" onclick="act.hapusKisi('${k.id}')">Hapus</button></div></div>`; }).join('')
+      || `<p class="muted">${list.length ? 'Belum ada kisi-kisi untuk kelas ini.' : 'Belum ada kisi-kisi. Mulai dari Bab 1, lalu siswa bisa melihatnya dan membuat soal latihan sendiri.'}</p>`}`;
+  pasangIsian_(isian);
+}
+
+const kartuKisi_ = () => `<button class="card" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:block" onclick="go('kisi')"><div class="tng"><span class="ik" style="background:#ccfbf1;color:#0f766e">${ikon('papan', 22)}</span>
+  <div class="grow"><b>Kisi-kisi</b><div class="small muted">Lihat yang perlu dipelajari tiap bab, lalu buat soal latihan sendiri</div></div><span class="muted" aria-hidden="true">›</span></div></button>`;
+const JENIS_KISI = [['campur', 'Campuran'], ['pg', 'Pilihan ganda'], ['bs', 'Benar / Salah'], ['isian', 'Isian singkat'], ['jodoh', 'Menjodohkan']];
+async function sKisi(){
+  const simpan = 'kisi_' + S.user.id;
+  try { S.kisi = await call('dataKisi', S.user.token); store(simpan, S.kisi); }
+  catch (e) { S.kisi = e.luring && load(simpan); if (!S.kisi) throw e; toast('Tidak ada sinyal. Ini kisi-kisi yang terakhir dibuka.'); }
+  S.kisiAtur = S.kisiAtur || {};
+  const lat = load('latihan_' + S.user.id) || {}, mapel = new Set(S.kisi.map(k => k.mapel)).size > 1;
+  const buka = S.kisi.some(k => k.id === S.kisiBuka) ? S.kisiBuka : S.kisi.length ? S.kisi[0].id : '';
+  main.innerHTML = `<div class="card"><h2>Kisi-kisi per bab</h2><div class="muted small">Baca apa saja yang perlu kamu kuasai, lalu buat soal latihan sendiri di bawahnya. Latihan <b>tidak mengubah nilai</b>.</div></div>
+    ${S.kisi.map(k => { const x = lat['kisi:' + k.id];
+      return `<details class="card item ks-bab" ${k.id === buka ? 'open' : ''} ontoggle="if (this.open) S.kisiBuka = '${k.id}'"><summary>${kepalaBab_(k, `${mapel && k.mapel ? esc(k.mapel) + ' · ' : ''}${k.butir.length} kisi-kisi${x ? ` · ${x.kali}× latihan, terbaik ${angka(x.terbaik)}` : ''}`)}</summary>
+        ${daftarButir_(k)}${k.catatan ? `<p class="catatan pre">${esc(k.catatan)}</p>` : ''}<div class="ks-latih" id="kl_${k.id}">${isiLatihKisi_(k)}</div></details>`; }).join('')
+      || '<div class="card"><p class="muted" style="margin:0">Gurumu belum membagikan kisi-kisi.</p></div>'}`;
+}
+/** Pilihan siswa untuk satu bab; butir kosong = semua kisi-kisi. */
+const aturKisi_ = id => S.kisiAtur[id] || (S.kisiAtur[id] = { butir: [], jenis: 'campur', jumlah: 10 });
+function isiLatihKisi_(k){
+  if (!topikKisi_(k)) return '<b>Buat soal latihan</b><div class="small muted" style="margin-top:4px">Soal latihan untuk bab ini belum tersedia.</div>';
+  const a = aturKisi_(k.id), pilih = (kunci, isi) => `<select onchange="act.aturKisi('${k.id}','${kunci}',this.value)">${isi.map(x => `<option value="${x[0]}" ${String(x[0]) === String(a[kunci]) ? 'selected' : ''}>${x[1]}</option>`).join('')}</select>`;
+  return `<b>Buat soal latihan</b><div class="small muted" style="margin:4px 0 8px">Pilih nomor kisi-kisi yang ingin kamu latih.</div>
+    <div class="chips"><button class="chip ${a.butir.length ? '' : 'on'}" aria-pressed="${!a.butir.length}" onclick="act.butirKisi('${k.id}','')">Semua</button>${k.butir.map((b, i) => { const on = a.butir.indexOf(b.id) >= 0;
+      return `<button class="chip ${on ? 'on' : ''}" aria-pressed="${on}" aria-label="Kisi-kisi ${i + 1}: ${esc(b.teks)}" onclick="act.butirKisi('${k.id}','${b.id}')">${i + 1}</button>`; }).join('')}</div>
+    <div class="form" style="margin-top:12px"><div class="dua-kol"><label>Jenis soal${pilih('jenis', JENIS_KISI)}</label><label>Jumlah soal${pilih('jumlah', [[5, '5 soal'], [10, '10 soal'], [15, '15 soal'], [20, '20 soal']])}</label></div>
+      <button class="btn" style="min-height:48px" onclick="act.latihanKisi('${k.id}',this)">Buat soal</button></div>`;
+}
+
+/* ---------- Menyusun soal latihan dari kisi-kisi ---------- */
+const kataKisi_ = t => [...new Set((t.toLowerCase().match(/[a-z]{4,}/g) || []).map(w => w.slice(0, 6)))];
+/** Soal bawaan yang katanya paling cocok dengan kisi-kisi terpilih didahulukan, bergiliran tiap kisi-kisi; sisanya soal lain di bab itu. */
+function soalBawaan_(bank, butir, jumlah){
+  const kata = bank.map(q => new Set(kataKisi_(q[0] + ' ' + q[1]))), df = {};
+  kata.forEach(s => s.forEach(w => { df[w] = (df[w] || 0) + 1; }));
+  const antre = butir.map(b => { const kb = kataKisi_(b.teks);
+    return acak_(bank.map((q, i) => ({ i: i, b: b, n: kb.reduce((a, w) => a + (kata[i].has(w) ? Math.log(bank.length / df[w]) : 0), 0) })).filter((x, i, semua) => x.n >= 1.5 && x.n >= .5 * Math.max(...semua.map(y => y.n))).sort((x, y) => y.n - x.n).slice(0, 15)); });
+  const hasil = [], ada = new Set(), ambil = (i, b) => { if (!ada.has(i) && hasil.length < jumlah) { ada.add(i); hasil.push({ q: bank[i], butir: b ? b.id : '' }); } };
+  while (hasil.length < jumlah && antre.some(a => a.length)) acak_(antre).forEach(a => { while (a.length && ada.has(a[a.length - 1].i)) a.pop(); const x = a.pop(); if (x) ambil(x.i, x.b); });
+  acak_(bank.map((q, i) => i)).forEach(i => ambil(i));
+  return acak_(hasil);
+}
+const bisaIsian_ = q => /^[A-Za-z]{3,}$/.test(q[1]);
+function bentukSoal_(x, jenis, id){
+  const q = x.q, soal = { id: id, jenis: jenis, gambar: '', butir: x.butir, pertanyaan: q[0], pilihan: [], kunci: -1, jawab: [], pasangan: [] };
+  if (jenis === 'bs') {
+    const betul = Math.random() < .5;
+    return Object.assign(soal, { pertanyaan: `${q[0]}\nJawaban: ${betul ? q[1] : q[2 + Math.floor(Math.random() * 2)]}\n\nApakah jawaban itu benar?`, pilihan: ['Benar', 'Salah'], kunci: betul ? 0 : 1, pembahasan: betul ? '' : 'Jawaban yang tepat: ' + q[1] });
+  }
+  if (jenis === 'isian') return Object.assign(soal, { pertanyaan: `${q[0]} (${q[1].length} huruf)`, jawab: [q[1]] });
+  const pilihan = acak_(q.slice(1));
+  return Object.assign(soal, { jenis: 'pg', pilihan: pilihan, kunci: pilihan.indexOf(q[1]) });
+}
+/** Empat soal menjadi satu soal menjodohkan. */
+function bentukJodoh_(list, id){
+  return { id: id, jenis: 'jodoh', gambar: '', butir: (list.find(x => x.butir) || {}).butir || '', pertanyaan: 'Pasangkan setiap keterangan dengan istilahnya.', pilihan: list.map(x => x.q[0]), kunci: -1, jawab: list.map(x => x.q[1]), pasangan: acak_(list.map(x => x.q[1])) };
+}
+async function soalDariBawaan_(k, a, butir){
+  const topik = topikKisi_(k);
+  if (!topik) throw new Error('Soal latihan untuk bab ini belum tersedia.');
+  await Promise.all([BERKAS_LARI, BERKAS_KISI].map(b => muatSkrip_(b, 'Soal latihan belum bisa dimuat. Periksa koneksi internet, lalu coba lagi.')));
+  let bank = SOAL_MATERI.concat(SOAL_KISI).find(m => m.id === topik).soal;
+  if (a.jenis === 'isian') bank = bank.filter(bisaIsian_);
+  const n = +a.jumlah, out = [], perJodoh = 4, nJodoh = a.jenis === 'jodoh' ? n : a.jenis === 'campur' ? Math.floor(n / 5) : 0;
+  const ambil = soalBawaan_(bank, butir, Math.min(bank.length, n - nJodoh + nJodoh * perJodoh));
+  // menjodohkan: istilah dalam satu soal tidak boleh kembar
+  for (let i = 0; i < nJodoh; i++) {
+    const isi = [];
+    for (let j = 0; j < ambil.length && isi.length < perJodoh;) isi.some(x => x.q[1].toLowerCase() === ambil[j].q[1].toLowerCase()) ? j++ : isi.push(ambil.splice(j, 1)[0]);
+    if (isi.length === perJodoh) out.push(bentukJodoh_(isi, 'j' + i));
+  }
+  if (a.jenis !== 'jodoh') ambil.slice(0, n - out.length).forEach((x, i) => out.push(bentukSoal_(x, a.jenis !== 'campur' ? a.jenis : i % 3 === 1 ? 'bs' : i % 3 === 2 && bisaIsian_(x.q) ? 'isian' : 'pg', 's' + i)));
+  return acak_(out);
+}
+async function mulaiKisi_(id){
+  const k = S.kisi.find(x => x.id === id), a = aturKisi_(id), tab = S.tab;
+  const butir = k.butir.filter(b => !a.butir.length || a.butir.indexOf(b.id) >= 0);
+  const soal = await soalDariBawaan_(k, a, butir);
+  if (!S.user || S.tab !== tab) return; // sudah pindah halaman selagi menunggu
+  S.lat = { t: { id: 'kisi:' + id, judul: `Bab ${k.bab} · ${k.judul}`, kisi: id, daftar: k.butir }, soal: soal, i: 0, jawab: {}, draf: {} };
+  setCrumb('Kisi-kisi / Latihan'); window.scrollTo(0, 0); renderLatihan();
+}
+/** Di akhir latihan: kisi-kisi yang soalnya masih salah. */
+function ulasKisi_(L, salah){
+  if (!L.t.kisi) return '';
+  const ulang = L.t.daftar.filter(b => salah.some(q => q.butir === b.id));
+  return ulang.length ? `<div class="card" style="text-align:left"><b>Pelajari lagi kisi-kisi ini</b><ol class="ks-butir">${ulang.map(b => `<li><b>${L.t.daftar.indexOf(b) + 1}</b><span>${esc(b.teks)}</span></li>`).join('')}</ol></div>` : '';
 }
 
 /* ================= Tanya Bu Eka =================
@@ -8025,7 +8222,7 @@ function renderLatihan(){
   const benar = L.soal.filter(x => L.jawab[x.id] != null && poin_(x, L.jawab[x.id]) === 1).length, pilih = q.jenis === 'pg' || q.jenis === 'bs';
   main.innerHTML = `<div class="kuis1">
     <div class="kepala" style="background:#0e7490"><div class="tng">
-      <button class="btn" style="background:rgba(255,255,255,.14);width:44px;height:44px;padding:0;flex:none" aria-label="Keluar latihan" onclick="go('materi')">✕</button>
+      <button class="btn" style="background:rgba(255,255,255,.14);width:44px;height:44px;padding:0;flex:none" aria-label="Keluar latihan" onclick="go('${L.t.kisi ? 'kisi' : 'materi'}')">✕</button>
       <div class="grow"><b>Latihan: ${esc(L.t.judul)}</b><div class="small" style="color:#cffafe">Tidak mengubah nilai · ${benar} benar sejauh ini</div></div>
       <span style="font-weight:700;background:rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;flex:none">${L.i + 1}/${L.soal.length}</span></div>
       <div class="titik">${L.soal.map((x, k) => `<button tabindex="-1" aria-hidden="true" class="${k === L.i ? 'kini' : L.jawab[x.id] != null ? 'isi' : ''}" style="${L.jawab[x.id] != null && k !== L.i ? 'background:' + (poin_(x, L.jawab[x.id]) === 1 ? '#86efac' : '#fca5a5') : ''}"></button>`).join('')}</div></div>
@@ -8035,7 +8232,7 @@ function renderLatihan(){
       ${pilih ? q.pilihan.map((p, k) => { const kls = !sudah ? '' : k === q.kunci ? 'benar' : k === j ? 'salah' : 'redup';
         return `<button class="opsi1 ${kls}" ${sudah ? 'disabled' : ''} onclick="act.jawabLatihan(${k})"><span class="h" style="background:${WARNA_OPSI[k]}">${HURUF[k]}</span><span>${esc(p)}</span>${sudah && k === q.kunci ? '<b style="color:var(--ok)">✓</b>' : sudah && k === j ? '<b style="color:var(--bad)">✗</b>' : ''}</button>`; }).join('')
         : sudah ? hasilSoal_(q, j) : isianSoal_(q, L.draf[q.id], 'drafLatihan')}
-      ${sudah ? `<div class="umpan ${betul ? 'ok' : 'no'}">${betul ? 'Benar! 🎉' : pilih ? `Belum tepat. Jawaban benar: <b>${HURUF[q.kunci]}. ${esc(q.pilihan[q.kunci])}</b>` : poin_(q, j) > 0 ? 'Benar sebagian.' : 'Belum tepat.'}</div>` : ''}
+      ${sudah ? `<div class="umpan ${betul ? 'ok' : 'no'}">${betul ? 'Benar! 🎉' : pilih ? `Belum tepat. Jawaban benar: <b>${HURUF[q.kunci]}. ${esc(q.pilihan[q.kunci])}</b>` : poin_(q, j) > 0 ? 'Benar sebagian.' : 'Belum tepat.'}</div>${q.pembahasan ? `<div class="catatan pre">${esc(q.pembahasan)}</div>` : ''}` : ''}
       <div class="nav2">${sudah ? (akhir ? '<button class="btn" onclick="act.selesaiLatihan()">Lihat hasil</button>' : `<button class="btn" onclick="act.lanjutLatihan()">Soal berikutnya</button>`)
         : pilih ? '<div class="small muted" style="text-align:center;flex:1">Pilih satu jawaban</div>' : '<button class="btn" onclick="act.periksaLatihan()">Periksa jawaban</button>'}</div>
     </div></div>`;
@@ -10345,6 +10542,35 @@ const act = {
     await call('hapusMateri', S.user.token, id); toast('Materi dihapus'); gMateri();
   }),
 
+  /* --- kisi-kisi --- */
+  simpanKisi: btn => jalan(async () => {
+    btn.disabled = true;
+    try { await call('simpanKisi', S.user.token, bacaKisi_('ks')); isianTersimpan_(); $('#main details[data-jaga]').remove(); toast('Kisi-kisi disimpan'); await gKisi(); }
+    finally { btn.disabled = false; }
+  }),
+  editKisi: id => jalan(async () => {
+    const k = S.kisi.find(x => x.id === id);
+    if (!await dialogIsi_('Edit kisi-kisi', `<div class="form">${isianKisi_(k, 'ek')}</div>`, () => call('simpanKisi', S.user.token, bacaKisi_('ek', k)), 'Simpan perubahan')) return;
+    toast('Kisi-kisi diperbarui'); await gKisi();
+  }),
+  hapusKisi: id => jalan(async () => {
+    const k = S.kisi.find(x => x.id === id);
+    if (!await tanya(`Hapus kisi-kisi Bab ${k.bab} (${k.judul})? Siswa tidak bisa melihatnya lagi.`)) return;
+    await call('hapusKisi', S.user.token, id); toast('Kisi-kisi dihapus'); await gKisi();
+  }),
+  saringKisi: id => jalan(async () => { S.kisiKelas = id; await gKisi(); }),
+  aturKisi(id, kunci, v){ aturKisi_(id)[kunci] = v; },
+  butirKisi(id, b){
+    const a = aturKisi_(id), k = S.kisi.find(x => x.id === id);
+    a.butir = !b ? [] : a.butir.indexOf(b) >= 0 ? a.butir.filter(x => x !== b) : a.butir.concat(b);
+    $('#kl_' + id).innerHTML = isiLatihKisi_(k);
+    const f = $$(`#kl_${id} .chip`)[b ? k.butir.findIndex(x => x.id === b) + 1 : 0]; if (f) f.focus({ preventScroll: true });
+  },
+  latihanKisi: (id, btn) => jalan(async () => {
+    btn.disabled = true; btn.textContent = 'Menyiapkan soal…';
+    try { await mulaiKisi_(id); } finally { btn.disabled = false; btn.textContent = 'Buat soal'; }
+  }),
+
   /* --- laporan orang tua --- */
   aturLapor(k, v){ const a = aturLapor_(); a[k] = v; store('lapor_atur_' + S.user.id, a);
     if (typeof v === 'boolean') return renderLaporan();
@@ -10795,6 +11021,7 @@ const act = {
     if (i) { if (i.tab === 'tugas') S.tabTugas = i.key.slice(0, 2) === 'ku' ? 'dinilai' : i.key.slice(0, 2) === 'tb' ? 'belum' : S.tabTugas; if (i.tab === 'tugas' || i.tab === 'beranda') S.fokusTugas = i.key.split(':')[1]; go(i.tab); } },
   /* --- latihan mandiri --- */
   mulaiLatihan(id){
+    if (S.lat && S.lat.t.kisi && S.lat.t.id === id) return mulaiKisi_(S.lat.t.kisi);
     const t = semuaLatihan_(S.sdata).find(x => x.id === id);
     const soal = t.soal.slice().sort(() => Math.random() - .5);
     S.lat = { t: t, soal: soal, i: 0, jawab: {}, draf: {} };
@@ -10817,9 +11044,10 @@ const act = {
       <div class="centang" style="background:#cffafe;color:#0e7490">${ikon('tugas', 44)}</div>
       <h2 style="font-size:22px">Latihan selesai</h2><div class="muted">${esc(L.t.judul)} · tidak mengubah nilai</div>
       <div class="angka-besar" style="color:#0e7490">${nilai}</div><div>${L.soal.length - salah.length} dari ${L.soal.length} benar · terbaikmu ${x.terbaik}</div></div>
+      ${ulasKisi_(L, salah)}
       ${salah.length ? `<button class="btn" style="width:100%;min-height:52px;border-radius:14px" onclick="act.ulangSalah()">Ulangi ${salah.length} soal yang salah</button>` : ''}
-      <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="act.mulaiLatihan('${L.t.id}')">Latihan lagi dari awal</button>
-      <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="go('materi')">Kembali</button></div>`;
+      <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="act.mulaiLatihan('${L.t.id}')">${L.t.kisi ? 'Buat soal lagi' : 'Latihan lagi dari awal'}</button>
+      <button class="btn sec" style="width:100%;min-height:48px;border-radius:14px;margin-top:10px" onclick="go('${L.t.kisi ? 'kisi' : 'materi'}')">Kembali</button></div>`;
   },
   ulangSalah(){ S.lat = { t: S.lat.t, soal: S.latSalah.slice(), i: 0, jawab: {}, draf: {} }; window.scrollTo(0, 0); renderLatihan(); },
   /* --- kartu belajar --- */
