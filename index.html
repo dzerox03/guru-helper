@@ -651,6 +651,8 @@ body.main-game #toast,body.siswa.main-game #toast{bottom:auto;top:76px}
 .tj-siswa{background:var(--mute-soft);border-radius:4px 14px 14px 14px;padding:10px 12px}
 .tj-siswa>b{font-size:13px}
 .tj-aksi{display:flex;gap:16px;margin-top:4px}
+.ku-kotak{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--pri-soft);color:var(--ink)}
+.ku-alasan{margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
 .tj-aksi .lnk{min-height:32px;font-size:13px;font-weight:700}
 .tj-balas>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:40px;font-weight:700;color:var(--pri)}
 .tj-balas>summary::-webkit-details-marker{display:none}
@@ -1318,6 +1320,7 @@ const KOLOM = {
   Sikap:     ['id', 'idKelas', 'idSiswa', 'tanggal', 'jenis', 'aspek', 'catatan'],
   Riwayat:   ['idSiswa', 'idKelas', 'sampai'], // siswa di idKelas sampai dengan semester itu, lalu pindah
   Susulan:   ['idTugas', 'idSiswa', 'sampai'], // izin mengerjakan kuis setelah tenggat
+  Ulang:     ['id', 'idTugas', 'idSiswa', 'status', 'alasan', 'dibuat', 'catatan', 'dijawab', 'dikirim'], // kirim ulang tugas yang sudah dinilai
   Tanya:     ['id', 'idKelas', 'idSiswa', 'sumber', 'idSumber', 'isi', 'dibuat', 'jawaban', 'dijawab'], // sumber = materi | tugas
   Balasan:   ['id', 'idTanya', 'guru', 'isi', 'dibuat'] // balasan lanjutan setelah jawaban pertama; guru = 'true' | ''
 };
@@ -1583,7 +1586,8 @@ function guruData(token) {
         jumlahSiswa: t.remedialDari ? siswaKelas_(t.idKelas).filter(function (s) { return pesertaRemedial_(s.id, t); }).length : hit(t.idKelas),
         jumlahKumpul: kk.filter(function (k) { return k.namaFile; }).length,
         jumlahNilai: kk.filter(function (k) { return k.nilai !== ''; }).length,
-        perluDinilai: kk.filter(function (k) { return k.namaFile && k.nilai === ''; }).length,
+        perluDinilai: kk.filter(perluNilai_).length,
+        mintaUlang: kk.filter(function (k) { const r = ulang_(t.id, k.idSiswa); return r && r.status === 'minta'; }).length,
         jumlahSoal: soal.filter(function (q) { return q.idTugas === t.id; }).length
       });
     }).sort(function (a, b) { return b.tenggat.localeCompare(a.tenggat); }),
@@ -1893,7 +1897,7 @@ function monitor(token, idTugas) {
         id: s.id, nis: s.nis, nama: s.nama, status: status_(t, x), idKumpul: x ? x.id : '',
         waktu: x ? x.waktu : '', namaFile: x ? x.namaFile : '', url: x ? x.url : '',
         nilai: x ? x.nilai : '', komentar: x ? x.komentar : '', remedial: x ? (x.remedial || '') : '',
-        jawaban: x ? json_(x.jawaban, null) : null, fileId: x ? (x.fileId || '') : '', susulan: susulan_(t.id, s.id),
+        jawaban: x ? json_(x.jawaban, null) : null, fileId: x ? (x.fileId || '') : '', susulan: susulan_(t.id, s.id), ulang: ulang_(t.id, s.id),
         oleh: x ? (x.oleh || '') : '', rubrik: x ? json_(x.rubrik, null) : null, ujian: infoUjian_(t, mulai.find(function (m) { return m.idSiswa === s.id; }))
       };
     }),
@@ -1929,7 +1933,12 @@ function simpanNilaiBanyak(token, idTugas, daftar) {
     });
     ST.append('Kumpul', baru);
     ST.remove('Kumpul', hapus);
-    isi.forEach(function (d) { sinkronRemedial_(idTugas, d.idSiswa); });
+    isi.forEach(function (d) {
+      const r = ulang_(idTugas, d.idSiswa);
+      if (r && d.nilai === '') hapusUlang_(idTugas, d.idSiswa);
+      else if (r && r.status === 'terkirim') ST.update('Ulang', r._row, { status: 'selesai' });
+      sinkronRemedial_(idTugas, d.idSiswa);
+    });
   });
   return monitor(token, idTugas);
 }
@@ -2279,7 +2288,7 @@ function dasbor(token, hariIni) {
   hariIni = cekTanggal_(hariIni);
   const bulan = hariIni.slice(0, 7), now = new Date();
   const semuaTugas = ST.rows('Tugas'), kumpul = ST.rows('Kumpul'), pert = ST.rows('Pertemuan'), absen = ST.rows('Absen'), sikap = ST.rows('Sikap');
-  const perluDinilai = [], tugasAktif = [], kelasRingkas = [], perhatian = [];
+  const perluDinilai = [], mintaUlang = [], tugasAktif = [], kelasRingkas = [], perhatian = [];
   kelasSaya_(u).forEach(function (k) {
     const tugas = semuaTugas.filter(function (t) { return t.idKelas === k.id && dinilai_(t); }).sort(function (a, b) { return a.tenggat.localeCompare(b.tenggat); });
     const idT = {};
@@ -2287,7 +2296,11 @@ function dasbor(token, hariIni) {
     const kk = kumpul.filter(function (x) { return idT[x.idTugas]; });
     const siswa = siswaKelas_(k.id), st = setelan_(k);
     tugas.forEach(function (t) {
-      const n = kk.filter(function (x) { return x.idTugas === t.id && x.namaFile && x.nilai === ''; }).length;
+      const n = kk.filter(function (x) { return x.idTugas === t.id && perluNilai_(x); }).length;
+      siswa.forEach(function (s) {
+        const r = ulang_(t.id, s.id);
+        if (r && r.status === 'minta') mintaUlang.push({ id: t.id, judul: t.judul, kelas: k.nama, nama: s.nama, alasan: r.alasan });
+      });
       if (n) perluDinilai.push({ id: t.id, judul: t.judul, kelas: k.nama, jumlah: n });
       if ((t.jenis || 'unggah') !== 'kelas' && new Date(t.tenggat) >= now) {
         tugasAktif.push({ id: t.id, judul: t.judul, kelas: k.nama, tenggat: t.tenggat, jumlahSiswa: siswa.length,
@@ -2328,7 +2341,7 @@ function dasbor(token, hariIni) {
   const jadwalHariIni = daftarJadwal_(kelasSaya_(u)).filter(function (j) { return j.hari === hk; }).map(function (j) {
     return Object.assign(j, { presensi: pert.some(function (x) { return x.idKelas === j.idKelas && x.tanggal === hariIni; }) });
   });
-  return { perluDinilai: perluDinilai, tugasAktif: tugasAktif.slice(0, 6), kelas: kelasRingkas, perhatian: perhatian.slice(0, 20), jadwalHariIni: jadwalHariIni, tanya: tanyaKini_(token) };
+  return { perluDinilai: perluDinilai, mintaUlang: mintaUlang, tugasAktif: tugasAktif.slice(0, 6), kelas: kelasRingkas, perhatian: perhatian.slice(0, 20), jadwalHariIni: jadwalHariIni, tanya: tanyaKini_(token) };
 }
 
 /* --- jadwal mengajar --- */
@@ -2412,7 +2425,7 @@ function siswaData(token) {
       const soal = t.jenis === 'kuis' ? soalTugas_(t.id, !!(x && x.jawaban) && new Date() > new Date(t.tenggat) && !(DEMO && remedialTerbuka_(u.id, t.id))) : [];
       return Object.assign(infoTugas_(t), {
         ujianSaya: uj, jumlahSoal: +t.jumlahSoal || soal.length, oleh: x ? (x.oleh || '') : '', rubrikSaya: x ? json_(x.rubrik, null) : null,
-        batas: batas, susulan: batas !== t.tenggat, tutup: t.jenis === 'kuis' && adaSusulan_() && new Date() > new Date(batas),
+        ulang: ulang_(t.id, u.id), batas: batas, susulan: batas !== t.tenggat, tutup: t.jenis === 'kuis' && adaSusulan_() && new Date() > new Date(batas),
         nol: !!akhir && !!akhir.nilai[t.id] && akhir.nilai[t.id].ket === '0' && akhir.nilai[t.id].r === '',
         status: status_(t, x), waktu: x && x.namaFile ? x.waktu : '', namaFile: x ? x.namaFile : '',
         nilai: x ? x.nilai : '', komentar: x ? x.komentar : '', remedial: x ? (x.remedial || '') : '',
@@ -2449,11 +2462,12 @@ function kumpulkan(token, idTugas, namaFile, mime, base64) {
   namaFile = str_(namaFile).slice(0, 120) || 'tugas';
   return ST.lock(function () {
     const lama = ST.rows('Kumpul').find(function (k) { return k.idTugas === idTugas && k.idSiswa === u.id; });
-    if (lama && lama.nilai !== '') err_('Tugas sudah dinilai, tidak bisa dikirim ulang.');
+    const izin = ulang_(idTugas, u.id), ulang = !!lama && lama.nilai !== '';
+    if (ulang && !(izin && (izin.status === 'izin' || izin.status === 'terkirim'))) err_('Tugas sudah dinilai, tidak bisa dikirim ulang.');
     const k = ST.rows('Kelas').find(function (x) { return x.id === t.idKelas; });
     const f = ST.simpanFile([(k ? k.nama : 'Kelas') + ' - ' + t.judul + ' [' + t.id + ']'],
       u.nis + ' - ' + u.nama + ' - ' + namaFile, mime, base64, false);
-    const waktu = new Date().toISOString();
+    const waktu = ulang ? lama.waktu : new Date().toISOString(); // kirim ulang seizin guru tidak dihitung terlambat
     if (lama) {
       if (lama.fileId) ST.hapusFile(lama.fileId);
       ST.update('Kumpul', lama._row, { fileId: f.id, namaFile: namaFile, url: f.url, waktu: waktu });
@@ -2461,11 +2475,54 @@ function kumpulkan(token, idTugas, namaFile, mime, base64) {
       ST.append('Kumpul', [{ id: ST.uid(), idTugas: idTugas, idSiswa: u.id, fileId: f.id, namaFile: namaFile,
         url: f.url, waktu: waktu, nilai: '', komentar: '', remedial: '' }]);
     }
+    if (ulang) {
+      const tim = (json_(t.kelompok, null) || []).find(function (x) { return x.anggota.indexOf(u.id) >= 0; });
+      ST.rowsMentah('Kumpul').filter(function (x) {
+        return x.idTugas === idTugas && (x.idSiswa === u.id || (tim && tim.anggota.indexOf(x.idSiswa) >= 0 && x.nilai !== '' && x.fileId === lama.fileId));
+      }).forEach(function (x) {
+        ST.update('Kumpul', x._row, { fileId: f.id, namaFile: namaFile, url: f.url, oleh: u.nama });
+        catatUlang_(idTugas, x.idSiswa, { status: 'terkirim', dikirim: new Date().toISOString() });
+      });
+    }
     bagiKelompok_(idTugas, u.id, u.nama);
     return { waktu: waktu, status: new Date(waktu) > new Date(t.tenggat) ? 'Terlambat' : 'Tepat waktu' };
   });
 }
 
+
+/* --- kirim ulang tugas yang sudah dinilai ---
+   status: minta = menunggu guru, izin = boleh mengirim file baru, tolak, terkirim = file baru belum dinilai (nilai lama masih berlaku), selesai */
+const adaUlang_ = () => DEMO || !!(SNAP && SNAP.data.Ulang);
+function ulang_(idTugas, idSiswa) {
+  return ST.rowsMentah('Ulang').find(function (x) { return x.idTugas === idTugas && x.idSiswa === idSiswa; }) || null;
+}
+/** File yang menunggu nilai: belum pernah dinilai, atau dikirim ulang seizin guru. */
+function perluNilai_(k) {
+  if (!k.namaFile || k.nilai === '') return !!k.namaFile;
+  const r = ulang_(k.idTugas, k.idSiswa);
+  return !!r && r.status === 'terkirim';
+}
+function catatUlang_(idTugas, idSiswa, isi) {
+  const r = ulang_(idTugas, idSiswa);
+  if (r) ST.update('Ulang', r._row, isi);
+  else ST.append('Ulang', [Object.assign({ id: ST.uid(), idTugas: idTugas, idSiswa: idSiswa, dibuat: new Date().toISOString() }, isi)]);
+}
+function hapusUlang_(idTugas, idSiswa) { const r = ulang_(idTugas, idSiswa); if (r) ST.remove('Ulang', [r._row]); }
+function mintaKirimUlang(token, idTugas, alasan) {
+  const u = auth_(token, 'siswa'), r = ulang_(idTugas, u.id);
+  alasan = str_(alasan);
+  if (!alasan) err_('Tulis alasannya dulu.');
+  if (!ST.rowsMentah('Kumpul').some(function (k) { return k.idTugas === idTugas && k.idSiswa === u.id && k.fileId && k.nilai !== ''; })) err_('Kirim ulang hanya untuk file tugas yang sudah dinilai.');
+  if (r && r.status !== 'selesai') err_('Kamu sudah pernah meminta kirim ulang untuk tugas ini.');
+  catatUlang_(idTugas, u.id, { status: 'minta', alasan: alasan, dibuat: new Date().toISOString(), catatan: '', dijawab: '', dikirim: '' });
+  return true;
+}
+function aturKirimUlang(token, idTugas, idSiswa, status, catatan) {
+  cekTugas_(auth_(token, 'guru'), idTugas);
+  if (status) catatUlang_(idTugas, idSiswa, { status: status, catatan: str_(catatan), dijawab: new Date().toISOString(), dikirim: '' });
+  else hapusUlang_(idTugas, idSiswa);
+  return monitor(token, idTugas);
+}
 
 /* --- kuis pilihan ganda --- */
 /* Kuis tertutup saat tenggat, kecuali siswa yang diberi izin susulan. Aturan ini baru berlaku bila database sudah mendukungnya. */
@@ -3351,6 +3408,7 @@ function isiDataDemo() {
     ku('p1', 't6', 's1', '', -8 * D, '86'), ku('p2', 't6', 's2', '', -8 * D, '79'), ku('p3', 't6', 's3', '', -8 * D, '68'),
     ku('p4', 't6', 's4', '', -8 * D, '58'), ku('p5', 't6', 's5', '', -8 * D, '72'), ku('p6', 't6', 's6', '', -8 * D, '88')
   ]);
+  ST.append('Ulang', [{ id: 'ku1', idTugas: 't2', idSiswa: 's3', status: 'minta', alasan: 'Bu, saya salah kirim foto. Yang terkirim itu tugas bab 1.', dibuat: iso(now - 3 * H) }]);
   // pertemuan pada hari-hari sekolah terakhir bulan ini
   const hari = [];
   const d = new Date(); d.setHours(12, 0, 0, 0);
@@ -3587,7 +3645,7 @@ const simpanan_ = (() => {
 
 /* SNAP.bagian = data per semester ("2026-1", atau "semua"); SNAP.data = gabungannya.
    Tabel ini yang dipisah per semester, sisanya selalu lengkap. */
-const PER_SEMESTER = ['Tugas', 'Kumpul', 'Soal', 'Ujian', 'Pertemuan', 'Absen', 'Sikap', 'Pengumuman'];
+const PER_SEMESTER = ['Tugas', 'Kumpul', 'Soal', 'Ujian', 'Pertemuan', 'Absen', 'Sikap', 'Pengumuman', 'Ulang'];
 let VERSI_DATA = 0; // naik setiap ada perubahan, supaya hasil yang diambil sebelum perubahan tidak dianggap baru
 const kunciBagian_ = sem => S.user.role === 'guru' && !S.tanpaSemester && sem ? sem : 'semua';
 function gabungSnap_() {
@@ -3695,6 +3753,12 @@ const API = {
     await rpc('atur_susulan', { p_token: t, p_tugas: idTugas, p_siswa: idSiswa, p_sampai: sampai || null });
     await segarkan_(); return monitor(t, idTugas);
   },
+
+  async aturKirimUlang(t, idTugas, idSiswa, status, catatan) {
+    await rpc('atur_kirim_ulang', { p_token: t, p_tugas: idTugas, p_siswa: idSiswa, p_status: status, p_catatan: catatan || '' });
+    await segarkan_(); return monitor(t, idTugas);
+  },
+  async mintaKirimUlang(t, idTugas, alasan) { const r = await rpc('minta_kirim_ulang', { p_token: t, p_tugas: idTugas, p_alasan: alasan }); basi(); return r; },
 
   async buatTugas(t, d) {
     const x = Object.assign({}, d);
@@ -4791,6 +4855,9 @@ async function gBeranda(){
           </div>`).join('') : `<p class="muted" style="margin:12px 0 0">Tidak ada jadwal mengajar hari ini. <button class="lnk" onclick="go('jadwal')">Atur jadwal</button></p>`}
         </div>
     ${kartuTanyaGuru_(d.tanya)}
+    ${d.mintaUlang.length ? `<div class="card"><h2>Minta kirim ulang</h2>${d.mintaUlang.map(r => `<div class="baris">
+        <div class="grow"><b>${esc(r.nama)}</b> <span class="muted small">· ${esc(r.kelas)}</span><div class="muted small">${esc(r.judul)}</div><div class="ku-alasan">${esc(r.alasan)}</div></div>
+        <button class="btn sm" onclick="pindah_(() => act.pantau('${r.id}'))">Lihat</button></div>`).join('')}</div>` : ''}
     <div class="card" id="bNilai"><h2>Perlu dinilai</h2>
       ${d.perluDinilai.length ? d.perluDinilai.map(t => `<div class="baris">
         <div class="grow"><b>${esc(t.judul)}</b><div class="muted small">${esc(t.kelas)} · ${t.jumlah} file belum dinilai</div></div>
@@ -4990,7 +5057,7 @@ async function gTugas(){
       return `<div class="card item">
         <b>${esc(t.judul)}</b>
           <div class="muted small">${esc(k ? k.nama : '-')} · ${dk ? 'Di kelas, ' + tgl(t.tenggat) : 'Tenggat ' + tgl(t.tenggat)}</div>
-          <div class="badges"><span class="badge info">${esc(katLabel(t.kategori))}</span>${dk ? '<span class="badge pri">Di kelas</span>' : kz ? `<span class="badge pri">Kuis online · ${t.jumlahSoal} soal</span>` : '<span class="badge ok">Unggah</span>'}${!dk && new Date(t.tenggat) < new Date() ? '<span class="badge mute">Lewat tenggat</span>' : ''}${lencanaUjian_(t)}${t.remedialDari ? '<span class="badge bad">Remedial</span>' : ''}${t.kelompok ? `<span class="badge mute">${t.kelompok.length} kelompok</span>` : ''}${t.rubrik ? '<span class="badge mute">Rubrik</span>' : ''}${kz && !t.jumlahSoal ? '<span class="badge bad">Soal belum dibuat</span>' : ''}${t.perluDinilai ? `<span class="badge warn">${t.perluDinilai} perlu dinilai</span>` : ''}</div>
+          <div class="badges"><span class="badge info">${esc(katLabel(t.kategori))}</span>${dk ? '<span class="badge pri">Di kelas</span>' : kz ? `<span class="badge pri">Kuis online · ${t.jumlahSoal} soal</span>` : '<span class="badge ok">Unggah</span>'}${!dk && new Date(t.tenggat) < new Date() ? '<span class="badge mute">Lewat tenggat</span>' : ''}${lencanaUjian_(t)}${t.remedialDari ? '<span class="badge bad">Remedial</span>' : ''}${t.kelompok ? `<span class="badge mute">${t.kelompok.length} kelompok</span>` : ''}${t.rubrik ? '<span class="badge mute">Rubrik</span>' : ''}${kz && !t.jumlahSoal ? '<span class="badge bad">Soal belum dibuat</span>' : ''}${t.perluDinilai ? `<span class="badge warn">${t.perluDinilai} perlu dinilai</span>` : ''}${t.mintaUlang ? `<span class="badge bad">${t.mintaUlang} minta kirim ulang</span>` : ''}</div>
         ${lampiranHTML(t)}
         <div class="bar"><span style="width:${pct}%"></span></div>
         <div class="small muted">${dk ? `${jml} dari ${t.jumlahSiswa} siswa sudah dinilai` : kz ? `${jml} dari ${t.jumlahSiswa} siswa sudah mengerjakan` : `${jml} dari ${t.jumlahSiswa} siswa mengumpulkan · ${t.jumlahNilai} dinilai`}</div>
@@ -5057,7 +5124,8 @@ function renderPantau(filter, scroll){
       if (e.key === 'Enter'){ e.preventDefault(); if (nils[i + 1]){ nils[i + 1].focus(); nils[i + 1].select(); } else el.blur(); }
     }));
   } else {
-    const list = filter === 'Semua' ? d.siswa : d.siswa.filter(s => s.status === filter);
+    const urut = s => ({ minta: 0, terkirim: 1 }[s.ulang && s.ulang.status] ?? 2); // yang menunggu guru di atas
+    const list = d.siswa.filter(s => filter === 'Semua' || s.status === filter).sort((a, b) => urut(a) - urut(b));
     main.innerHTML = head + kartuKelompok_(d) + kartuRemedial_(d) + `
     ${belum.length ? `<div class="card"><div class="item-head"><div><h3>Pengingat</h3>
         <div class="muted small">${belum.length} siswa belum mengumpulkan</div></div></div>
@@ -5072,6 +5140,7 @@ function renderPantau(filter, scroll){
       ${s.namaFile ? `<div class="file"><span>📎 ${esc(s.namaFile)}</span>
           ${DEMO ? '<span class="muted small">(demo)</span>' : `<button class="btn sec sm" onclick="act.bukaFile('${s.idKumpul}')">Buka</button>`}</div>`
         : s.status === 'Belum' ? '<div class="catatan">Belum mengunggah. Nilai bisa dicatat manual, mis. jika tugas dikumpulkan di kertas.</div>' : ''}
+      ${kotakUlangGuru_(s)}
       <div class="nilai-row">
         <input type="number" min="0" max="100" inputmode="decimal" id="n_${s.id}" value="${esc(s.nilai)}" placeholder="Nilai">
         <input id="k_${s.id}" list="dlKom" value="${esc(s.komentar)}" placeholder="Komentar (opsional)">
@@ -5084,6 +5153,17 @@ function renderPantau(filter, scroll){
   }
   pasangDraf_();
   if (scroll) window.scrollTo(0, scroll);
+}
+/** Permintaan kirim ulang satu siswa. Siswa yang belum meminta juga bisa langsung diizinkan. */
+function kotakUlangGuru_(s){
+  if (!adaUlang_() || !s.namaFile || s.nilai === '') return '';
+  const r = s.ulang || {}, izin = (teks, kls) => `<button class="btn ${kls} sm" onclick="act.aturUlang('${s.id}','izin')">${teks}</button>`;
+  if (r.status === 'minta') return `<div class="ku-kotak"><b>Minta kirim ulang</b> <span class="small muted">${tgl(r.dibuat)}</span><div class="ku-alasan">${esc(r.alasan)}</div>
+      <div class="row">${izin('Izinkan', '')}<button class="btn danger sm" onclick="act.tolakUlang('${s.id}')">Tolak</button></div></div>`;
+  if (r.status === 'izin') return `<div class="ku-kotak"><b>Boleh kirim ulang</b><div class="small">Menunggu file baru dari siswa. Nilai ${angka(s.nilai)} tetap berlaku sampai file baru dinilai.</div>
+      <div class="row"><button class="btn sec sm" onclick="act.aturUlang('${s.id}','')">Batalkan izin</button></div></div>`;
+  if (r.status === 'terkirim') return `<div class="ku-kotak"><b>File baru perlu dinilai</b> <span class="small muted">${tgl(r.dikirim)}</span><div class="small">Nilai ${angka(s.nilai)} masih dari file lama. Tekan Simpan nilai setelah memeriksa file baru, walaupun nilainya tetap sama.</div></div>`;
+  return `<div class="row">${r.status === 'tolak' ? '<span class="small muted">Permintaan kirim ulang ditolak.</span>' : r.status === 'selesai' ? `<span class="small muted">File dikirim ulang ${tgl(r.dikirim)}.</span>` : ''}${izin('Izinkan kirim ulang', 'sec')}</div>`;
 }
 /* Nilai yang sudah diketik tetapi belum disimpan tetap ada saat daftar digambar ulang */
 function catatDraf_(){
@@ -6262,6 +6342,8 @@ async function sBeranda(){
         <div class="grow"><span class="tgt-sisa">${sisa(t.tenggat)}</span><br><b>${esc(t.judul)}</b><div class="small">${tgl(t.tenggat)}${t.jenis === 'kuis' ? ' · ' + t.jumlahSoal + ' soal' + (t.durasi ? ' · ' + t.durasi + ' menit' : '') : ''}</div></div>
         <button class="btn ${i === 0 ? '' : 'sm'}" onclick="${aksiT(t)}">${t.jenis === 'kuis' ? (t.ujianSaya ? 'Lanjutkan' : i === 0 ? 'Mulai kuis' : 'Mulai') : (i === 0 ? 'Unggah tugas' : 'Buka')}</button></div></div>`).join('')
       : `<div class="card"><div class="tng"><div class="ik" style="background:#dcfce7;color:#047857">${ikon('tugas', 22)}</div><div class="grow"><b>Semua tugas sudah dikirim</b><div class="small muted">Kerja bagus! Tugas baru akan muncul di sini.</div></div></div></div>`}
+    ${d.tugas.filter(t => t.ulang && t.ulang.status === 'izin' && t.nilai !== '').map(t => `<div class="card"><div class="tng"><span class="ik" style="background:#e0e7ff;color:#3730a3">${ikon('tugas', 22)}</span>
+        <div class="grow"><b>Kamu boleh kirim ulang</b><div class="small muted">${esc(t.judul)}</div></div><button class="btn sm" onclick="act.bukaTugas('${t.id}')">Buka</button></div></div>`).join('')}
     ${kartuPasang_(true)}${kartuNotif_()}
     <button class="card" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:block" onclick="bukaLencana()">
       <div class="item-head"><b>Lencana kamu</b><span class="small muted">${dapat.length}/${ls.length} · lihat semua ›</span></div>
@@ -6295,6 +6377,21 @@ async function sTugas(){
   fokusTanya_();
   if (S.fokusTugas) { const el = $('#tg_' + S.fokusTugas); S.fokusTugas = ''; if (el) el.scrollIntoView({ block: 'start' }); }
 }
+const kotakUnggah_ = (t, lewat) => `<label class="drop" id="dr_${t.id}">${ikon('materi', 20)}<span id="nm_${t.id}">${t.namaFile ? 'Ganti file' : 'Pilih file atau foto'}</span>
+        <input type="file" id="f_${t.id}" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.zip" onchange="act.pilihFile('${t.id}', this)"></label>
+      <button class="btn" id="kb_${t.id}" hidden style="width:100%;min-height:48px;margin-top:10px;border-radius:12px" onclick="act.kirim('${t.id}', this)">${t.namaFile ? 'Kirim ulang' : 'Kirim tugas'}</button>
+      <div class="small muted" style="margin-top:8px">PDF, Word, Excel, PowerPoint, foto, atau ZIP. Maks ${MAKS_MB} MB.${lewat ? ' Pengiriman sekarang ditandai terlambat.' : ''}</div>`;
+/** Kirim ulang untuk tugas yang sudah dinilai: minta izin, menunggu, lalu unggah file baru. */
+function kotakUlangSiswa_(t){
+  if (!adaUlang_() || t.jenis !== 'unggah' || !t.namaFile || t.nilai === '') return '';
+  const r = t.ulang || {}, file = `<div class="file"><span>📎 ${esc(t.namaFile)}</span></div>`;
+  if (r.status === 'izin') return file + `<div class="ku-kotak"><b>Bu Eka mengizinkan kamu kirim ulang</b><div class="small">Nilaimu sekarang tetap berlaku sampai file baru dinilai.</div></div>${kotakUnggah_(t, false)}`;
+  if (r.status === 'terkirim') return file + `<div class="ku-kotak"><b>File baru menunggu dinilai</b><div class="small">Dikirim ${tgl(r.dikirim)}. Nilai ${angka(t.nilai)} masih berlaku sampai file ini dinilai.</div></div>${kotakUnggah_(t, false)}`;
+  if (r.status === 'minta') return file + `<div class="ku-kotak"><b>Menunggu izin kirim ulang</b><div class="ku-alasan">${esc(r.alasan)}</div></div>`;
+  if (r.status === 'tolak') return file + `<div class="ku-kotak"><b>Permintaan kirim ulang ditolak</b>${r.catatan ? `<div class="ku-alasan">${esc(r.catatan)}</div>` : ''}</div>`;
+  if (semesterDari_(t.tenggat) < semesterKini_()) return '';
+  return file + `<div class="row"><button class="btn sec sm" onclick="act.mintaUlang('${t.id}')">Minta kirim ulang</button></div>`;
+}
 function kartuTugasSiswa_(t){
   const dk = t.jenis === 'kelas', kz = t.jenis === 'kuis', lewat = new Date(t.tenggat) < new Date();
   return `<div class="card item" id="tg_${t.id}">
@@ -6310,10 +6407,7 @@ function kartuTugasSiswa_(t){
     : kz ? (t.jawaban ? '' : t.tutup ? '<div class="catatan"><b>Kuis sudah ditutup.</b> Jika kamu berhalangan, minta izin susulan ke gurumu.</div>' : t.jumlahSoal ? `<button class="btn" style="width:100%;min-height:48px;margin-top:12px;border-radius:12px" onclick="act.kerjakanKuis('${t.id}')">${t.ujianSaya ? 'Lanjutkan kuis' : 'Mulai kuis'} (${t.jumlahSoal} soal${t.durasi ? ', ' + t.durasi + ' menit' : ''})</button>
         <div class="small muted" style="margin-top:8px">Hanya bisa dikirim sekali${adaSusulan_() ? ', sebelum kuis ditutup' : ''}. Jawaban tersimpan otomatis di perangkat ini.${lewat ? ' Pengiriman sekarang ditandai terlambat.' : ''}</div>`
         : '<div class="catatan">Soal kuis belum tersedia.</div>')
-    : `<label class="drop" id="dr_${t.id}">${ikon('materi', 20)}<span id="nm_${t.id}">${t.namaFile ? 'Ganti file' : 'Pilih file atau foto'}</span>
-        <input type="file" id="f_${t.id}" hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.zip" onchange="act.pilihFile('${t.id}', this)"></label>
-      <button class="btn" id="kb_${t.id}" hidden style="width:100%;min-height:48px;margin-top:10px;border-radius:12px" onclick="act.kirim('${t.id}', this)">${t.namaFile ? 'Kirim ulang' : 'Kirim tugas'}</button>
-      <div class="small muted" style="margin-top:8px">PDF, Word, Excel, PowerPoint, foto, atau ZIP. Maks ${MAKS_MB} MB.${lewat ? ' Pengiriman sekarang ditandai terlambat.' : ''}</div>`}
+    : kotakUnggah_(t, lewat)}
     ${kotakTanya_('tugas', t.id)}
   </div>`;
 }
@@ -6330,6 +6424,7 @@ function kartuDinilai_(t, d){
     ${t.rubrik && t.rubrikSaya ? `<div style="margin-top:8px">${t.rubrik.filter(r => t.rubrikSaya[r.id]).map(r => `<div class="baris"><span class="small">${esc(r.nama)}</span><span class="small"><b>${t.rubrikSaya[r.id]}/4</b> ${SKOR_RUBRIK[t.rubrikSaya[r.id]]}</span></div>`).join('')}</div>` : ''}
     ${kz && t.jawaban && t.soal.some(q => q.kunci != null) ? `<div class="row" style="margin-top:10px"><button class="btn sec sm" onclick="act.pembahasan('${t.id}')">Lihat pembahasan</button>${bisaLatihan_(t) ? `<button class="btn sec sm" onclick="act.mulaiLatihan('${t.id}')">Latihan lagi</button>` : ''}</div>` : ''}
     ${kz && t.jawaban && !t.soal.some(q => q.kunci != null) ? `<div class="small muted" style="margin-top:8px">Pembahasan bisa dilihat setelah ${new Date(t.tenggat) < new Date() ? 'kuis remedial kamu kerjakan' : 'tenggat'}.</div>` : ''}
+    ${kotakUlangSiswa_(t)}
     ${kotakTanya_('tugas', t.id)}
   </div>`;
 }
@@ -7361,8 +7456,10 @@ function itemNotif_(d){
     const sisa = new Date(t.tenggat) - kini;
     if (t.jenis !== 'kelas' && statusSiswa_(t) === 'belum' && sisa > 0 && sisa < 864e5)
       out.push({ key: 'tg:' + t.id, jenis: 'tenggat', judul: 'Tenggat kurang dari 24 jam', isi: t.judul, tab: 'tugas', waktu: t.tenggat });
-    if (t.nilai !== '' && !t.remedialDari) out.push({ key: 'nl:' + t.id + ':' + t.nilai, jenis: 'nilai', judul: 'Nilai keluar: ' + angka(+t.nilai), isi: t.judul, tab: 'nilai', waktu: t.waktu || t.tenggat });
+    if (t.nilai !== '' && !t.remedialDari) out.push({ key: 'nl:' + t.id + ':' + t.nilai + (t.ulang && t.ulang.status === 'selesai' ? ':' + t.ulang.dikirim : ''), jenis: 'nilai', judul: 'Nilai keluar: ' + angka(+t.nilai), isi: t.judul, tab: 'nilai', waktu: t.waktu || t.tenggat });
   });
+  d.tugas.filter(t => t.ulang && (t.ulang.status === 'izin' || t.ulang.status === 'tolak')).forEach(t =>
+    out.push({ key: 'ku:' + t.id + ':' + t.ulang.dijawab, jenis: 'baru', judul: t.ulang.status === 'izin' ? 'Kamu boleh kirim ulang' : 'Permintaan kirim ulang ditolak', isi: t.judul, tab: 'tugas', waktu: t.ulang.dijawab }));
   (d.pengumuman || []).forEach(p => out.push({ key: 'pg:' + p.id, jenis: 'umum', judul: 'Pengumuman', isi: p.judul, tab: 'beranda', waktu: p.dibuat }));
   (d.latihan || []).forEach(t => out.push({ key: 'lb:' + t.id, jenis: 'baru', judul: 'Latihan baru', isi: t.judul, tab: 'materi', waktu: t.dibuat || t.tenggat }));
   (d.tanya || []).filter(q => q.milik && q.jawaban).forEach(q => {
@@ -10120,6 +10217,22 @@ const act = {
     const mon = await dialogSusulan_(S.mon.siswa.find(x => x.id === id), 'Izin susulan', '');
     if (mon){ terimaPantau_(mon, [], window.scrollY); toast('Izin susulan tersimpan'); }
   }),
+  aturUlang: (id, status, catatan) => jalan(async () => {
+    const mon = await call('aturKirimUlang', S.user.token, S.mon.tugas.id, id, status, catatan);
+    terimaPantau_(mon, [], window.scrollY); toast(status === 'izin' ? 'Siswa boleh mengirim ulang' : status ? 'Permintaan ditolak' : 'Izin dibatalkan');
+  }),
+  tolakUlang: async id => {
+    let catatan = '';
+    if (await dialogIsi_('Tolak kirim ulang', `<p style="margin:0">Nilai ${esc(S.mon.siswa.find(x => x.id === id).nama)} tidak berubah.</p>
+      <label>Alasan untuk siswa (opsional)<textarea id="kuTolak" rows="3" maxlength="300"></textarea></label>`, () => { catatan = $('#kuTolak').value.trim(); }, 'Tolak')) act.aturUlang(id, 'tolak', catatan);
+  },
+  mintaUlang: id => jalan(async () => {
+    const t = S.sdata.tugas.find(x => x.id === id);
+    if (!await dialogIsi_('Minta kirim ulang', `<p style="margin:0"><b>${esc(t.judul)}</b> sudah dinilai, jadi file baru perlu izin Bu Eka. Nilaimu sekarang tetap berlaku sampai file baru dinilai.</p>
+      <label>Alasan<textarea id="kuAlasan" rows="3" maxlength="500" placeholder="Contoh: saya salah mengirim file"></textarea></label>`,
+      () => call('mintaKirimUlang', S.user.token, id, $('#kuAlasan').value.trim()), 'Kirim permintaan')) return;
+    toast('Permintaan terkirim ke Bu Eka'); S.tabTugas = 'dinilai'; S.fokusTugas = id; sTugas();
+  }),
   cabutSusulan: id => jalan(async () => {
     const mon = await call('aturSusulan', S.user.token, S.mon.tugas.id, id, '');
     terimaPantau_(mon, [], window.scrollY); toast('Izin susulan dicabut');
@@ -10136,7 +10249,7 @@ const act = {
   }),
 
   /* --- kuis: siswa --- */
-  bukaTugas(id){ S.tabTugas = 'belum'; S.fokusTugas = id; go('tugas'); },
+  bukaTugas(id){ const t = S.sdata && S.sdata.tugas.find(x => x.id === id); S.tabTugas = t ? statusSiswa_(t) : 'belum'; S.fokusTugas = id; go('tugas'); },
   pilihFile(id, inp){
     const f = inp.files[0];
     $('#nm_' + id).textContent = f ? f.name + ' · ' + (f.size / 1048576).toFixed(1) + ' MB' : 'Pilih file atau foto';
@@ -10237,7 +10350,7 @@ const act = {
       if (t) S.tabTugas = statusSiswa_(t);
       S.tanyaBuka = i.idSumber; go(i.tab); return;
     }
-    if (i) { if (i.tab === 'tugas' && i.key.slice(0, 2) === 'tb') S.tabTugas = 'belum'; if (i.tab === 'tugas' || i.tab === 'beranda') S.fokusTugas = i.key.split(':')[1]; go(i.tab); } },
+    if (i) { if (i.tab === 'tugas') S.tabTugas = i.key.slice(0, 2) === 'ku' ? 'dinilai' : i.key.slice(0, 2) === 'tb' ? 'belum' : S.tabTugas; if (i.tab === 'tugas' || i.tab === 'beranda') S.fokusTugas = i.key.split(':')[1]; go(i.tab); } },
   /* --- latihan mandiri --- */
   mulaiLatihan(id){
     const t = semuaLatihan_(S.sdata).find(x => x.id === id);
@@ -10568,7 +10681,7 @@ const act = {
       const h = DEMO ? await call('kumpulkan', S.user.token, idT, f.name, f.type, await bacaFile(f))
         : await call('kirimTugas', S.user.token, idT, f);
       rayakan_(); toast('Tugas terkirim' + (h.status === 'Terlambat' ? ' (terlambat)' : ''));
-      S.tabTugas = 'dikirim'; sTugas();
+      S.tabTugas = statusSiswa_(S.sdata.tugas.find(x => x.id === idT)) === 'dinilai' ? 'dinilai' : 'dikirim'; S.fokusTugas = idT; sTugas();
     } finally { btn.disabled = false; }
   }),
 

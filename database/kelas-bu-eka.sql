@@ -412,6 +412,21 @@ alter table public.kumpul add column if not exists oleh uuid references public.s
 -- rubrik: [{"id": "a", "nama": "Ketelitian", "bobot": 2}]. kumpul.rubrik = {"a": 3}, skor 1 sampai 4 tiap kriteria
 alter table public.tugas  add column if not exists rubrik jsonb;
 alter table public.kumpul add column if not exists rubrik jsonb;
+-- kirim ulang tugas yang sudah dinilai. minta = menunggu guru, izin = siswa boleh mengirim file baru, tolak = ditolak,
+-- terkirim = file baru belum dinilai (nilai lama masih berlaku), selesai = file baru sudah dinilai
+create table if not exists public.kirim_ulang (
+  id_tugas  uuid not null references public.tugas(id) on delete cascade,
+  id_siswa  uuid not null references public.siswa(id) on delete cascade,
+  status    text not null check (status in ('minta', 'izin', 'tolak', 'terkirim', 'selesai')),
+  alasan    text not null default '',
+  dibuat    timestamptz not null default now(),
+  catatan   text not null default '',
+  dijawab   timestamptz,
+  dikirim   timestamptz,
+  primary key (id_tugas, id_siswa)
+);
+alter table public.kirim_ulang enable row level security;
+revoke all on public.kirim_ulang from public, anon, authenticated;
 -- [akhir: kolom]
 
 -- ---------------------------------------------------------------------
@@ -625,6 +640,11 @@ begin
               'mulai', public._iso(m.mulai), 'keluar', m.keluar::text, 'detik', m.detik::text) order by m.mulai), '[]'::jsonb)
              from public.kuis_mulai m join public.tugas t on t.id = m.id_tugas join public.kelas k on k.id = t.id_kelas
              where k.id_guru = p_guru and t.tenggat between v_a and v_b),
+    'Ulang', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id_tugas || '|' || r.id_siswa, 'idTugas', r.id_tugas, 'idSiswa', r.id_siswa,
+              'status', r.status, 'alasan', r.alasan, 'dibuat', public._iso(r.dibuat), 'catatan', r.catatan,
+              'dijawab', coalesce(public._iso(r.dijawab), ''), 'dikirim', coalesce(public._iso(r.dikirim), '')) order by r.dibuat), '[]'::jsonb)
+             from public.kirim_ulang r join public.tugas t on t.id = r.id_tugas join public.kelas k on k.id = t.id_kelas
+             where k.id_guru = p_guru and t.tenggat between v_a and v_b),
     'Versi', 2, -- kemampuan database, dibaca aplikasi
     'Materi', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'idGuru', m.id_guru, 'judul', m.judul,
               'deskripsi', m.deskripsi, 'kelas', to_jsonb(m.kelas)::text, 'fileId', m.file_path, 'fileNama', m.file_nama,
@@ -732,6 +752,10 @@ begin
     'Ujian', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id_tugas || '|' || m.id_siswa, 'idTugas', m.id_tugas, 'idSiswa', m.id_siswa,
               'mulai', public._iso(m.mulai), 'keluar', m.keluar::text, 'detik', m.detik::text)), '[]'::jsonb)
              from public.kuis_mulai m where m.id_siswa = s.id_user),
+    'Ulang', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id_tugas || '|' || r.id_siswa, 'idTugas', r.id_tugas, 'idSiswa', r.id_siswa,
+              'status', r.status, 'alasan', r.alasan, 'dibuat', public._iso(r.dibuat), 'catatan', r.catatan,
+              'dijawab', coalesce(public._iso(r.dijawab), ''), 'dikirim', coalesce(public._iso(r.dikirim), ''))), '[]'::jsonb)
+             from public.kirim_ulang r where r.id_siswa = s.id_user),
     'Versi', 2,
     'Materi', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'idGuru', m.id_guru, 'judul', m.judul,
               'deskripsi', m.deskripsi, 'kelas', to_jsonb(m.kelas)::text, 'fileId', m.file_path, 'fileNama', m.file_nama,
@@ -1065,6 +1089,9 @@ begin
       insert into public.kumpul (id_tugas, id_siswa, nilai, komentar, rubrik)
       values (p_tugas, v_sis, v_n, v_k, case when jsonb_typeof(d->'rubrik') = 'object' then d->'rubrik' end);
     end if;
+    -- nilai dikosongkan = kiriman terbuka seperti biasa; nilai disimpan = file kirim ulang sudah dinilai
+    if v_n is null then delete from public.kirim_ulang where id_tugas = p_tugas and id_siswa = v_sis;
+    else update public.kirim_ulang set status = 'selesai' where id_tugas = p_tugas and id_siswa = v_sis and status = 'terkirim'; end if;
   end loop;
   return true;
 end $$;
@@ -1785,7 +1812,7 @@ declare v jsonb := '{}'::jsonb; isi jsonb; n text;
 begin
   foreach n in array array['guru', 'kelas', 'siswa', 'tugas', 'soal', 'kumpul', 'pertemuan', 'absen',
     'jadwal', 'pengumuman', 'materi', 'sikap', 'skor_game', 'soal_game', 'wali_kelas', 'wali_biodata',
-    'wali_harian', 'wali_catatan', 'tanya', 'tanya_balas', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'lab_kerja', 'bank_soal', 'kuis_mulai', 'pelanggaran',
+    'wali_harian', 'wali_catatan', 'tanya', 'tanya_balas', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'lab_kerja', 'bank_soal', 'kuis_mulai', 'kirim_ulang', 'pelanggaran',
     'pelanggaran_jenis'] loop
     continue when to_regclass('public.' || n) is null;
     execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]''::jsonb) from public.%I x', n) into isi;
@@ -1807,6 +1834,72 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------
+--  Kirim ulang tugas yang sudah dinilai
+-- ---------------------------------------------------------------------
+create or replace function public._boleh_ulang(p_tugas uuid, p_siswa uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.kirim_ulang where id_tugas = p_tugas and id_siswa = p_siswa and status in ('izin', 'terkirim'))
+$$;
+
+-- File baru sudah tercatat pada p_siswa. Teman sekelompok yang sudah dinilai dan memakai file lama yang sama ikut mendapat file baru.
+create or replace function public._catat_ulang(p_tugas uuid, p_siswa uuid, p_lama text)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_ids uuid[];
+begin
+  with ubah as (
+    update public.kumpul k set file_path = c.file_path, nama_file = c.nama_file, oleh = c.oleh
+      from public.kumpul c join public.tugas t on t.id = c.id_tugas
+     where c.id_tugas = p_tugas and c.id_siswa = p_siswa and k.id_tugas = p_tugas and k.id_siswa <> p_siswa
+       and k.nilai is not null and k.file_path = p_lama and p_lama <> '' and jsonb_typeof(t.kelompok) = 'array'
+       and exists (select 1 from jsonb_array_elements(t.kelompok) e where e->'anggota' ? p_siswa::text and e->'anggota' ? k.id_siswa::text)
+    returning k.id_siswa)
+  select array_agg(id_siswa) into v_ids from ubah;
+  insert into public.kirim_ulang (id_tugas, id_siswa, status, dikirim)
+  select p_tugas, x, 'terkirim', now() from unnest(array_append(v_ids, p_siswa)) x
+  on conflict (id_tugas, id_siswa) do update set status = 'terkirim', dikirim = now();
+end $$;
+
+create or replace function public.minta_kirim_ulang(p_token text, p_tugas uuid, p_alasan text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token, 'siswa'); v text := trim(coalesce(p_alasan, ''));
+begin
+  if v = '' then raise exception 'Tulis alasannya dulu.'; end if;
+  if length(v) > 500 then raise exception 'Alasan maksimal 500 huruf.'; end if;
+  if not exists (select 1 from public.kumpul c join public.tugas t on t.id = c.id_tugas
+                  where c.id_tugas = p_tugas and c.id_siswa = s.id_user and t.jenis = 'unggah' and c.file_path <> '' and c.nilai is not null) then
+    raise exception 'Kirim ulang hanya untuk file tugas yang sudah dinilai.';
+  end if;
+  insert into public.kirim_ulang as r (id_tugas, id_siswa, status, alasan) values (p_tugas, s.id_user, 'minta', v)
+  on conflict (id_tugas, id_siswa) do update set status = 'minta', alasan = excluded.alasan, dibuat = now(), catatan = '', dijawab = null, dikirim = null
+   where r.status = 'selesai';
+  if not found then raise exception 'Kamu sudah pernah meminta kirim ulang untuk tugas ini.'; end if;
+  return true;
+end $$;
+
+-- p_status: izin (juga bisa tanpa permintaan siswa), tolak, atau kosong = izin dibatalkan
+create or replace function public.atur_kirim_ulang(p_token text, p_tugas uuid, p_siswa uuid, p_status text, p_catatan text default '')
+returns boolean language plpgsql security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token, 'guru'); t public.tugas := public._cek_tugas(s.id_user, p_tugas);
+begin
+  if p_status = 'izin' then
+    if t.jenis <> 'unggah' or not exists (select 1 from public.kumpul where id_tugas = p_tugas and id_siswa = p_siswa and file_path <> '' and nilai is not null) then
+      raise exception 'Kirim ulang hanya untuk file tugas yang sudah dinilai.';
+    end if;
+    insert into public.kirim_ulang as r (id_tugas, id_siswa, status, dijawab) values (p_tugas, p_siswa, 'izin', now())
+    on conflict (id_tugas, id_siswa) do update set status = 'izin', catatan = '', dijawab = now(), dikirim = null where r.status <> 'terkirim';
+  elsif p_status = 'tolak' then
+    update public.kirim_ulang set status = 'tolak', catatan = left(trim(coalesce(p_catatan, '')), 300), dijawab = now()
+     where id_tugas = p_tugas and id_siswa = p_siswa and status = 'minta';
+  elsif coalesce(p_status, '') = '' then
+    delete from public.kirim_ulang where id_tugas = p_tugas and id_siswa = p_siswa and status = 'izin';
+  else
+    raise exception 'Pilihan tidak dikenal.';
+  end if;
+  if not found then raise exception 'Permintaan ini sudah berubah. Buka lagi halaman tugasnya.'; end if;
+  return true;
+end $$;
+
+-- ---------------------------------------------------------------------
 --  File: hanya dipanggil oleh edge function "berkas" (kunci service role)
 -- ---------------------------------------------------------------------
 create or replace function public.izin_berkas(p_token text, p_aksi text, p_data jsonb)
@@ -1822,7 +1915,7 @@ begin
      where tg.id = (p_data->>'idTugas')::uuid and x.id = s.id_user;
     if not found then raise exception 'Tugas tidak ditemukan.'; end if;
     if t.jenis <> 'unggah' then raise exception 'Tugas ini tidak memerlukan unggah file.'; end if;
-    if exists (select 1 from public.kumpul where id_tugas = t.id and id_siswa = s.id_user and nilai is not null) then
+    if exists (select 1 from public.kumpul where id_tugas = t.id and id_siswa = s.id_user and nilai is not null) and not public._boleh_ulang(t.id, s.id_user) then
       raise exception 'Tugas sudah dinilai, tidak bisa dikirim ulang.';
     end if;
     return jsonb_build_object('bucket', 'tugas',
@@ -1851,7 +1944,7 @@ end $$;
 
 create or replace function public.kumpul_file(p_token text, p_tugas uuid, p_path text, p_nama text)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
-declare s public.sesi := public._sesi(p_token, 'siswa'); t public.tugas; c public.kumpul; v_lama text := '';
+declare s public.sesi := public._sesi(p_token, 'siswa'); t public.tugas; c public.kumpul; v_lama text := ''; v_ulang boolean := false;
 begin
   select tg.* into t from public.tugas tg join public.siswa x on public._kelas_pada(x.id, public._semester_dari((tg.tenggat at time zone 'Asia/Jakarta')::date)) = tg.id_kelas
    where tg.id = p_tugas and x.id = s.id_user;
@@ -1865,25 +1958,28 @@ begin
   end if;
   select * into c from public.kumpul where id_tugas = p_tugas and id_siswa = s.id_user for update;
   if found then
-    if c.nilai is not null then raise exception 'Tugas sudah dinilai, tidak bisa dikirim ulang.'; end if;
+    v_ulang := c.nilai is not null;
+    if v_ulang and not public._boleh_ulang(p_tugas, s.id_user) then raise exception 'Tugas sudah dinilai, tidak bisa dikirim ulang.'; end if;
     v_lama := c.file_path;
-    update public.kumpul set file_path = p_path, nama_file = left(coalesce(nullif(p_nama, ''), 'tugas'), 120), waktu = now(), oleh = s.id_user
+    update public.kumpul set file_path = p_path, nama_file = left(coalesce(nullif(p_nama, ''), 'tugas'), 120), oleh = s.id_user,
+           waktu = case when v_ulang then waktu else now() end -- kirim ulang seizin guru tidak dihitung terlambat
      where id = c.id;
   else
     insert into public.kumpul (id_tugas, id_siswa, file_path, nama_file, oleh)
     values (p_tugas, s.id_user, p_path, left(coalesce(nullif(p_nama, ''), 'tugas'), 120), s.id_user);
   end if;
+  if v_ulang then perform public._catat_ulang(p_tugas, s.id_user, v_lama); end if;
   perform public._bagi_kelompok(p_tugas, s.id_user);
   -- file lama tidak dihapus bila masih tercatat pada anggota lain yang sudah dinilai
   if exists (select 1 from public.kumpul where id_tugas = p_tugas and file_path = v_lama) then v_lama := ''; end if;
   return jsonb_build_object('waktu', public._iso(now()),
-    'status', case when now() > t.tenggat then 'Terlambat' else 'Tepat waktu' end, 'lama', v_lama);
+    'status', case when (case when v_ulang then c.waktu else now() end) > t.tenggat then 'Terlambat' else 'Tepat waktu' end, 'lama', v_lama);
 end $$;
 
 -- Siswa selesai mengunggah ke Google Drive (dipanggil oleh Apps Script penyimpanan Drive)
 create or replace function public.kumpul_drive(p_token text, p_tugas uuid, p_file text, p_nama text)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
-declare s public.sesi := public._sesi(p_token, 'siswa'); t public.tugas; c public.kumpul; v_lama text := '';
+declare s public.sesi := public._sesi(p_token, 'siswa'); t public.tugas; c public.kumpul; v_lama text := ''; v_ulang boolean := false;
 begin
   if coalesce(p_file, '') !~ '^[A-Za-z0-9_-]{10,}$' then raise exception 'Berkas tidak valid.'; end if;
   select tg.* into t from public.tugas tg join public.siswa x on public._kelas_pada(x.id, public._semester_dari((tg.tenggat at time zone 'Asia/Jakarta')::date)) = tg.id_kelas
@@ -1892,19 +1988,22 @@ begin
   if t.jenis <> 'unggah' then raise exception 'Tugas ini tidak memerlukan unggah file.'; end if;
   select * into c from public.kumpul where id_tugas = p_tugas and id_siswa = s.id_user for update;
   if found then
-    if c.nilai is not null then raise exception 'Tugas sudah dinilai, tidak bisa dikirim ulang.'; end if;
+    v_ulang := c.nilai is not null;
+    if v_ulang and not public._boleh_ulang(p_tugas, s.id_user) then raise exception 'Tugas sudah dinilai, tidak bisa dikirim ulang.'; end if;
     v_lama := c.file_path;
-    update public.kumpul set file_path = 'drive:' || p_file, nama_file = left(coalesce(nullif(p_nama, ''), 'tugas'), 120), waktu = now(), oleh = s.id_user
+    update public.kumpul set file_path = 'drive:' || p_file, nama_file = left(coalesce(nullif(p_nama, ''), 'tugas'), 120), oleh = s.id_user,
+           waktu = case when v_ulang then waktu else now() end -- kirim ulang seizin guru tidak dihitung terlambat
      where id = c.id;
   else
     insert into public.kumpul (id_tugas, id_siswa, file_path, nama_file, oleh)
     values (p_tugas, s.id_user, 'drive:' || p_file, left(coalesce(nullif(p_nama, ''), 'tugas'), 120), s.id_user);
   end if;
+  if v_ulang then perform public._catat_ulang(p_tugas, s.id_user, v_lama); end if;
   perform public._bagi_kelompok(p_tugas, s.id_user);
   -- file lama tidak dihapus bila masih tercatat pada anggota lain yang sudah dinilai
   if exists (select 1 from public.kumpul where id_tugas = p_tugas and file_path = v_lama) then v_lama := ''; end if;
   return jsonb_build_object('waktu', public._iso(now()),
-    'status', case when now() > t.tenggat then 'Terlambat' else 'Tepat waktu' end, 'lama', v_lama);
+    'status', case when (case when v_ulang then c.waktu else now() end) > t.tenggat then 'Terlambat' else 'Tepat waktu' end, 'lama', v_lama);
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -2749,7 +2848,7 @@ begin
   for f in select format('public.%I', c.relname) t from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and c.relname in (
       'guru', 'kelas', 'siswa', 'tugas', 'soal', 'kumpul', 'pertemuan', 'absen', 'jadwal', 'pengumuman', 'materi', 'sikap', 'sesi', 'gagal_login', 'perangkat',
       'skor_game', 'soal_game', 'lab_kerja', 'wali_kelas', 'wali_biodata', 'wali_harian', 'wali_catatan', 'tanya', 'tanya_balas', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'aktif_siswa',
-      'bank_soal', 'gambar_soal', 'kuis_mulai') loop
+      'bank_soal', 'gambar_soal', 'kuis_mulai', 'kirim_ulang') loop
     execute format('alter table %s enable row level security', f.t);
     execute format('revoke all on %s from public, anon, authenticated', f.t);
   end loop;
@@ -2763,7 +2862,7 @@ begin
               'simpan_pengumuman', 'hapus_pengumuman', 'simpan_materi', 'hapus_materi', 'simpan_sikap', 'hapus_sikap',
               'simpan_profil', 'data_diri', 'simpan_diri', 'ubah_profil_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'data_lab', 'simpan_lab', 'simpan_soal_game', 'atur_papan_skor',
               'data_deskripsi', 'simpan_deskripsi', 'data_wali', 'atur_wali', 'simpan_info_wali', 'simpan_biodata', 'simpan_harian_wali', 'hapus_harian_wali',
-              'simpan_catatan_wali', 'hapus_catatan_wali', 'data_tanya', 'kirim_tanya', 'jawab_tanya', 'hapus_tanya', 'balas_tanya', 'ubah_balasan', 'hapus_balasan', 'detak_siswa', 'siswa_online',
+              'simpan_catatan_wali', 'hapus_catatan_wali', 'data_tanya', 'kirim_tanya', 'jawab_tanya', 'hapus_tanya', 'balas_tanya', 'ubah_balasan', 'hapus_balasan', 'minta_kirim_ulang', 'atur_kirim_ulang', 'detak_siswa', 'siswa_online',
               'data_tukin', 'simpan_tukin', 'cadangan_guru', 'reset_data_demo', 'reset_demo',
               'ekspor_semua', 'izin_berkas', 'kumpul_file', 'kumpul_drive')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
