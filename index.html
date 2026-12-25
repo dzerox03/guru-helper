@@ -1296,10 +1296,20 @@ body.layar-game #toast{bottom:auto!important;top:72px}
   .layar-game .g-organ{grid-template-columns:minmax(0,1.1fr) minmax(260px,1fr)}.layar-game .organ-wadah{max-width:min(100%,calc((var(--tg) - 100px)*.914))}.organ-sisi{align-self:center}
   .layar-game .g-kebun{grid-template-columns:1fr 1fr;align-items:center}.g-kebun>.umpan{grid-column:1/-1}
 }
+/* Ikan Lapar */
+.layar-game .g-ikan{max-width:1200px;height:calc(var(--tg) - 20px)}.g-ikan .lr-wadah{flex:1;min-height:200px}.g-ikan .lr-wadah>canvas{position:absolute;inset:0}
+.mi-rantai{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px 6px;margin:0 auto 10px;width:100%;max-width:640px;background:var(--card);color:var(--ink);border-radius:16px;padding:6px 8px 8px;box-shadow:0 3px 0 rgba(0,0,0,.16)}
+.mi-rantai>div{text-align:center;opacity:.5}.mi-rantai>.bisa{opacity:1}.mi-rantai canvas{display:block;width:34px;height:34px;margin:0 auto}.mi-rantai small{display:block;font-size:12px;line-height:1.15;font-weight:700;overflow-wrap:anywhere}
+.mi-rantai>div{position:relative}@media (max-width:430px){.mi-rantai small{font-size:11px;letter-spacing:-.2px}}.mi-rantai>[data-t]::before{content:"⚠";position:absolute;left:4px;top:0;font-size:13px;line-height:1}.mi-rantai>.bisa::before{content:"✓"!important;color:var(--ok);font-weight:800}
+.mi-rantai>.mi-tumbuh{grid-column:1/-1;opacity:1;height:11px;border-radius:9px;background:var(--mute-soft);overflow:hidden}.mi-tumbuh i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(#7bee9b,#22a852);transition:width .25s}
+.mi-lesat{position:absolute;right:14px;bottom:14px;width:78px;height:78px;border:3px solid #fff;border-radius:50%;background:rgba(15,35,70,.55);color:#fff;font:700 13px/1 var(--judul);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;opacity:.65}.mi-lesat b{display:block;font-size:28px;line-height:.8;margin-bottom:5px}.mi-lesat.siap{background:linear-gradient(#ffe26b,#ffb520);color:#4a2500;opacity:.92}.mi-lesat:active{transform:scale(.94)}
+.mi-bab summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font:700 17px/1.2 var(--judul);list-style:none}.mi-bab summary::-webkit-details-marker{display:none}.mi-bab summary small{margin-left:auto;font-size:13px;font-weight:600;color:var(--muted)}.mi-bab summary::after{content:"›";font-size:22px;color:var(--muted);transition:transform .2s}.mi-bab[open] summary::after{transform:rotate(90deg)}
+.lr-tutup .mi-aku{display:block;width:112px!important;height:84px;object-fit:cover;margin:0 auto}
 /* HP yang diputar mendatar */
 @media (orientation:landscape) and (max-height:520px) and (min-width:640px){
   .g-sel .lr-soal{position:absolute;z-index:2;top:64px;left:50%;transform:translateX(-50%);width:62%;min-height:0;padding:6px 10px;font-size:14px;opacity:.94}.g-sel .lr-soal div{margin-top:4px}.g-sel .lr-soal span{padding:4px 2px}
   .layar-game .g-sel{position:relative}.layar-game .lr-tombol{position:absolute;bottom:12px;left:12px;right:12px;width:auto;max-width:none;margin:0;display:flex;justify-content:space-between;pointer-events:none}.layar-game .lr-tombol button{pointer-events:auto;width:86px;opacity:.85}.layar-game .lr-tombol button:nth-child(2){order:3;margin-left:auto;margin-right:10px;width:120px}.layar-game .lr-tombol button:nth-child(3){order:2;margin-left:10px}
+  .mi-rantai{margin-bottom:6px;padding:3px 8px 5px;max-width:560px}.mi-rantai>div:not(.mi-tumbuh){display:flex;align-items:center;justify-content:center;gap:4px}.mi-rantai canvas{width:24px;height:24px;margin:0;flex:none}.mi-rantai>.mi-tumbuh{height:7px}.g-ikan .lr-wadah{min-height:150px}.lr-tutup .mi-aku{display:none}.mi-lesat{width:66px;height:66px}
   .layar-game .bermain>.g-ruang{min-height:0}.layar-game .g-imun>.g-ruang{grid-row:2/4}.g-imun .im-ket,.g-memori.bermain>p{display:none}.layar-game .memori{grid-auto-rows:minmax(74px,1fr)}.memori button{min-height:74px}.layar-game .organ-wadah{min-width:0}
   .layar-game .g-kata{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1fr);max-width:900px;column-gap:12px;align-content:start}.g-kata>.tebak-maju{grid-column:1/-1}.g-kata .ketik{align-self:center}
   .kl-info{margin-bottom:8px;min-height:32px;padding:4px 10px!important}.kl-tumpuk{min-height:110px}.layar-game .kilat{min-height:0;padding:10px 18px}.layar-game #main .kl-jawab .btn{min-height:54px}.layar-game .bunga{height:92px}.layar-game #main .tebak-kartu{padding:8px 12px}.tebak-kartu p{margin:4px 0 8px!important}
@@ -8457,9 +8467,10 @@ const PETAK_GAME = [
   ['kilat', '#c2410c', 'Pilih materi, jawab dalam 60 detik'],
   ['pilah', '#4d7c0f', 'Masukkan ke kelompoknya'],
   ['kebun', '#166534', 'Pilih tanaman, rawat tiap hari'],
-  ['pertahanan', '#1d4ed8', 'Lawan kuman, level demi level']
+  ['pertahanan', '#1d4ed8', 'Lawan kuman, level demi level'],
+  ['ikan', '#0369a1', 'Makan yang kecil, hindari yang besar']
 ];
-const BERKAS_GRAFIS = 'grafis.js?v=1'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+const BERKAS_GRAFIS = 'grafis.js?v=2'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
 async function sGame(){
   await Promise.all([muatGame_(), muatSkrip_(BERKAS_GRAFIS, 'Game belum bisa dimuat.')]);
   S.game = null;
@@ -8471,7 +8482,7 @@ async function sGame(){
       <p class="small muted">Belajar sambil bermain. Skor tidak masuk nilai.</p>
       <label for="gTopik" style="margin-top:0">Topik</label>
       <select id="gTopik" onchange="S.topikGame=this.value">${daftar.map(t => `<option value="${t[0]}" ${t[0] === topik ? 'selected' : ''}>${esc(t[1])}</option>`).join('')}</select>
-      <div class="small muted" style="margin-top:6px">Teka-teki silang, Lari Sel, Tebak Kata, Kartu Memori, dan Benar atau Salah punya pilihan materi sendiri. Labirin Sel, Pasang Organ, Rantai Makanan, dan Pilah Makhluk Hidup memakai isi sendiri. Kebun Mini memakai soal campuran.</div></div>
+      <div class="small muted" style="margin-top:6px">Teka-teki silang, Lari Sel, Tebak Kata, Kartu Memori, dan Benar atau Salah punya pilihan materi sendiri. Labirin Sel, Pasang Organ, Rantai Makanan, Pilah Makhluk Hidup, dan Ikan Lapar memakai isi sendiri. Kebun Mini memakai soal campuran.</div></div>
     <div class="grid-game">${PETAK_GAME.map(([id, warna, ket]) => `<button class="petak" onclick="act.mainGame('${id}')"><span class="g-gambar" style="background:linear-gradient(160deg,rgba(255,255,255,.35),rgba(255,255,255,0) 55%),${warna}">${sampul_(id)}</span>
       <span class="g-isi"><b>${NAMA_GAME[id]}</b><small>${ket}</small>${st[id] && st[id].kali ? `<small>${gambarBintang_(bintang_(id, st[id].terbaik))} ${st[id].terbaik}</small>` : '<small class="muted">Belum dimainkan</small>'}</span></button>`).join('')}</div>
     <div class="card" style="margin-top:14px"><div class="item-head"><h2>Papan skor kelas</h2>${d.gagal || !d.papan ? '' : pilihPapan_(S.papanS || '', "S.papanS=this.value;$('#papanIsi').innerHTML=isiPapan_(S.dgame,this.value,S.user.id,10)")}</div>
@@ -9000,7 +9011,7 @@ function lukaLari_(teks){
 const aksiGame = {
   mainGame(id){
     setCrumb('Game'); jejak_('game/'); S.game = null; bukaPanggung_(id); window.scrollTo(0, 0);
-    ({ tts: pilihTTS, lari: pilihLari, kata: pilihTebak, organ: pilihOrgan, ekosistem: pilihRantai, memori: pilihMemori, kilat: pilihKilat, pilah: mulaiPilah, kebun: mulaiKebun, pertahanan: bukaImun, labirin: mulaiLabirin })[id]();
+    ({ tts: pilihTTS, lari: pilihLari, kata: pilihTebak, organ: pilihOrgan, ekosistem: pilihRantai, memori: pilihMemori, kilat: pilihKilat, pilah: mulaiPilah, kebun: mulaiKebun, pertahanan: bukaImun, labirin: mulaiLabirin, ikan: bukaIkan })[id]();
   },
   ttsBaru: () => jalan(async () => {
     if (!await tanya('Buat teka-teki baru? Isian yang sekarang akan hilang.')) return;
@@ -9787,6 +9798,24 @@ async function bukaImun(){
   pilihImun();
 }
 
+/* ---------- Ikan Lapar ---------- */
+/* Permainannya ada di ikan.js, soalnya di ikan-soal.js. */
+const BERKAS_IKAN = ['ikan-soal.js?v=1', BERKAS_IMUN[0], 'ikan.js?v=2']; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+async function bukaIkan(){
+  S.game = null;
+  const tunggu = BERKAS_IKAN.map(b => muatSkrip_(b, 'Ikan Lapar belum bisa dimuat.')).filter(Boolean);
+  if (tunggu.length) {
+    main.innerHTML = MUAT_;
+    const langkah = LANGKAH;
+    try { await Promise.all(tunggu); } catch (e) {
+      if (langkah === LANGKAH) main.innerHTML = `<div class="g-tebak">${kepalaGame_('Ikan Lapar', '', '#0369a1')}<div class="card"><p>${esc(e.message)} Periksa koneksi internet, lalu coba lagi.</p><button class="btn" onclick="act.mainGame('ikan')">Coba lagi</button></div></div>`;
+      return;
+    }
+    if (langkah !== LANGKAH) return; // siswa sudah pindah halaman
+  }
+  pilihIkan();
+}
+
 /* ---------- Kendali game bagian 2 ---------- */
 Object.assign(aksiGame, {
   organPilih(n){ const G = S.game; G.pilih = G.pilih === n ? '' : n; renderOrgan(); },
@@ -9919,8 +9948,8 @@ Object.assign(aksiGame, {
 });
 
 /* ---------- Papan skor kelas ---------- */
-const NAMA_GAME = { tts: 'Teka-teki silang', lari: 'Lari Sel', kata: 'Tebak Kata', organ: 'Pasang Organ', ekosistem: 'Rantai Makanan', memori: 'Kartu Memori', kilat: 'Benar atau Salah', pilah: 'Pilah Makhluk Hidup', kebun: 'Kebun Mini', pertahanan: 'Pertahanan Tubuh', labirin: 'Labirin Sel' };
-const BINTANG = { tts: [50, 75, 95], lari: [150, 350, 700], kata: [50, 300, 1000], organ: [300, 8000, 30000], ekosistem: [60, 500, 2000], memori: [40, 65, 85], kilat: [60, 140, 220], pilah: [100, 220, 400], kebun: [3, 10, 25], pertahanan: [300, 1500, 3500], labirin: [150, 400, 800] };
+const NAMA_GAME = { tts: 'Teka-teki silang', lari: 'Lari Sel', kata: 'Tebak Kata', organ: 'Pasang Organ', ekosistem: 'Rantai Makanan', memori: 'Kartu Memori', kilat: 'Benar atau Salah', pilah: 'Pilah Makhluk Hidup', kebun: 'Kebun Mini', pertahanan: 'Pertahanan Tubuh', labirin: 'Labirin Sel', ikan: 'Ikan Lapar' };
+const BINTANG = { tts: [50, 75, 95], lari: [150, 350, 700], kata: [50, 300, 1000], organ: [300, 8000, 30000], ekosistem: [60, 500, 2000], memori: [40, 65, 85], kilat: [60, 140, 220], pilah: [100, 220, 400], kebun: [3, 10, 25], pertahanan: [300, 1500, 3500], labirin: [150, 400, 800], ikan: [200, 4000, 20000] };
 const bintang_ = (g, skor) => BINTANG[g].filter(b => skor >= b).length;
 const jumlahBintang_ = skor => Object.keys(skor || {}).reduce((a, g) => a + (BINTANG[g] ? bintang_(g, skor[g].terbaik) : 0), 0);
 const jumlahMain_ = skor => Object.keys(skor || {}).reduce((a, g) => a + (NAMA_GAME[g] ? skor[g].kali : 0), 0); // nilai Lab Virtual (pk…) tidak dihitung
