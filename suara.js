@@ -9,63 +9,72 @@
      bag = bagian lagu: a = akor tiap birama (angka = tingkat nada; ':7' tambah nada ketujuh, ':s' sus4, ':M' terts dinaikkan)
                         m = melodi, birama dipisah '|'. Angka = tingkat nada, ' naik satu oktaf, , turun satu oktaf, # dan b setengah nada,
                             '-' nada ditahan, '.' diam. Panjang tiap tanda = birama dibagi banyaknya tanda.
-     urut = urutan bagian, alat = alat musik melodi, om = oktaf melodi
+     urut = urutan bagian, alat = alat musik melodi, om = oktaf melodi, vm = keras melodi
      iring = pengiring: [alat, pola, oktaf, keras]; angka di pola = nada akor ke-n, 'x' = seluruh akor. bas = [alat, pola, keras]
      tabuh = [alat, pola, keras]: x keras, o pelan
      alam = suara alam acak: [nama, jeda terpendek, jeda terpanjang, keras]; gema = banyaknya gaung; vol = penyeimbang keras antarlagu */
 const SUARA = (() => {
   const SR = 22050, SKALA = { mayor: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], lidia: [0, 2, 4, 6, 7, 9, 11], dorian: [0, 2, 3, 5, 7, 9, 10] };
 
-  /* ---------- Lagu tema (lembut) ---------- */
+  /* ---------- Lagu tema: menemani belajar ----------
+     Permintaan Maulana: tenang dan membuat fokus, tidak ramai, tetapi tidak membuat mengantuk. Jadi temponya sedang (94-104) dan iramanya tetap,
+     melodinya jarang dan pelan, dan satu dari empat bagian hanya berisi pengiring (J). */
+  const JEDA_MELODI = '.|.|.|.|.|.|.|.';
   const LAGU = {
-    // sape' Dayak: petikan lima nada di atas dengung yang tenang
-    hutan: { bpm: 74, k: 4, dasar: 62, skala: 'mayor', gema: .35, vol: .9, alat: ['sape', 'suling'], om: 0, urut: 'ABAB', sela: 1,
+    // bergaya musik Dayak: petikan sape' lima nada, deretan gong kecil (kelentangan), gong besar, dan gendang pelan
+    hutan: { bpm: 98, k: 4, dasar: 62, skala: 'mayor', gema: .25, vol: 1.3, alat: ['sape', 'kelentang'], om: 0, vm: .28, urut: 'ABAJ',
       bag: {
-        A: { a: '1 1 6 6 4 1 5 1', m: "5 - 6 5 3 - 5 -|6 5 3 2 1 - - .|1 2 3 - 5 3 2 3|6, - 1 2 3 - - .|6 - 1' 6 5 - 6 -|5 3 2 3 5 - - .|2 - 3 5 2 3 1 2|1 - - - . . . ." },
-        B: { a: '4 1 5 6 4 1 5 1', m: "1' - 6 - 5 6 5 3|5 - 3 2 3 - - .|2 - 3 5 6 - 5 -|3 5 6 1' 6 - - .|6 - 1' - 2' 1' 6 5|5 - 3 5 1' - - .|5 6 5 3 2 3 2 -|1 - - - - . . ." }
+        A: { a: '1 1 6 1 4 1 5 1', m: "5 - - - 6 1' 6 5 3 - - - . . . .|5 - 6 5 3 - 2 1|6, - 1 2 3 - . .|3 . 2 1 1 - . .|6 - - - 1' 2' 1' 6 5 - - - . . . .|3 - 5 3 1 - . .|2 - 3 5 2 3 1 2|1 - . . . . . ." },
+        B: { a: '4 1 5 6 4 1 5 1', m: "1' - . 6 5 - . .|5 - . 3 5 - . .|2 - 3 5 6 - . .|6 - 5 3 6 - . .|1' - . 2' 1' - 6 .|5 - 3 5 3 - . .|5 . 3 . 2 . 3 .|1 - - - . . . ." },
+        J: { a: '1 1 6 1 4 1 5 1', m: JEDA_MELODI }
       },
-      iring: [['sape', '0 . 2 1 . 2 1 .', -1, .2], ['pad', 'x - - -', -1, .1]], bas: ['bas', '0 - - -', .3], tabuh: [['gendang', 'x..o..o.', .16], ['kerincing', '..o...o.', .07]],
-      alam: [['burung', 5, 13, .1], ['jangkrik', 7, 16, .035]] },
-    // petikan gitar dan kalimba seperti pagi di taman
-    taman: { bpm: 80, k: 4, dasar: 67, skala: 'mayor', gema: .3, vol: .78, alat: ['kalimba', 'suling'], om: 0, urut: 'ABAB', sela: 1,
+      iring: [['sape', '0 . 1 0 2 . 1 .', -1, .17], ['kelentang', '0 . . 2 . . 1 .', 0, .06]], bas: ['gong', '0 - - - 1 - - -', .26], tabuh: [['gendang', 'x..o..x.', .17], ['kerincing', '..o...o.', .05]],
+      alam: [['burung', 8, 18, .06]] },
+    // petikan gitar yang cerah di taman
+    taman: { bpm: 102, k: 4, dasar: 67, skala: 'mayor', gema: .22, vol: 1, alat: ['kalimba', 'vibra'], om: 0, vm: .28, urut: 'ABAJ',
       bag: {
-        A: { a: '1 5 6 3 4 1 4 5', m: "3 - - 2 1 - 2 3|2 - - . 5 - 4 2|1 - - 7, 6, - 7, 1|7, - - - . . . .|6, - 1 - 4 - 3 4|5 - 3 - 1 - - .|4 - 3 - 2 - 1 -|2 - - - - . . ." },
-        B: { a: '4 5 3 6 2 5 1 1', m: "6 - 5 4 6 - 1' -|7 - 5 - 2 - - .|5 - 4 3 5 - 7 -|1' - 6 - 3 - - .|4 - 3 2 4 - 6 -|5 - 4 - 2 - 7, -|1 - - 3 5 - 3 -|1 - - - . . . ." }
+        A: { a: '1 5 6 4 1 5 4 5', m: "5 - . 3 5 - . .|5 - . 4 2 - . .|3 - . 5 6 - 5 .|4 - - - . . . .|5 - . 3 1' - . .|7 - . 5 2 - . .|4 - 6 - 1' - 6 .|5 - - - . . . ." },
+        B: { a: '4 1 5 6 4 5 1 1', m: "6 - 5 4 6 - . .|5 - 4 3 5 - . .|2 - 3 4 5 - 7 .|6 - - - . . . .|1' - 6 4 6 - . .|7 - 5 - 2' - . .|1' - . 5 3 - 5 .|1' - - - . . . ." },
+        J: { a: '1 5 6 4 1 5 4 5', m: JEDA_MELODI }
       },
-      iring: [['petik', '0 1 2 3 2 1 2 1', -1, .24], ['pad', 'x - - -', -1, .07]], bas: ['bas', '0 - 1 -', .24], tabuh: [],
-      alam: [['burung', 3, 9, .12]] },
-    // alunan ombak: akor lebar dan vibrafon yang jarang
-    laut: { bpm: 62, k: 4, dasar: 64, skala: 'mayor', gema: .55, vol: .85, alat: ['vibra', 'celesta'], om: 0, urut: 'AB', sela: 1,
+      iring: [['petik', '0 2 1 2 3 2 1 2', -1, .2]], bas: ['bas', '0 - - . 1 - . .', .3], tabuh: [['tendang', 'x...o...', .13], ['kerincing', '..x...x.', .06]],
+      alam: [['burung', 6, 15, .08]] },
+    // gelembung bernada yang naik beriringan, di atas ombak jauh
+    laut: { bpm: 96, k: 4, dasar: 64, skala: 'mayor', gema: .32, vol: 1.15, alat: ['vibra', 'marimba'], om: 0, vm: .28, urut: 'ABAJ',
       bag: {
-        A: { a: '1:7 4:7 1:7 4:7 6:7 2:7 4:7 5:s', m: "5 - - - 7 - - -|6 - - - - - 3 -|5 - - - 3 - - -|1 - - - . . . .|3 - - 5 1' - - -|6 - - - 4 - - -|3 - - 4 6 - - -|5 - - - - - . ." },
-        B: { a: '6:7 3:7 4:7 1:7 2:7 3:7 4:7 5', m: "1' - - 7 5 - - -|7 - - - 3 - - .|6 - - 5 3 - - -|5 - - - - - . .|4 - - 6 1' - - -|7 - - - 5 - - .|6 - 5 - 3 - 1 -|2 - - - - - . ." }
+        A: { a: '1 4 6 5 1 4 2 5', m: "3 - . 5 3 - . .|6 - . 4 6 - . .|6 - . 1' 3' - . .|2' - - - . . . .|5 - . 3 5 - 1' .|6 - . 4 1' - . .|6 - 4 - 2 - 4 .|5 - - - . . . ." },
+        B: { a: '4 5 3 6 2 5 1 1', m: "1' - . 6 4 - . .|7 - . 5 2' - . .|7 - . 5 3 - 5 .|6 - - - . . . .|4 - . 6 1' - . .|7 - . 5 2 - . .|3 - . 5 1' - 5 .|3 - - - . . . ." },
+        J: { a: '1 4 6 5 1 4 2 5', m: JEDA_MELODI }
       },
-      iring: [['pad', 'x - - -', -1, .17], ['vibra', '0 1 2 3 4 3 2 1', -1, .12]], bas: ['bas', '0 - - -', .26], tabuh: [],
-      alam: [['ombak', 7, 10, .2], ['gelembung', 3, 9, .1]] },
-    // melayang di dalam sitoplasma, dengan denyut halus
-    sel: { bpm: 68, k: 4, dasar: 65, skala: 'lidia', gema: .5, vol: .9, alat: ['celesta', 'epiano'], om: 0, urut: 'AB', sela: 1,
+      iring: [['gelembung', '0 . 2 1 . 3 2 . 0 1 2 . 3 . 4 .', 0, .2], ['gelembung', '. . . 1 . . 0 .', -1, .16]], bas: ['bas', '0 - - . 1 - . .', .3], tabuh: [['tendang', 'x...o...', .12], ['kerincing', '..o...o.', .05]],
+      alam: [['gelembung', 2, 6, .1], ['ombak', 10, 16, .09]] },
+    // denyut sel yang teratur dengan piano listrik
+    sel: { bpm: 100, k: 4, dasar: 65, skala: 'lidia', gema: .28, vol: 1, alat: ['epiano', 'celesta'], om: 0, vm: .28, urut: 'ABAJ',
       bag: {
-        A: { a: '1:7 2 7 6 1:7 2 6 2', m: "5 - - 3 7 - - -|6 - - 4 2 - - -|4 - - 2 7, - - -|1 - - 3 - - . .|3 - 5 - 7 - 1' -|2' - - - 6 - - -|1' - - 6 3 - - -|4 - - - 2 - . ." },
-        B: { a: '6 2 3 7 6 2 1:7 1:7', m: "3 - 6 - 1' - - -|2' - - 6 4 - - .|5 - 7 - 3 - - -|4 - - - - . . .|6 - - 1' 3' - - -|2' - 1' - 6 - 4 -|5 - - - 3 - - -|7, - - - - . . ." }
+        A: { a: '1 2 7 6 1 2 6 2', m: "5 - . 3 7 - . .|6 - . 4 2' - . .|7 - . 4 2 - 4 .|3 - - - . . . .|5 - . 7 1' - 7 .|6 - . 4 6 - . .|1' - . 6 3 - 6 .|4 - - - . . . ." },
+        B: { a: '6 2 3 7 6 2 1 1', m: "3 - . 6 1' - . .|2' - . 6 4 - . .|5 - . 7 3' - 7 .|2' - - - . . . .|1' - . 6 3' - . .|2' - . 1' 6 - 4 .|5 - . 3 5 - 7 .|5 - - - . . . ." },
+        J: { a: '1 2 7 6 1 2 6 2', m: JEDA_MELODI }
       },
-      iring: [['epiano', '0 . 2 . 1 . 3 .', -1, .16], ['pad', 'x - - -', -1, .13]], bas: ['bas', '0 - - -', .26], tabuh: [['jantung', 'x...x...', .13]],
-      alam: [['gelembung', 2, 7, .1]] },
+      iring: [['kalimba', '0 1 2 . 3 2 1 .', 0, .14], ['pad', 'x - - -', -1, .05]], bas: ['bas', '0 - - . 0 - 1 -', .3], tabuh: [['jantung', 'x...o...', .17], ['desah', '..x...x.', .04]],
+      alam: [['gelembung', 5, 12, .07]] },
     // pola marimba berulang seperti untai DNA
-    lab: { bpm: 90, k: 4, dasar: 60, skala: 'mayor', gema: .28, vol: .78, alat: ['epiano', 'vibra'], om: 0, urut: 'AABA', sela: 1,
+    lab: { bpm: 104, k: 4, dasar: 60, skala: 'mayor', gema: .2, vol: 1, alat: ['vibra', 'epiano'], om: 0, vm: .28, urut: 'ABAJ',
       bag: {
-        A: { a: '2:7 5 1:7 6 2:7 5 1:7 6', m: "1' - 6 4 - 6 - .|7 - 5 2 - 5 - .|5 - 3 7, - 3 - .|3 - 1 6, - - - .|4 - 6 1' - 2' - .|7 - - 5 - 2 - .|3 - 5 - 7 - 5 -|6 - - - . . . ." },
-        B: { a: '4:7 3:7 2:7 1:7 4:7 3:7 2:7 5', m: "3' - - 1' - 6 - .|2' - - 7 - 5 - .|1' - - 6 - 4 - .|7 - - 5 - - . .|6 - 1' - 3' - 1' -|7 - 5 - 3 - 5 -|4 - 6 - 1' - 6 -|5 - - - 2 - - ." }
+        A: { a: '2:7 5 1:7 6 2:7 5 1:7 6', m: "4 - . 6 1' - . .|7 - . 5 2 - . .|5 - . 3 7 - 5 .|6 - - - . . . .|1' - . 6 4 - 6 .|7 - . 2' 5 - . .|3 - . 5 7 - 5 .|6 - - - . . . ." },
+        B: { a: '4 5 3 6 2 5 1 1', m: "6 - . 4 1' - . .|7 - . 5 2' - . .|7 - . 5 3 - 5 .|6 - - - . . . .|6 - . 4 2 - 4 .|5 - . 7 2' - 7 .|1' - . 5 3 - . .|5 - - - . . . ." },
+        J: { a: '2:7 5 1:7 6 2:7 5 1:7 6', m: JEDA_MELODI }
       },
-      iring: [['marimba', '0 . 2 3 . 2 1 . 3 . 2 0 . 2 3 .', 0, .17], ['pad', 'x - - -', -1, .07]], bas: ['bas', '0 - . 0 - - 1 -', .28], tabuh: [['kerincing', '..o...o.', .07], ['balok', '......o.', .06]],
-      alam: [['denting', 5, 12, .05], ['gelembung', 5, 12, .07]] },
-    // tetes embun dan makhluk kecil di dalam stoples
-    terarium: { bpm: 84, k: 3, dasar: 69, skala: 'mayor', gema: .4, vol: 1, alat: ['kalimba', 'celesta'], om: 0, urut: 'ABAB', sela: 1,
+      iring: [['marimba', '0 . 2 3 . 2 1 . 3 . 2 0 . 2 3 .', 0, .16]], bas: ['bas', '0 - . 0 1 - . .', .32], tabuh: [['tendang', 'x....x..', .15], ['sikat', '..x...x.', .05], ['desah', 'x.x.x.x.', .03]],
+      alam: [['denting', 9, 18, .03]] },
+    // langkah kecil di antara lumut dan tetes embun
+    terarium: { bpm: 98, k: 4, dasar: 69, skala: 'mayor', gema: .28, vol: 1.12, alat: ['kalimba', 'vibra'], om: 0, vm: .28, urut: 'ABAJ',
       bag: {
-        A: { a: '1 3 4 1 2 5 1 5', m: "5 - 3 - 5 -|7 - 5 - - .|6 - 4 - 1' -|5 - - - - .|4 - 6 - 4 -|2 - 5 - - .|3 - 2 - 1 -|2 - - - . ." },
-        B: { a: '4 1 2 6 4 1 5 1', m: "6 5 4 - 1' -|5 - 3 - - .|4 3 2 - 6 -|3 - 1 - - .|6 - 1' - 6 -|5 - 3 - 1 -|2 - 3 - 2 -|1 - - - - ." }
+        A: { a: '1 4 1 5 1 4 5 1', m: "5 - . 3 5 - . .|6 - . 4 1' - . .|5 - 3 - 1 - 3 .|2 - - - . . . .|3 - . 5 1' - . .|6 - . 1' 4 - 6 .|5 - . 7 2' - 7 .|1' - - - . . . ." },
+        B: { a: '4 1 2 5 6 4 5 1', m: "6 - . 1' 6 - 4 .|5 - . 3 5 - . .|4 - 2 - 6 - 4 .|5 - - - . . . .|1' - . 6 3 - . .|4 - . 6 1' - 6 .|7 - 5 - 2 - 5 .|1' - - - . . . ." },
+        J: { a: '1 4 1 5 1 4 5 1', m: JEDA_MELODI }
       },
-      iring: [['pizz', '0 . 2 . 1 .', -1, .24], ['pad', 'x - -', -1, .08]], bas: ['bas', '0 - -', .24], tabuh: [],
-      alam: [['tetes', 2, 7, .13], ['jangkrik', 6, 14, .035]] },
+      iring: [['pizz', '0 . 2 1 . 2 3 .', -1, .22]], bas: ['bas', '0 - . . 1 - . .', .3], tabuh: [['balok', 'x..o..o.', .07], ['kerincing', '..o...o.', .05]],
+      alam: [['tetes', 3, 8, .1]] },
 
     /* ---------- Lagu game ---------- */
     // mengendap-endap di lorong: petikan pendek bernada kromatis
@@ -167,6 +176,8 @@ const SUARA = (() => {
     vibra: { d: 2.8, a: .004, n: [[1, 1, 1.3], [4, .2, 4], [10, .03, 14]], alun: [4.6, .16] },
     epiano: { d: 2.4, a: .004, n: [[1, 1, 1.5], [2, .28, 2.4], [3, .1, 4], [7, .05, 9], [14, .03, 20]], alun: [3.8, .1] },
     baja: { d: 1.5, a: .004, n: [[1, 1, 3], [2, .62, 4], [2.98, .2, 6], [4.03, .16, 8], [6.1, .06, 14]] },
+    kelentang: { d: 1.5, a: .002, n: [[1, 1, 3.2], [2.71, .3, 6], [5.15, .1, 14]] }, gong: { d: 3.6, a: .006, n: [[1, 1, 1.1], [1.5, .22, 1.8], [2, .4, 1.6], [2.9, .14, 3]] },
+    gelembung: { d: .5, plop: 1 },
     bas: { d: 1.7, a: .008, n: [[1, 1, 1.7], [2, .5, 2.4], [3, .22, 4], [4, .08, 6]] },
     petik: { d: 1.9, senar: .996, terang: .55 },
     sape: { d: 2.3, senar: .9975, terang: .85 },
@@ -203,6 +214,8 @@ const SUARA = (() => {
         let rata = 0; for (const v of r) rata += v / N; for (let i = 0; i < N; i++) r[i] -= rata;
         const redam = Math.pow(A.senar, Math.max(.4, 220 / f)); // nada tinggi tidak terlalu cepat hilang
         for (let i = 0, p = 0; i < n; i++) { const q = (p + 1) % N; x[i] = r[p]; r[p] = (r[p] + r[q]) * .5 * redam; p = q; }
+      } else if (A.plop) { // gelembung: nadanya naik cepat lalu tepat di f
+        for (let i = 0, g = 0; i < n; i++) { const t = i / SR; g += 2 * Math.PI * f * (1 - .5 * Math.exp(-t * 42)) / SR; x[i] = Math.sin(g) * Math.exp(-t * 9) * Math.min(1, t * 220); }
       } else if (A.tahan) {
         let h = 0;
         A.n.forEach(([m, v]) => { if (f * m > SR * .45) return; let g = Math.random() * 6; const w = 2 * Math.PI * f * m / SR;
@@ -264,13 +277,12 @@ const SUARA = (() => {
 
   /* ---------- Menyusun lagu ---------- */
   /** kejadian satu putaran lagu: [ketukan, alat, midi (null = tabuh), lama dalam ketukan, keras, posisi kiri-kanan] */
-  function susun(L, naik, ragam, putaran){
+  function susun(L, naik, ragam){
     const sk = SKALA[L.skala], akar = L.dasar + naik, out = [], jarak = d => sk[((d - 1) % 7 + 7) % 7] + 12 * Math.floor((d - 1) / 7);
     const geser = b => { if (!L.ayun) return b; const p = b % 1; return Math.abs(p - .5) < .01 ? b + L.ayun : b; };
     let bir = 0;
-    L.urut.split('').forEach((h, ke) => {
+    L.urut.split('').forEach(h => {
       const B = L.bag[h], akor = B.a.split(' '), mel = B.m.split('|').map(x => x.trim().split(/\s+/)), lead = L.alat[((h === 'B' ? 1 : 0) + ragam) % L.alat.length];
-      const diam = L.sela && putaran % 2 && ke === 0; // lagu tema: sesekali hanya pengiringnya
       akor.forEach((a, i) => {
         const awal = bir * L.k, [d, ubah] = a.split(':'), D = +d, nd = [jarak(D), jarak(D + (ubah === 's' ? 3 : 2)) + (ubah === 'M' ? 1 : 0), jarak(D + 4)]; if (ubah === '7') nd.push(jarak(D + 6));
         // akor dilipat ke dalam satu oktaf supaya perpindahannya halus
@@ -281,9 +293,9 @@ const SUARA = (() => {
         }));
         if (L.bas) { let r = ((akar + nd[0]) % 12 + 12) % 12 + 36; if (r < 40) r += 12; const isi = [r, r + (nd[2] - nd[0]) - (r > 45 ? 12 : 0), r + (r > 45 ? 0 : 12)]; pola(L.bas[1], (c, b, l) => out.push([geser(b), L.bas[0], isi[+c], l * .92, L.bas[2], 0])); }
         (L.tabuh || []).forEach(([alat, p, v]) => p.split('').forEach((c, j) => { if (c !== '.') out.push([geser(awal + j * L.k / p.length), alat, null, 0, v * (c === 'x' ? 1 : .55), alat === 'kerincing' || alat === 'desah' ? .25 : 0]); }));
-        if (!diam) pola(mel[i].join(' '), (c, b, l) => {
+        pola(mel[i].join(' '), (c, b, l) => {
           const m = c.match(/^([#b]?)(\d)([',]*)$/), x = jarak(+m[2]) + (m[1] === '#' ? 1 : m[1] ? -1 : 0) + 12 * ((m[3].match(/'/g) || []).length - (m[3].match(/,/g) || []).length);
-          out.push([geser(b), lead, akar + x + 12 * L.om, l * .95, .42 * (b % L.k ? .88 : 1), 0]);
+          out.push([geser(b), lead, akar + x + 12 * L.om, l * .95, (L.vm || .42) * (b % L.k ? .88 : 1), 0]);
         });
         bir++;
       });
@@ -297,8 +309,8 @@ const SUARA = (() => {
   /** materi atau tempat yang berbeda memakai nada dasar dan alat melodi yang berbeda */
   const NAIK = [0, 2, -2, 3, -3, 5, -1, 4];
   function mainkan(id, bahan){
-    const L = LAGU[id], h = bahan ? hash(bahan) : 0, P = { id: id, bahan: bahan, L: L, naik: bahan ? NAIK[h % 8] : 0, ragam: bahan ? (h >>> 4) % 3 : 0, putaran: 0, i: 0, siap: false, laju: 1, alam: {} };
-    hentikan(); kini = P; P.ev = susun(L, P.naik, P.ragam, 0);
+    const L = LAGU[id], h = bahan ? hash(bahan) : 0, P = { id: id, bahan: bahan, L: L, naik: bahan ? NAIK[h % 8] : 0, ragam: bahan ? (h >>> 4) % 3 : 0, i: 0, siap: false, laju: 1, alam: {} };
+    hentikan(); kini = P; P.ev = susun(L, P.naik, P.ragam);
     P.g = ctx.createGain(); P.g.gain.value = 0; P.g.connect(busM);
     if (ctx.createStereoPanner) P.g.sisi = [-.3, .3].map(x => { const n = ctx.createStereoPanner(); n.pan.value = x; n.connect(P.g); return n; });
     if (!(typeof HEMAT !== 'undefined' && HEMAT > 1)) { P.r = ctx.createGain(); P.r.gain.value = L.gema; P.g.connect(P.r); P.r.connect(gema); }
@@ -309,7 +321,7 @@ const SUARA = (() => {
       if (kini !== P) return;
       const e = antre.shift(); if (e) { if (e[2] === null) contohTabuh(e[1]); else contoh(e[1], e[2]); return SUARA.depan > 5 ? lanjut() : setTimeout(lanjut, 12); }
       P.t = ctx.currentTime + .1; P.b = 0; P.siap = true;
-      P.g.gain.setValueAtTime(0, P.t); P.g.gain.linearRampToValueAtTime(L.vol, P.t + (L.sela ? 2.5 : .5)); jadwal();
+      P.g.gain.setValueAtTime(0, P.t); P.g.gain.linearRampToValueAtTime(L.vol, P.t + .5); jadwal();
     };
     lanjut();
   }
@@ -325,7 +337,7 @@ const SUARA = (() => {
     if (P.t < kini_ - .3) P.t = kini_ + .05; // halaman sempat macet: lanjutkan dari sini
     while (true) {
       const e = P.ev[P.i];
-      if (!e) { const sisa = P.ev.panjang - P.b; P.t += sisa * sb(); P.b = 0; P.i = 0; P.ev = susun(P.L, P.naik, P.ragam, ++P.putaran); if (P.t > batas) break; continue; }
+      if (!e) { const sisa = P.ev.panjang - P.b; P.t += sisa * sb(); P.b = 0; P.i = 0; P.ev = susun(P.L, P.naik, P.ragam); if (P.t > batas) break; continue; }
       const t = P.t + (e[0] - P.b) * sb(); if (t > batas) break;
       P.t = t; P.b = e[0]; P.i++;
       const w = Math.max(kini_, t + acak(0, .008)), v = e[4] * acak(.88, 1);

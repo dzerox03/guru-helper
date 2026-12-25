@@ -8225,7 +8225,7 @@ const kartuTampilan_ = () => `<div class="card" id="bTampilan"><h2>Tampilan</h2>
 
 /* ================= Musik & efek suara =================
    Bunyinya dibuat di suara.js. Pengaturan tersimpan per perangkat: suara = { musik, efek, kerasMusik, kerasEfek }. */
-const BERKAS_SUARA = 'suara.js?v=1'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+const BERKAS_SUARA = 'suara.js?v=2'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
 const KERAS_SUARA = [['pelan', 'Pelan'], ['sedang', 'Sedang'], ['keras', 'Keras']];
 function aturSuara_(){
   const a = Object.assign({ musik: true, efek: true }, load('suara'));
@@ -8249,7 +8249,7 @@ function isiSuara_(){
     `<button type="button" class="${a[kunci] === v ? 'on' : ''}" aria-pressed="${a[kunci] === v}" onclick="act.setSuara('${kunci}',${typeof v === 'string' ? `'${v}'` : v})">${n}</button>`).join('')}</div>`;
   const satu = (kunci, judul, ket) => `<label>${judul}</label>${seg(kunci, [[true, 'Nyala'], [false, 'Mati']])}
     ${a[kunci] ? seg(kunci === 'musik' ? 'kerasMusik' : 'kerasEfek', KERAS_SUARA) : ''}<div class="small muted">${ket}</div>`;
-  return satu('musik', 'Musik', 'Musik lembut mengikuti tema yang dipilih' + (S.user.role === 'siswa' ? ', dan setiap game punya lagunya sendiri' : '') + '. Musik berhenti saat kuis dikerjakan.')
+  return satu('musik', 'Musik', 'Musik tenang untuk belajar, mengikuti tema yang dipilih' + (S.user.role === 'siswa' ? ', dan setiap game punya lagunya sendiri' : '') + '. Musik berhenti saat kuis dikerjakan.')
     + satu('efek', 'Efek suara', 'Bunyi tombol' + (S.user.role === 'siswa' ? ', jawaban, dan gerakan di dalam game' : ' dan pemberitahuan') + '.')
     + '<div class="small muted" style="margin-top:8px">Pengaturan ini hanya berlaku di perangkat ini.</div>';
 }
