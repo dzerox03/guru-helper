@@ -8,6 +8,11 @@
    ===================================================================== */
 document.head.insertAdjacentHTML('beforeend', `<style id="gaya-lab">
 .pk{max-width:620px;margin:0 auto}
+.pk-kelas{width:100%;display:flex;align-items:center;gap:12px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.pk-kelas .grow>*{display:block}.pk-kelas .grow .small+.small{margin-top:4px}
+.pk-ubah{font-weight:700;color:var(--pri)}
+.pk-topik{margin-top:16px}.pk-topik .item-head{align-items:center}
+.pk-saklar{display:flex;gap:12px;align-items:flex-start;margin:0;color:var(--ink);font-weight:400;cursor:pointer}.pk-saklar input{width:22px;height:22px;margin:2px 0 0;flex:none}.pk-saklar span span{display:block}
 .pk .g-kepala{margin-bottom:10px}
 .pk .s-tab{position:static}
 /* gambar percobaan tetap terlihat saat tombol di bawahnya digulir */
@@ -278,7 +283,9 @@ const pkGeser_ = (id, label, min, maks, langkah, nilai, satuan) => `<div class="
 /* ---------- Halaman daftar praktikum ---------- */
 const PK_TOPIK = [['Sel dan metabolisme', ['mikroskop', 'osmosis', 'enzim', 'respirasi', 'mitosis']], ['Tumbuhan', ['fotosint', 'potometer', 'tumbuh']], ['Tubuh manusia', ['makanan', 'darah', 'nadi', 'urine']],
   ['Genetika, evolusi, dan bioteknologi', ['silang', 'dihibrid', 'protein', 'gel', 'seleksi']], ['Keanekaragaman dan lingkungan', ['kunci', 'gram', 'kuadrat']]];
-const pkDaftar_ = st => PK_TOPIK.map(([judul, ids]) => `<h2 class="sec-title">${judul}</h2><div class="grid-game">${ids.map(i => pkPetak_(st, i)).join('')}</div>`).join('');
+/** Praktikum yang dibuka guru untuk siswa ini. Guru sendiri selalu melihat semuanya. */
+const pkAda_ = id => { const t = labTampil_(); return !t || t.includes(id); };
+const pkDaftar_ = st => PK_TOPIK.map(([judul, semua]) => [judul, semua.filter(pkAda_)]).filter(t => t[1].length).map(([judul, ids]) => `<h2 class="sec-title">${judul}</h2><div class="grid-game">${ids.map(i => pkPetak_(st, i)).join('')}</div>`).join('');
 const pkPetak_ = (st, id) => {
   const E = PK_LAB[id], x = st[id] || {};
   return `<button class="petak" onclick="act.pkBuka('${id}')"><span class="g-gambar" style="background:${E.warna}"><svg viewBox="0 0 120 80" aria-hidden="true">${E.gbr}</svg></span>
@@ -288,11 +295,13 @@ async function tampilLab_(){
   S.lab = null;
   if (pkGuru_()) return gLab();
   pkGambarDaftar_();
-  await pkSinkron_().catch(() => {}); // tanpa sinyal, yang ada di perangkat tetap bisa dikerjakan
+  await Promise.all([ambilLab_(true), pkSinkron_().catch(() => {})]); // tanpa sinyal, yang ada di perangkat tetap bisa dikerjakan
   if (S.user && S.tab === 'lab' && !S.lab) pkGambarDaftar_();
 }
 function pkGambarDaftar_(){
-  const st = pkSemua_(), ids = Object.keys(PK_LAB), n = ids.filter(i => st[i] && st[i].terbaik != null).length;
+  const st = pkSemua_(), ids = Object.keys(PK_LAB).filter(pkAda_);
+  if (!ids.length) { main.innerHTML = '<div class="card"><h2>Belum ada praktikum</h2><p class="muted" style="margin:0">Gurumu belum membuka Lab Virtual untuk kelasmu. Pekerjaan yang pernah kamu simpan tidak hilang.</p></div>'; return; }
+  const n = ids.filter(i => st[i] && st[i].terbaik != null).length;
   main.innerHTML = `<div class="card"><div class="item-head"><h2>Pilih praktikum</h2><b style="white-space:nowrap">${n}/${ids.length} selesai</b></div>
       <p class="small muted" style="margin:0">Lakukan percobaan, catat datanya, jawab pertanyaan, lalu tulis kesimpulan. Laporannya bisa diunduh dalam bentuk Word untuk dikumpulkan. ${pkServer_() ? 'Pekerjaanmu tersimpan di akunmu dan bisa dilanjutkan di perangkat lain.' : 'Pekerjaanmu tersimpan di perangkat ini.'}</p></div>
     ${pkDaftar_(st)}`;
@@ -315,22 +324,60 @@ function API_LAB_(id, skor){
 async function gLab(idK){
   await pastikanGuru();
   if (idK) S.labKelas = idK;
-  const tab = `<div class="seg">${[['', 'Praktikum'], ['hasil', 'Hasil siswa']].map(t => `<button class="${(S.tabLab || '') === t[0] ? 'on' : ''}" onclick="S.tabLab='${t[0]}';gLab()">${t[1]}</button>`).join('')}</div>`;
+  const tab = `<div class="seg">${[['', 'Praktikum'], ['atur', 'Atur kelas'], ['hasil', 'Hasil siswa']].map(t => `<button class="${(S.tabLab || '') === t[0] ? 'on' : ''}" onclick="S.tabLab='${t[0]}';gLab()">${t[1]}</button>`).join('')}</div>`;
+  if (S.tabLab === 'atur') return gAturLab_(tab);
+  pkMuatAtur_();
   if (S.tabLab !== 'hasil') {
     if (S.tab === 'lab' && !S.lab) main.innerHTML = `${tab}<div class="card"><p class="small muted" style="margin:0">Buka praktikum untuk diperagakan di kelas. Kunci jawaban hanya terlihat di akun guru. Di dalamnya ada tombol untuk menjadikannya tugas laporan.</p></div>${pkDaftar_({})}`;
     return;
   }
-  const id = pilihKelas('labKelas'), ids = Object.keys(PK_LAB);
+  const id = pilihKelas('labKelas');
   let d = null;
   if (id) try { d = await call('dataGame', S.user.token, id); } catch (e) { if (!S.user) throw e; }
   if (S.tab !== 'lab' || S.lab || id !== S.labKelas || S.tabLab !== 'hasil') return;
-  const nilai = (s, i) => s.skor[pkKode_(i)], ikut = d ? d.siswa.filter(s => ids.some(i => nilai(s, i))) : [], belum = d ? d.siswa.filter(s => !ikut.includes(s)) : [], isi = ids.filter(i => ikut.some(s => nilai(s, i)));
+  const nilai = (s, i) => s.skor[pkKode_(i)], semua = Object.keys(PK_LAB), ikut = d ? d.siswa.filter(s => semua.some(i => nilai(s, i))) : [], belum = d ? d.siswa.filter(s => !ikut.includes(s)) : [], isi = semua.filter(i => ikut.some(s => nilai(s, i))),
+    buka = (S.labAtur || {})[(S.g.kelas.find(k => k.id === id) || {}).induk || id], ids = semua.filter(i => !buka || buka.includes(i) || isi.includes(i));
   main.innerHTML = `${tab}${id ? chipsKelas(id, 'gLab') : ''}
     <div class="card">${!id ? '<p class="muted" style="margin:0">Belum ada kelas.</p>' : !d ? '<p class="muted" style="margin:0">Hasil siswa belum bisa dimuat. Praktikum tetap bisa dibuka.</p>' : `
       <p class="small muted">${ikut.length} dari ${d.siswa.length} siswa sudah menyelesaikan praktikum. Angkanya adalah nilai terbaik dari pertanyaan, 0 sampai 100.</p>
       ${ikut.length ? `<div class="tbl-wrap" style="margin:0"><table><thead><tr><th class="nama">Nama</th><th>Selesai</th>${isi.map(i => `<th style="white-space:normal;min-width:92px">${PK_LAB[i].nama}</th>`).join('')}</tr></thead><tbody>${ikut.map(s => `<tr><td class="nama">${esc(s.nama)}</td><td>${isi.filter(i => nilai(s, i)).length}/${ids.length}</td>${isi.map(i => `<td>${nilai(s, i) ? nilai(s, i).terbaik : '–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
       ${belum.length ? `<p class="small" style="margin:12px 0 0"><b>Belum menyelesaikan praktikum:</b> ${belum.map(s => esc(s.nama)).join(', ')}</p>` : ''}
       <p class="small muted" style="margin:10px 0 0">Nilai dihitung di HP siswa dan tidak masuk ke nilai rapor. Untuk menilai kesimpulannya, minta siswa mengumpulkan laporan Word lewat tugas.</p>`}</div>`;
+}
+
+/* ---------- Guru: praktikum mana yang tampil di kelas mana ---------- */
+/** S.labAtur: {idKelas: null (semua) atau daftar praktikum}. Tetap null bila database belum mengenalnya. */
+const pkMuatAtur_ = () => call('dataLabKelas', S.user.token).then(d => { S.labAtur = d.kelas; }).catch(() => {});
+const pkRingkasAtur_ = l => !l ? 'Semua praktikum tampil' : !l.length ? 'Tidak ditampilkan' : l.length + ' dari ' + Object.keys(PK_LAB).length + ' praktikum tampil';
+async function gAturLab_(tab){
+  let gagal = '';
+  try { S.labAtur = (await call('dataLabKelas', S.user.token)).kelas; }
+  catch (e) { if (!S.user) throw e; gagal = tanpaFungsi_(e) ? 'Pengaturan ini perlu pembaruan database. Jalankan file atur-lab.sql di Supabase, lalu buka lagi halaman ini. Sementara itu, semua praktikum tampil di semua kelas.' : e.message; }
+  if (S.tab !== 'lab' || S.lab || S.tabLab !== 'atur') return;
+  const kelas = kelasUtama_();
+  main.innerHTML = `${tab}<div class="card"><h2>Atur per kelas</h2><p class="small muted" style="margin:0">Pilih kelas, lalu tentukan praktikum yang boleh dilihat siswanya. Kelas yang belum diatur menampilkan semua praktikum.</p></div>
+    ${gagal ? `<div class="card"><p style="margin:0">${esc(gagal)}</p></div>` : !kelas.length ? '<div class="card"><p class="muted" style="margin:0">Belum ada kelas.</p></div>'
+      : kelas.map(k => { const l = S.labAtur[k.id]; return `<button class="card pk-kelas" onclick="act.pkAturKelas('${k.id}')"><span class="grow"><b>${esc(k.nama)}</b><span class="small muted">${pkRingkasAtur_(l)}</span>
+        ${l && l.length ? `<span class="small">${l.filter(i => PK_LAB[i]).map(i => PK_LAB[i].nama).join(', ')}</span>` : ''}</span><span class="pk-ubah">Atur</span></button>`; }).join('')}`;
+}
+function pkFormAtur_(id){
+  const kelas = kelasUtama_(), k = kelas.find(x => x.id === id), l = S.labAtur[id], aktif = !l || l.length > 0, lain = kelas.filter(x => x.id !== id);
+  const cek = (nilai, ya, teks) => `<label class="${ya ? 'on' : ''}"><input type="checkbox" value="${nilai}" ${ya ? 'checked' : ''} onchange="this.parentNode.classList.toggle('on', this.checked);act.pkHitungAtur()">${teks}</label>`;
+  setCrumb('Lab Virtual / ' + k.nama);
+  main.innerHTML = `<div data-jaga="semua" id="laForm">
+    <div class="card"><label class="pk-saklar"><input type="checkbox" id="laAktif" ${aktif ? 'checked' : ''} onchange="act.pkHitungAtur()"><span><b>Tampilkan Lab Virtual di kelas ini</b><span class="small muted">Jika dimatikan, menu Lab Virtual hilang dari akun siswa ${esc(k.nama)}.</span></span></label></div>
+    <div id="laPilih"><div class="card"><div class="item-head"><h2>Praktikum yang tampil</h2><b id="laJumlah" style="white-space:nowrap"></b></div>
+      ${PK_TOPIK.map(([judul, ids], n) => `<div class="pk-topik"><div class="item-head"><b>${judul}</b><button class="btn sec sm" data-topik="${n}" onclick="act.pkTopik(${n})"></button></div>
+        <div class="pilih-kelas" data-isi="${n}">${ids.map(i => cek(i, !l || !l.length || l.includes(i), PK_LAB[i].nama)).join('')}</div></div>`).join('')}</div></div>
+    ${lain.length ? `<div class="card"><h2>Samakan di kelas lain</h2><p class="small muted">Pilih kelas lain yang ikut memakai pengaturan ini.</p><div class="pilih-kelas" id="laLain">${lain.map(x => cek(x.id, false, esc(x.nama))).join('')}</div></div>` : ''}
+    <button class="btn full" style="min-height:52px" onclick="act.pkSimpanAtur(this)">Simpan</button></div>`;
+  S.labForm = id; act.pkHitungAtur(); window.scrollTo(0, 0);
+}
+/** Keterangan di halaman praktikum guru: kelas mana yang bisa melihatnya. */
+function pkTampilDi_(id){
+  if (!S.labAtur || !S.g) return '';
+  const kelas = kelasUtama_(), ada = kelas.filter(k => { const l = S.labAtur[k.id]; return !l || l.includes(id); });
+  return !kelas.length ? '' : `<p class="small muted" style="text-align:center;margin:12px 0 0">${!ada.length ? 'Praktikum ini belum tampil di kelas mana pun.' : 'Tampil di ' + (ada.length === kelas.length ? 'semua kelas' : ada.map(k => esc(k.nama)).join(', ')) + '.'}</p>`;
 }
 
 /* ---------- Kerangka satu praktikum ---------- */
@@ -351,7 +398,7 @@ function pkSiap_(L, E){
     <div class="card"><h2>Langkah kerja</h2>${daftar(E.langkah, 'ol')}</div>
     <div class="card"><h2>Di lab sungguhan</h2><p style="margin:0">${E.aman}</p></div>
     <button class="btn full" style="min-height:52px" onclick="act.pkTahap(2)">${L.st.data.length ? 'Lanjutkan percobaan' : 'Mulai percobaan'}</button>
-    ${pkGuru_() ? '<button class="btn sec full" style="min-height:48px;margin-top:10px" onclick="act.pkTugas()">Jadikan tugas laporan</button>' : ''}`;
+    ${pkGuru_() ? '<button class="btn sec full" style="min-height:48px;margin-top:10px" onclick="act.pkTugas()">Jadikan tugas laporan</button>' + pkTampilDi_(L.id) : ''}`;
 }
 function pkCoba_(L, E){
   $('#pkIsi').innerHTML = '<div id="pkAlat"></div><div id="pkData"></div>';
@@ -682,7 +729,28 @@ const pkLagi_ = () => PK_COBA[S.lab.id](S.lab, $('#pkAlat'));
 function pkKunciAlat_(ya){ $$('#pkAtur input, #pkAtur button, #pkMulai').forEach(b => b.disabled = ya); }
 const pkTahapAwal_ = st => st.selesai ? 3 : st.data.length ? 2 : 1;
 Object.assign(act, {
+  pkAturKelas(id){ pkFormAtur_(id); },
+  pkHitungAtur(){
+    const aktif = $('#laAktif').checked, semua = $$('#laPilih input');
+    $('#laPilih').hidden = !aktif;
+    $('#laJumlah').textContent = semua.filter(i => i.checked).length + '/' + semua.length;
+    $$('[data-topik]').forEach(b => { b.textContent = $$(`[data-isi="${b.dataset.topik}"] input`).every(i => i.checked) ? 'Kosongkan' : 'Pilih semua'; });
+  },
+  pkTopik(n){
+    const isi = $$(`[data-isi="${n}"] input`), ya = !isi.every(i => i.checked);
+    isi.forEach(i => { i.checked = ya; i.parentNode.classList.toggle('on', ya); }); act.pkHitungAtur();
+  },
+  pkSimpanAtur: btn => jalan(async () => {
+    const semua = $$('#laPilih input'), pilih = semua.filter(i => i.checked).map(i => i.value), aktif = $('#laAktif').checked;
+    if (aktif && !pilih.length) throw new Error('Pilih minimal satu praktikum, atau matikan Lab Virtual di kelas ini.');
+    const kelas = [S.labForm, ...$$('#laLain input:checked').map(i => i.value)];
+    btn.disabled = true;
+    try { await call('aturLab', S.user.token, kelas, !aktif ? [] : pilih.length === semua.length ? null : pilih); } finally { btn.disabled = false; }
+    toast('Pengaturan tersimpan' + (kelas.length > 1 ? ' di ' + kelas.length + ' kelas' : ''));
+    S.tabLab = 'atur'; go('lab', true);
+  }),
   pkBuka(id){
+    if (!pkAda_(id)) return toast('Praktikum ini belum dibuka gurumu.', true);
     // pekerjaan dari server sedang diambil: tunggu sebentar supaya tidak mulai dari kosong
     if (prosesSinkron_ && !S.labTunggu) {
       S.labTunggu = true;
