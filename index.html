@@ -296,6 +296,13 @@ details.buat[open]>summary{margin-bottom:14px}
 .hisa button.on[data-s=A]{background:var(--bad);border-color:var(--bad);color:#fff}
 .ket{margin-top:6px;padding:6px 10px;font-size:14px}
 
+.rekap-isi{display:flex;flex-wrap:wrap;gap:8px 12px}
+.rekap-isi .grow{min-width:150px}
+.rekap-isi .angka-isa{display:flex;gap:6px;flex:none}
+.rekap-isi .angka-isa label{margin:0;width:54px;text-align:center;font-size:12px;font-weight:700}
+.rekap-isi .angka-isa input{padding:9px 4px;text-align:center;font-size:16px;margin-top:2px}
+.rekap-isi input.salah{border-color:var(--bad);background:var(--bad-soft)}
+
 /* tabel */
 .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 table{border-collapse:collapse;width:100%;font-size:14px}
@@ -1330,6 +1337,7 @@ const KOLOM = {
   Kumpul:    ['id', 'idTugas', 'idSiswa', 'fileId', 'namaFile', 'url', 'waktu', 'nilai', 'komentar', 'remedial', 'jawaban', 'oleh', 'rubrik'],
   Pertemuan: ['id', 'idKelas', 'tanggal', 'jamKe', 'materi', 'catatan'],
   Absen:     ['id', 'idKelas', 'tanggal', 'idSiswa', 'status', 'ket', 'bukti'], // hanya I/S/A; yang tidak tercatat = Hadir
+  RekapManual: ['idKelas', 'semester', 'pertemuan', 'isi'], // jumlah satu semester yang diketik guru; isi = { idSiswa: { I, S, A } }
   Jadwal:    ['id', 'idKelas', 'hari', 'mulai', 'selesai', 'jamKe', 'ruang', 'catatan', 'semester'], // hari 1 = Senin ... 7 = Minggu
   Pengumuman: ['id', 'idKelas', 'judul', 'isi', 'dibuat', 'sematkan'],
   Soal:      ['id', 'idTugas', 'nomor', 'pertanyaan', 'pilihan', 'kunci', 'jenis', 'gambar', 'jawab', 'pasangan'], // lihat JENIS_SOAL
@@ -1384,6 +1392,7 @@ function daftarSemester(token) {
   ST.rowsMentah('Tugas').forEach(function (t) { ada[semesterDari_(t.tenggat)] = true; });
   ST.rowsMentah('Pertemuan').forEach(function (p) { ada[semesterDari_(p.tanggal)] = true; });
   ST.rowsMentah('Jadwal').forEach(function (j) { if (j.semester) ada[j.semester] = true; });
+  ST.rowsMentah('RekapManual').forEach(function (r) { ada[r.semester] = true; });
   ((SNAP && SNAP.data.Semester) || []).forEach(function (s) { ada[s] = true; }); // semester yang datanya belum diambil
   return Object.keys(ada).sort().reverse().map(function (k) { return { key: k, nama: namaSemester_(k), kini: k === semesterKini_() }; });
 }
@@ -2247,6 +2256,23 @@ function bulanSemester_(sem) {
   return out;
 }
 function pad2_(n) { return (n < 10 ? '0' : '') + n; }
+/** Rekap yang diketik guru untuk satu kelas (mapel) dan semester: { n, isi }, atau null bila memakai presensi harian. */
+function manual_(idKelas, sem) {
+  const r = ST.rowsMentah('RekapManual').find(function (x) { return x.idKelas === idKelas && x.semester === sem; });
+  return r ? { n: +r.pertemuan, isi: json_(r.isi, {}) } : null;
+}
+/** Menyimpan rekap manual satu semester; data null = kembali ke hitungan presensi harian. */
+function simpanRekapManual(token, idKelas, sem, data) {
+  const u = auth_(token, 'guru');
+  if (!/^\d{4}-[12]$/.test(sem)) err_('Semester tidak valid.');
+  return ST.lock(function () {
+    cekKelas_(u, idKelas);
+    const lama = ST.rowsMentah('RekapManual').filter(function (x) { return x.idKelas === idKelas && x.semester === sem; }).map(function (x) { return x._row; });
+    ST.remove('RekapManual', lama);
+    if (data) ST.append('RekapManual', [{ idKelas: idKelas, semester: sem, pertemuan: data.pertemuan, isi: JSON.stringify(data.isi) }]);
+    return true;
+  });
+}
 function rekapSemester(token, idKelas, sem) {
   const u = auth_(token, 'guru');
   const k = cekKelas_(u, idKelas);
@@ -2256,16 +2282,18 @@ function rekapSemester(token, idKelas, sem) {
   const ab = ST.rowsMentah('Absen').filter(function (a) { return a.idKelas === idKelas && semesterDari_(a.tanggal) === sem; });
   const adaPert = {}; pert.forEach(function (p) { adaPert[p.tanggal] = true; });
   const nBulan = bulan.map(function (b) { return pert.filter(function (p) { return p.tanggal.slice(0, 7) === b; }).length; });
-  const n = pert.length;
+  const man = manual_(idKelas, sem);
   const siswa = siswaKelas_(idKelas, sem).map(function (s) {
-    const c = { I: 0, S: 0, A: 0 }, tidak = bulan.map(function () { return 0; });
+    const m = man && man.isi[s.id]; // siswa yang masuk setelah rekap manual disimpan tetap dihitung dari presensi harian
+    const c = { I: 0, S: 0, A: 0 }, tidak = bulan.map(function () { return 0; }), n = m ? man.n : pert.length;
     ab.forEach(function (a) {
       if (a.idSiswa !== s.id || c[a.status] == null || !adaPert[a.tanggal]) return;
       c[a.status]++;
       const i = bulan.indexOf(a.tanggal.slice(0, 7)); if (i >= 0) tidak[i]++;
     });
+    if (m) { c.I = m.I || 0; c.S = m.S || 0; c.A = m.A || 0; }
     const H = Math.max(0, n - c.I - c.S - c.A);
-    return { id: s.id, nis: s.nis, nama: s.nama, H: H, I: c.I, S: c.S, A: c.A, persen: n ? Math.round(H / n * 100) : null,
+    return { id: s.id, nis: s.nis, nama: s.nama, H: H, I: c.I, S: c.S, A: c.A, pertemuan: n, persen: n ? Math.round(H / n * 100) : null,
       perBulan: bulan.map(function (b, i) { return nBulan[i] ? Math.round((nBulan[i] - tidak[i]) / nBulan[i] * 100) : null; }) };
   });
   const rataBulan = bulan.map(function (b, i) {
@@ -2273,7 +2301,7 @@ function rekapSemester(token, idKelas, sem) {
     return v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length) : null;
   });
   return { kelas: infoKelas_(k), semester: sem, namaSemester: namaSemester_(sem), bulan: bulan, pertemuanBulan: nBulan,
-    pertemuan: n, rataBulan: rataBulan, siswa: siswa };
+    pertemuan: man ? man.n : pert.length, manual: !!man, pertemuanHarian: pert.length, rataBulan: rataBulan, siswa: siswa };
 }
 /** Jurnal mengajar satu kelas untuk satu bulan ("2026-07") atau satu semester ("2026-1"). */
 function rekapJurnal(token, idKelas, periode) {
@@ -2297,13 +2325,14 @@ function rekapJurnal(token, idKelas, periode) {
 }
 function tabelSemester_(r, batas) {
   const nm = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-  const lb = r.bulan.map(function (b) { return nm[+b.slice(5) - 1] + ' ' + b.slice(0, 4); });
+  // rekap manual hanya punya jumlah satu semester, jadi tanpa kolom per bulan
+  const lb = r.manual ? [] : r.bulan.map(function (b) { return nm[+b.slice(5) - 1] + ' ' + b.slice(0, 4); });
   const head = ['No', 'NISN', 'Nama'].concat(lb.map(function (l) { return '% ' + l; }), ['Hadir', 'Izin', 'Sakit', 'Alpa', 'Pertemuan', '% Hadir', 'Keterangan']);
   const rows = r.siswa.map(function (s, i) {
-    return [i + 1, s.nis, s.nama].concat(s.perBulan.map(function (x) { return x == null ? '' : x; }),
-      [s.H, s.I, s.S, s.A, r.pertemuan, s.persen == null ? '' : s.persen, s.persen != null && s.persen < batas ? 'Di bawah ' + batas + '%' : '']);
+    return [i + 1, s.nis, s.nama].concat(r.manual ? [] : s.perBulan.map(function (x) { return x == null ? '' : x; }),
+      [s.H, s.I, s.S, s.A, s.pertemuan, s.persen == null ? '' : s.persen, s.persen != null && s.persen < batas ? 'Di bawah ' + batas + '%' : '']);
   });
-  const kaki = ['', '', 'Jumlah pertemuan'].concat(r.pertemuanBulan, ['', '', '', '', r.pertemuan, '', '']);
+  const kaki = ['', '', 'Jumlah pertemuan'].concat(r.manual ? [] : r.pertemuanBulan, ['', '', '', '', r.pertemuan, '', '']);
   return [['Rekap kehadiran ' + r.kelas.nama + ' · Semester ' + r.namaSemester], []].concat([head], rows, [kaki]);
 }
 function tabelSemester(token, idKelas, sem, batas) { return tabelSemester_(rekapSemester(token, idKelas, sem), +batas || 80); }
@@ -2328,7 +2357,7 @@ function laporanOrtu(token, idKelas, sem) {
       }).map(function (t) { return { judul: t.judul, tenggat: t.tenggat }; });
       return {
         id: s.id, nis: s.nis, nama: s.nama, akhir: s.akhir, predikat: s.predikat, tuntas: s.tuntas, rata: s.rata,
-        H: a.H, I: a.I, S: a.S, A: a.A, persen: a.persen, belum: belum, sikap: sikap[s.id],
+        H: a.H, I: a.I, S: a.S, A: a.A, pertemuan: a.pertemuan, persen: a.persen, belum: belum, sikap: sikap[s.id],
         nilai: r.tugas.map(function (t) { const v = s.nilai[t.id]; return { judul: t.judul, e: v.e, ket: v.ket, remedial: v.r !== '' }; })
           .filter(function (v) { return v.e != null || v.ket === '?'; }),
         perlu: s.tuntas === false || belum.length > 0 || a.A >= 2 || (a.persen != null && a.persen < 80)
@@ -2495,12 +2524,18 @@ function siswaData(token) {
     });
   // ids: id kelas (mapel) yang dihitung
   const hadir = function (ids) {
-    const n = ST.rows('Pertemuan').filter(function (p) { return ids.indexOf(p.idKelas) >= 0; }).length;
+    const man = {}, c = { I: 0, S: 0, A: 0 };
+    let n = 0;
+    ST.rowsMentah('RekapManual').forEach(function (r) {
+      const m = ids.indexOf(r.idKelas) >= 0 && (!SEMESTER_AKTIF || r.semester === SEMESTER_AKTIF) && json_(r.isi, {})[u.id];
+      if (m) { man[r.idKelas + r.semester] = true; n += +r.pertemuan; c.I += m.I || 0; c.S += m.S || 0; c.A += m.A || 0; }
+    });
+    const harian = function (x) { return !man[x.idKelas + semesterDari_(x.tanggal)]; }; // semester yang diisi manual tidak dihitung dua kali
+    n += ST.rows('Pertemuan').filter(function (p) { return ids.indexOf(p.idKelas) >= 0 && harian(p); }).length;
     const ab = ST.rows('Absen').filter(function (a) { return a.idSiswa === u.id && ids.indexOf(a.idKelas) >= 0; })
       .sort(function (a, b) { return b.tanggal.localeCompare(a.tanggal); });
-    const c = { I: 0, S: 0, A: 0 };
-    ab.forEach(function (a) { if (c[a.status] != null) c[a.status]++; });
-    return { pertemuan: n, H: Math.max(0, n - ab.length), I: c.I, S: c.S, A: c.A,
+    ab.forEach(function (a) { if (c[a.status] != null && harian(a)) c[a.status]++; });
+    return { pertemuan: n, H: Math.max(0, n - c.I - c.S - c.A), I: c.I, S: c.S, A: c.A,
       catatan: ab.slice(0, 10).map(function (a) { return { tanggal: a.tanggal, status: a.status, ket: a.ket }; }) };
   };
   return {
@@ -3094,6 +3129,12 @@ function semuaData(token) {
     Pengumuman: bersih('Pengumuman', function (p) { return kelas[p.idKelas]; }),
     Materi: bersih('Materi', function (m) { return m.idGuru === u.id; }),
     Sikap: bersih('Sikap', function (c) { return kelas[c.idKelas]; }),
+    'Rekap Manual': ST.rowsMentah('RekapManual').filter(function (r) { return kelas[r.idKelas]; }).reduce(function (a, r) {
+      const isi = json_(r.isi, {}), k = ST.rowsMentah('Kelas').find(function (x) { return x.id === r.idKelas; });
+      return a.concat(ST.rowsMentah('Siswa').filter(function (s) { return isi[s.id]; }).map(function (s) {
+        return { kelas: labelKelas_(k), semester: r.semester, nis: s.nis, nama: s.nama, pertemuan: r.pertemuan, izin: isi[s.id].I || 0, sakit: isi[s.id].S || 0, alpa: isi[s.id].A || 0 };
+      }));
+    }, []),
     'Tanya Jawab': tanyaKini_(token) || []
   }, DEMO ? cadanganDemo_(u) : {});
 }
@@ -3349,8 +3390,8 @@ function rekapWali_(w, sem, d) {
     const c = { I: 0, S: 0, A: 0 };
     hari.forEach(function (t) { const a = w.harian[t][s.id]; if (a) c[a.s]++; });
     // belum ada presensi harian wali: pakai presensi mapel guru ini
-    const n = hari.length || pertemuan;
-    if (!hari.length) d.hadir.forEach(function (h) { const m = cari(h.siswa, s.id); c.I += m.I || 0; c.S += m.S || 0; c.A += m.A || 0; });
+    let n = hari.length;
+    if (!hari.length) d.hadir.forEach(function (h) { const m = cari(h.siswa, s.id); n += m.pertemuan || 0; c.I += m.I || 0; c.S += m.S || 0; c.A += m.A || 0; });
     const H = Math.max(0, n - c.I - c.S - c.A), sikap = cari(d.sikap.siswa, s.id);
     const x = { id: s.id, nis: s.nis, nama: s.nama, avatar: s.avatar, bio: w.biodata[s.id] || {},
       H: H, I: c.I, S: c.S, A: c.A, persen: n ? Math.round(H / n * 100) : null,
@@ -3725,6 +3766,15 @@ async function muatSusulan_(susulanLama) {
     return susulanLama;
   }
 }
+/** Rekap kehadiran semester yang diketik guru; null = databasenya belum mendukung, semua dihitung dari presensi harian. */
+async function muatManual_(manualLama) {
+  if (S.tanpaManual) return null;
+  try { return await rpc('data_rekap_manual', { p_token: S.user.token }); }
+  catch (e) {
+    if (tanpaFungsi_(e)) S.tanpaManual = true;
+    return manualLama;
+  }
+}
 /** Jalankan perubahan lalu kembalikan daftar terbaru. */
 async function ubahTanya_(t, fn, param) {
   await rpc(fn, Object.assign({ p_token: t }, param)); basi();
@@ -3757,7 +3807,7 @@ function gabungSnap_() {
     b.forEach(x => (x.data[n] || []).forEach(o => m.set(o.id, o)));
     data[n] = [...m.values()];
   });
-  data.Tanya = baru.tanya; data.Susulan = baru.susulan;
+  data.Tanya = baru.tanya; data.Susulan = baru.susulan; data.RekapManual = baru.manual;
   SNAP.data = data;
 }
 function siapkanData_(data) {
@@ -3780,10 +3830,10 @@ async function ambilData_(u, kunci, tanda) {
 async function ambilBagian_(u, kunci) {
   const versi = VERSI_DATA, ada = SNAP && SNAP.bagian[kunci], lama = ada || await simpanan_.ambil(u.id + '|' + kunci) || await simpanan_.ambil(u.id + '|semua');
   try {
-    const [d, tanya, susulan] = await Promise.all([ambilData_(u, kunci, lama && lama.tanda), muatTanya_(lama ? lama.tanya : null), muatSusulan_(lama ? lama.susulan : null)]);
+    const [d, tanya, susulan, manual] = await Promise.all([ambilData_(u, kunci, lama && lama.tanda), muatTanya_(lama ? lama.tanya : null), muatSusulan_(lama ? lama.susulan : null), muatManual_(lama ? lama.manual : null)]);
     if (S.user !== u) return;
     if (S.tanpaSemester) kunci = 'semua';
-    const b = { data: d.data ? siapkanData_(d.data) : lama.data, tanda: d.tanda || '', tanya: tanya, susulan: susulan, diambil: Date.now(), waktu: versi === VERSI_DATA ? Date.now() : 0 };
+    const b = { data: d.data ? siapkanData_(d.data) : lama.data, tanda: d.tanda || '', tanya: tanya, susulan: susulan, manual: manual, diambil: Date.now(), waktu: versi === VERSI_DATA ? Date.now() : 0 };
     if (!SNAP) SNAP = { bagian: {} };
     // bagian lain yang sudah basi atau tumpang tindih dibuang, supaya data yang sudah dihapus tidak muncul lagi
     Object.keys(SNAP.bagian).forEach(k => { if (kunci === 'semua' || k === 'semua' || !SNAP.bagian[k].waktu) delete SNAP.bagian[k]; });
@@ -3925,6 +3975,7 @@ const API = {
   async tabelPresensi(t, k, b) { await snap(SEGAR, semesterPeriode_(b)); return tabelPresensi(t, k, b); },
   async rekapJurnal(t, k, p) { await snap(SEGAR, semesterPeriode_(p)); return rekapJurnal(t, k, p); },
   async rekapSemester(t, k, sem) { await snap(SEGAR, sem); return rekapSemester(t, k, sem); },
+  async simpanRekapManual(t, k, sem, d) { await perluSql_(rpc('simpan_rekap_manual', { p_token: t, p_kelas: k, p_semester: sem, p_data: d })); await segarkan_(); return true; },
   async laporanOrtu(t, k, sem) { await snap(SEGAR); await snap(SEGAR, sem); return laporanOrtu(t, k, sem); },
   async tabelSemester(t, k, sem, b) { await snap(SEGAR, sem); return tabelSemester(t, k, sem, b); },
 
@@ -4815,7 +4866,7 @@ function masuk(u){
     : [['beranda','Beranda','rumah'],['presensi','Presensi','presensi'],['tugas','Tugas','tugas'],['nilai','Nilai','nilai'],['menu','Menu','menu']])
     .map(m => `<button data-tab="${m[0]}">${ikon(m[2], 24)}<span>${m[1]}</span></button>`).join('');
   $$('#navBawah button').forEach(b => b.onclick = () => b.dataset.tab === 'menu' ? bukaMenu_() : go(b.dataset.tab));
-  S.online = null; S.onlineSemua = false; S.tanpaOnline = false; S.galatOnline = false; S.tanpaTanya = false; S.tanpaSusulan = false; S.tanpaSemester = false; S.luring = 0; S.cobaLagi = 0; tampilLuring_(); S.tanyaBuka = ''; S.drafTanya = {}; S.tabTanya = ''; S.tanyaFilter = '';
+  S.online = null; S.onlineSemua = false; S.tanpaOnline = false; S.galatOnline = false; S.tanpaTanya = false; S.tanpaSusulan = false; S.tanpaManual = false; S.tanpaSemester = false; S.luring = 0; S.cobaLagi = 0; tampilLuring_(); S.tanyaBuka = ''; S.drafTanya = {}; S.tabTanya = ''; S.tanyaFilter = '';
   if (u.role === 'siswa') denyutOnline_();
   if (!DEMO && load('dikenal_' + u.id) !== 1) API.kenaliPerangkat(u.token).then(() => store('dikenal_' + u.id, 1), () => {});
   if (u.role === 'siswa' && u.wajibGanti) return tampilWajibGanti();
@@ -5415,18 +5466,20 @@ async function gPresensi(idK){
         <div class="stats"><div class="s-pri"><b>${r.pertemuan}</b><span>Pertemuan</span></div>
           <div class="${rata != null && rata < batas ? 's-bad' : 's-ok'}"><b>${rata == null ? '-' : rata + '%'}</b><span>Rata-rata kehadiran</span></div>
           <div class="${bawah.length ? 's-bad' : 's-ok'}"><b>${bawah.length}</b><span>Di bawah ${batas}%</span></div></div>
-        <div class="grafik-bulan" aria-label="Rata-rata kehadiran kelas per bulan">${r.bulan.map((b, i) => `<div>
+        ${r.manual ? `<div class="catatan" style="margin-top:12px"><b>Rekap ini diisi manual.</b> ${r.pertemuanHarian ? `Presensi harian semester ini (${r.pertemuanHarian} pertemuan) tidak ikut dihitung.` : 'Presensi harian semester ini tidak ikut dihitung.'}</div>` : `<div class="grafik-bulan" aria-label="Rata-rata kehadiran kelas per bulan">${r.bulan.map((b, i) => `<div>
           <span class="nilai-g">${r.rataBulan[i] == null ? '–' : r.rataBulan[i] + '%'}</span>
           <span class="batang"><span style="height:${r.rataBulan[i] || 0}%;background:${r.rataBulan[i] != null && r.rataBulan[i] < batas ? 'var(--bad)' : 'var(--ok)'}"></span></span>
-          <span class="small">${lb[i]}</span><span class="small muted">${r.pertemuanBulan[i]}×</span></div>`).join('')}</div>
-        <div class="row" style="margin-top:12px"><button class="btn sec sm" onclick="act.unduhSemester()">Unduh Excel</button>
+          <span class="small">${lb[i]}</span><span class="small muted">${r.pertemuanBulan[i]}×</span></div>`).join('')}</div>`}
+        <div class="row" style="margin-top:12px">${r.siswa.length ? `<button class="btn sm" onclick="act.isiRekap()">${r.manual ? 'Ubah isian manual' : 'Isi manual'}</button>` : ''}
+          ${r.manual ? '<button class="btn sec sm" onclick="act.hapusRekapManual()">Pakai presensi harian</button>' : ''}
+          <button class="btn sec sm" onclick="act.unduhSemester()">Unduh Excel</button>
           <button class="btn sec sm" onclick="act.unduhJurnal()">Unduh jurnal (Word)</button>
           <button class="btn sec sm" onclick="act.salinSemester()">Salin untuk Excel</button></div>
       </div>
       ${bawah.length ? `<div class="card" style="border-color:var(--bad)"><b style="color:var(--bad)">Perlu perhatian (${bawah.length} siswa)</b>
         <div class="small" style="margin-top:6px">${bawah.sort((a, b) => a.persen - b.persen).map(s => `${esc(s.nama)} <b>${s.persen}%</b> (A ${s.A}, S ${s.S}, I ${s.I})`).join(' · ')}</div></div>` : ''}
-      ${r.siswa.length ? `<div class="tbl-wrap"><table><thead><tr><th class="nama">Nama</th>${lb.map(l => `<th>${l}</th>`).join('')}<th>H</th><th>I</th><th>S</th><th>A</th><th>% Hadir</th></tr></thead>
-        <tbody>${r.siswa.map(s => `<tr><td class="nama">${esc(s.nama)}</td>${s.perBulan.map(sel).join('')}<td>${s.H}</td><td>${s.I || ''}</td><td>${s.S || ''}</td><td ${s.A ? 'class="bawah"' : ''}>${s.A || ''}</td>
+      ${r.siswa.length ? `<div class="tbl-wrap"><table><thead><tr><th class="nama">Nama</th>${r.manual ? '' : lb.map(l => `<th>${l}</th>`).join('')}<th>H</th><th>I</th><th>S</th><th>A</th><th>% Hadir</th></tr></thead>
+        <tbody>${r.siswa.map(s => `<tr><td class="nama">${esc(s.nama)}</td>${r.manual ? '' : s.perBulan.map(sel).join('')}<td>${s.H}</td><td>${s.I || ''}</td><td>${s.S || ''}</td><td ${s.A ? 'class="bawah"' : ''}>${s.A || ''}</td>
           <td class="na ${s.persen != null && s.persen < batas ? 'bawah' : ''}">${s.persen == null ? '-' : s.persen + '%'}</td></tr>`).join('')}</tbody></table></div>`
         : '<div class="card"><p class="muted">Belum ada siswa.</p></div>'}
       ${r.pertemuan ? '' : '<p class="muted">Belum ada presensi tercatat di semester ini.</p>'}`;
@@ -5456,6 +5509,38 @@ async function gPresensi(idK){
         <div class="row"><button class="btn sec sm" onclick="S.presMode='hari';S.presTgl='${p.tanggal}';gPresensi()">Buka / ubah</button></div>
       </div>`).join('') : '<p class="muted">Belum ada pertemuan tercatat di bulan ini.</p>'}`;
   }
+}
+/** Isi manual rekap satu semester: jumlah pertemuan, lalu izin, sakit, dan alpa tiap siswa. */
+function gIsiRekap(){
+  const r = S.rekapSem;
+  setCrumb(S.label.presensi + ' / Isi manual rekap semester'); window.scrollTo(0, 0);
+  const kotak = (s, x) => `<label>${UI_STATUS[x]}<input inputmode="numeric" maxlength="3" data-s="${x}" aria-label="${UI_STATUS[x]} ${esc(s.nama)}" value="${s[x] || ''}" placeholder="0" oninput="hitungRekap_()"></label>`;
+  main.innerHTML = `<div data-jaga="semua">
+    <div class="card"><h2 style="margin:0">${esc(r.kelas.nama)}</h2><div class="small muted">Semester ${esc(r.namaSemester)}</div>
+      <label style="margin-top:12px">Jumlah pertemuan selama satu semester<input id="rmPertemuan" inputmode="numeric" maxlength="3" style="max-width:140px" value="${r.pertemuan || ''}" placeholder="mis. 32" oninput="hitungRekap_()"></label>
+      <p class="small muted" style="margin:10px 0 0">Ketik jumlah izin, sakit, dan alpa tiap siswa. Kotak kosong berarti 0, dan jumlah hadir dihitung otomatis. Angka ini menggantikan hitungan presensi harian di semester ini.</p></div>
+    <div class="card"><h2>Daftar siswa</h2><ul class="slist">${r.siswa.map((s, i) => `<li class="rekap-isi" data-id="${s.id}">
+      <span class="no">${i + 1}</span><div class="grow"><b>${esc(s.nama)}</b><div class="small muted" data-hadir></div></div>
+      <div class="angka-isa">${['I', 'S', 'A'].map(x => kotak(s, x)).join('')}</div></li>`).join('')}</ul></div>
+    <div class="savebar"><button class="btn sec" onclick="go('presensi')">Batal</button><button class="btn" onclick="act.simpanRekapManual()">Simpan rekap</button></div></div>`;
+  hitungRekap_();
+}
+/** Membaca isian dan memperbarui jumlah hadir. salah = pesan kesalahan pertama. */
+function hitungRekap_(){
+  const bulat = i => { const v = i.value.trim(); return v === '' ? 0 : /^\d+$/.test(v) ? +v : NaN; };
+  const el = $('#rmPertemuan'), n = bulat(el), isi = {};
+  let salah = n > 0 ? '' : 'Isi jumlah pertemuan selama satu semester dengan angka.';
+  $$('.rekap-isi').forEach(li => {
+    const x = {}, input = [...li.querySelectorAll('input')], nama = li.querySelector('b').textContent;
+    input.forEach(i => { x[i.dataset.s] = bulat(i); });
+    const tidak = x.I + x.S + x.A, bukanAngka = isNaN(tidak), lebih = n > 0 && tidak > n;
+    input.forEach(i => i.classList.toggle('salah', lebih || isNaN(bulat(i))));
+    li.querySelector('[data-hadir]').textContent = bukanAngka ? 'Isi dengan angka' : !(n > 0) ? '' : lebih ? `Tidak hadir ${tidak} kali, lebih dari ${n} pertemuan` : `Hadir ${n - tidak} · ${Math.round((n - tidak) / n * 100)}%`;
+    if (!salah && bukanAngka) salah = nama + ': izin, sakit, dan alpa harus berupa angka.';
+    if (!salah && lebih) salah = nama + ': jumlah tidak hadir melebihi jumlah pertemuan.';
+    isi[li.dataset.id] = x;
+  });
+  return { pertemuan: n, isi, salah };
 }
 function hitungHISA(){
   const c = {H: 0, I: 0, S: 0, A: 0};
@@ -6828,7 +6913,7 @@ function teksLaporan_(s){
   if (a.nilai) bag.push(`*Nilai* (KKM ${angka(r.kkm)})\n` + (s.akhir == null ? 'Belum ada nilai.'
     : UI_KAT.filter(k => s.rata[k[0]] != null).map(k => `• Rata-rata ${k[1]}: ${angka(s.rata[k[0]])}`).join('\n')));
   if (a.rinci && s.nilai.length) bag.push('*Nilai tiap tugas*\n' + s.nilai.map(v => `• ${v.judul}: ${v.e == null ? 'menunggu dinilai' : angka(v.e) + (v.remedial ? ' (remedial)' : v.ket === '0' ? ' (tidak mengumpulkan)' : '')}`).join('\n'));
-  if (a.hadir && r.pertemuan) bag.push(`*Kehadiran*\nHadir ${s.H} dari ${r.pertemuan} pertemuan (${s.persen}%).\nIzin ${s.I}, sakit ${s.S}, alpa ${s.A}.`);
+  if (a.hadir && s.pertemuan) bag.push(`*Kehadiran*\nHadir ${s.H} dari ${s.pertemuan} pertemuan (${s.persen}%).\nIzin ${s.I}, sakit ${s.S}, alpa ${s.A}.`);
   if (a.belum && r.adaTugas) bag.push(s.belum.length ? `*Tugas belum dikumpulkan (${s.belum.length})*\n` + daftar(s.belum, (t, i) => `${i + 1}. ${t.judul} (tenggat ${hari(t.tenggat)})`)
     : '*Tugas*\nTidak ada tugas yang tertunggak.');
   if (a.sikap && s.sikap.length) bag.push('*Catatan sikap*\n' + daftar(s.sikap, c => `• ${c.jenis === 'positif' ? 'Positif' : 'Perlu perhatian'}${c.aspek ? ', ' + c.aspek : ''}${c.catatan ? ': ' + c.catatan : ''}`));
@@ -10624,6 +10709,26 @@ const act = {
     if (!rekap.length) throw new Error('Belum ada jurnal tercatat pada ' + nama + '.');
     unduhBlob_(dokumenJurnal_(rekap, nama, S.user.nama), 'Jurnal Mengajar ' + (semua ? 'Semua Kelas' : k.nama) + ' ' + nama + '.docx');
     toast('File Word diunduh');
+  }),
+  isiRekap: () => jalan(async () => {
+    if (S.tanpaManual){ // mungkin SQL-nya baru saja dijalankan
+      S.tanpaManual = false; basi();
+      S.rekapSem = await call('rekapSemester', S.user.token, S.presKelas, SEMESTER_AKTIF);
+      if (S.tanpaManual) throw new Error('Isi manual belum aktif. Jalankan file rekap-manual.sql di Supabase, lalu coba lagi.');
+    }
+    gIsiRekap();
+  }),
+  simpanRekapManual: () => jalan(async () => {
+    const d = hitungRekap_(), r = S.rekapSem;
+    if (d.salah){ (d.pertemuan > 0 ? $('.rekap-isi input.salah') : $('#rmPertemuan')).focus(); throw new Error(d.salah); }
+    await call('simpanRekapManual', S.user.token, r.kelas.id, r.semester, { pertemuan: d.pertemuan, isi: d.isi });
+    toast('Rekap semester tersimpan'); go('presensi', true);
+  }),
+  hapusRekapManual: () => jalan(async () => {
+    const r = S.rekapSem;
+    if (!await tanya('Hapus isian manual semester ini dan kembali memakai hitungan presensi harian?')) return;
+    await call('simpanRekapManual', S.user.token, r.kelas.id, r.semester, null);
+    toast('Rekap kembali memakai presensi harian'); await gPresensi();
   }),
   unduhSemester: () => jalan(async () => {
     const k = S.g.kelas.find(x => x.id === S.presKelas);
