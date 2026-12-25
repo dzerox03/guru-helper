@@ -3245,6 +3245,15 @@ function dataDiri(token, idSiswa) {
   DATA_DIRI.forEach(function (f) { if (b[f[0]]) x[f[0]] = b[f[0]]; });
   return x;
 }
+/** Nomor WA semua siswa milik guru ini: { idSiswa: nomor }. Yang belum mengisi tidak ikut. */
+function nomorSiswa(token) {
+  const u = auth_(token, 'guru'), x = {};
+  ST.rowsMentah('Kelas').filter(function (k) { return k.idGuru === u.id; }).forEach(function (k) {
+    const b = (WALI_DEMO.kelas[k.id] || {}).biodata || {};
+    Object.keys(b).forEach(function (id) { if (b[id].hp) x[id] = b[id].hp; });
+  });
+  return x;
+}
 function simpanDiri(token, d) {
   auth_(token, 'siswa');
   const b = biodataDemo_(token);
@@ -3891,6 +3900,7 @@ const API = {
   async ubahProfilGuru(t, d) { const r = await rpc('ubah_profil_guru', { p_token: t, p_data: d }); basi(); return r; },
   async simpanProfil(t, av, foto) { const r = await rpc('simpan_profil', { p_token: t, p_avatar: av, p_foto: foto }); basi(); return r; },
   dataDiri: (t, id) => rpc('data_diri', { p_token: t, p_siswa: id || null }),
+  nomorSiswa: t => rpc('nomor_siswa', { p_token: t }),
   simpanDiri: (t, d) => rpc('simpan_diri', { p_token: t, p_data: d }),
   waGuru: t => rpc('wa_guru', { p_token: t }),
   simpanWaGuru: (t, wa) => rpc('simpan_wa_guru', { p_token: t, p_wa: wa }),
@@ -5160,6 +5170,7 @@ function renderPantau(filter, scroll){
       ${s.namaFile ? `<div class="file"><span>📎 ${esc(s.namaFile)}</span>
           ${DEMO ? '<span class="muted small">(demo)</span>' : `<button class="btn sec sm" onclick="act.bukaFile('${s.idKumpul}')">Buka</button>`}</div>`
         : s.status === 'Belum' ? '<div class="catatan">Belum mengunggah. Nilai bisa dicatat manual, mis. jika tugas dikumpulkan di kertas.</div>' : ''}
+      ${hubungi_(s)}
       ${kotakUlangGuru_(s)}
       <div class="nilai-row">
         <input type="number" min="0" max="100" inputmode="decimal" id="n_${s.id}" value="${esc(s.nilai)}" placeholder="Nilai">
@@ -5173,6 +5184,32 @@ function renderPantau(filter, scroll){
   }
   pasangDraf_();
   if (scroll) window.scrollTo(0, scroll);
+}
+/* Hubungi siswa yang belum mengumpulkan. Nomornya dari data diri siswa (menu Akun) atau biodata Wali Kelas,
+   dimuat sesudah halaman tampil supaya daftar siswa tidak ikut menunggu. S.nomor null = belum dimuat atau tidak tersedia. */
+const perluDihubungi_ = s => s.nilai === '' && (S.mon.tugas.jenis === 'kuis' ? !s.jawaban && !(s.ujian && !s.ujian.habis) : s.status === 'Belum');
+function pesanTagih_(s){
+  const d = S.mon, t = d.tugas, kuis = t.jenis === 'kuis', lewat = new Date(t.tenggat) < new Date();
+  const susulan = kuis && new Date(s.susulan || 0) > new Date(), tutup = kuis && lewat && d.kuisTutup && !susulan;
+  const batas = susulan ? `Kamu bisa mengerjakannya sampai ${tgl(s.susulan)}.` : lewat ? `Tenggatnya sudah lewat (${tgl(t.tenggat)}).` : `Tenggatnya ${tgl(t.tenggat)}.`;
+  return `Halo ${s.nama}, saya ${S.user.nama}.\n\n${kuis ? 'Kuis' : 'Tugas'} *${t.judul}* (${t.kelas}) belum kamu ${kuis ? 'kerjakan' : 'kumpulkan'}. ${batas}\n\n`
+    + (tutup ? 'Kuisnya sudah ditutup. Balas pesan ini supaya kita bisa mengatur susulannya, ya. Terima kasih.'
+      : `Segera ${kuis ? 'kerjakan' : 'kumpulkan'} lewat aplikasi Kelas Bu Eka, ya. Kalau ada kendala, balas pesan ini. Terima kasih.`);
+}
+function isiHubungi_(s){
+  if (!S.nomor || !perluDihubungi_(s)) return '';
+  const hp = S.nomor[s.id] || '', u = linkWA_(hp, pesanTagih_(s));
+  return `<div class="row">${u ? `<a class="btn ok sm" href="${esc(u)}" target="_blank" rel="noopener">Hubungi siswa · ${esc(hp)}</a>`
+    : `<button class="btn sec sm" disabled>Hubungi siswa</button><span class="small muted">${hp ? 'Nomor WA siswa belum benar: ' + esc(hp) : 'Nomor WA belum diisi siswa.'}</span>`}</div>`;
+}
+const hubungi_ = s => `<div data-hubungi="${s.id}">${isiHubungi_(s)}</div>`;
+async function muatNomor_(){
+  const id = S.mon.tugas.id;
+  let r = null;
+  try { r = await (DEMO ? nomorSiswa(S.user.token) : API.nomorSiswa(S.user.token)); } catch(e){ return; } // tanpa sinyal atau SQL belum dijalankan: tombol tidak tampil
+  if (!S.user || !S.mon || S.mon.tugas.id !== id) return;
+  S.nomor = r || {};
+  $$('[data-hubungi]').forEach(el => { const s = S.mon.siswa.find(x => x.id === el.dataset.hubungi); if (s) el.innerHTML = isiHubungi_(s); });
 }
 /** Permintaan kirim ulang satu siswa. Siswa yang belum meminta juga bisa langsung diizinkan. */
 function kotakUlangGuru_(s){
@@ -6929,6 +6966,7 @@ function renderPantauKuis(scroll){
         : d.kuisTutup && lewat && s.nilai === '' ? (new Date(s.susulan || 0) > new Date()
           ? `<div class="row"><span class="small">Izin susulan sampai <b>${tgl(s.susulan)}</b></span><button class="btn sec sm" onclick="act.izinSusulan('${s.id}')">Ubah</button><button class="btn danger sm" onclick="act.cabutSusulan('${s.id}')">Cabut</button></div>`
           : `<div class="row"><button class="btn sec sm" onclick="act.izinSusulan('${s.id}')">Beri izin susulan</button></div>`) : ''}
+      ${hubungi_(s)}
       <div class="nilai-row">
         <input type="number" min="0" max="100" inputmode="decimal" id="n_${s.id}" value="${esc(s.nilai)}" placeholder="Nilai">
         <input id="k_${s.id}" list="dlKom" value="${esc(s.komentar)}" placeholder="Komentar (opsional)">
@@ -9739,7 +9777,9 @@ const act = {
     S.mon = await call('monitor', S.user.token, id); S.monDraf = {};
     $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === 'tugas'));
     setCrumb('Tugas / ' + S.mon.tugas.judul);
+    S.nomor = null;
     window.scrollTo(0, 0); renderPantau('Semua');
+    if (S.mon.tugas.jenis !== 'kelas') muatNomor_();
   }),
   nilai: idS => jalan(async () => {
     const y = window.scrollY;

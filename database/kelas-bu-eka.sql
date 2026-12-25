@@ -2400,6 +2400,16 @@ begin
             from public.wali_biodata b cross join lateral jsonb_each(b.data) e where b.id_siswa = v and e.key = any(public._kunci_diri()));
 end $$;
 
+-- guru: nomor WA siswa di semua kelasnya, untuk menghubungi yang belum mengumpulkan tugas. Hasil: {"<id siswa>": "0812..."}
+create or replace function public.nomor_siswa(p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token, 'guru');
+begin
+  return (select coalesce(jsonb_object_agg(b.id_siswa, trim(b.data->>'hp')), '{}'::jsonb)
+            from public.wali_biodata b join public.siswa x on x.id = b.id_siswa join public.kelas k on k.id = x.id_kelas
+           where k.id_guru = s.id_user and trim(coalesce(b.data->>'hp', '')) <> '');
+end $$;
+
 create or replace function public.simpan_diri(p_token text, p_data jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare s public.sesi := public._sesi(p_token, 'siswa'); lama jsonb; baru jsonb := '{}'::jsonb; n text; v text;
@@ -2882,7 +2892,7 @@ begin
               'simpan_presensi', 'hapus_presensi', 'simpan_jadwal', 'hapus_jadwal', 'salin_jadwal', 'simpan_soal', 'kirim_kuis', 'data_susulan', 'atur_susulan',
               'mulai_kuis', 'catat_kuis', 'selesaikan_kuis', 'buat_remedial', 'data_bank', 'ubah_bank', 'hapus_bank', 'simpan_gambar', 'ambil_gambar',
               'simpan_pengumuman', 'hapus_pengumuman', 'simpan_materi', 'hapus_materi', 'simpan_sikap', 'hapus_sikap',
-              'simpan_profil', 'data_diri', 'simpan_diri', 'ubah_profil_guru', 'wa_guru', 'simpan_wa_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'data_lab', 'simpan_lab', 'simpan_soal_game', 'atur_papan_skor',
+              'simpan_profil', 'data_diri', 'nomor_siswa', 'simpan_diri', 'ubah_profil_guru', 'wa_guru', 'simpan_wa_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'data_lab', 'simpan_lab', 'simpan_soal_game', 'atur_papan_skor',
               'data_deskripsi', 'simpan_deskripsi', 'data_wali', 'atur_wali', 'simpan_info_wali', 'simpan_biodata', 'simpan_harian_wali', 'hapus_harian_wali',
               'simpan_catatan_wali', 'hapus_catatan_wali', 'data_tanya', 'kirim_tanya', 'jawab_tanya', 'hapus_tanya', 'balas_tanya', 'ubah_balasan', 'hapus_balasan', 'minta_kirim_ulang', 'atur_kirim_ulang', 'detak_siswa', 'siswa_online',
               'data_tukin', 'simpan_tukin', 'cadangan_guru', 'reset_data_demo', 'reset_demo',
