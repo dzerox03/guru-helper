@@ -923,6 +923,20 @@ h2+.atur-baris>summary{border-top:0}
 .item-head>.btn{flex:none}
 @media(max-width:420px){.item-head:has(>.btn:not(.sm)){flex-wrap:wrap}}
 
+/* tombol melayang chat WhatsApp ke guru (siswa); disembunyikan saat kuis dan game */
+#chatWa{position:fixed;right:16px;bottom:24px;z-index:22}
+#chatWa a{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#0b7a43;color:#fff;box-shadow:0 6px 16px rgba(10,50,30,.35)}
+#chatWa a:active{transform:scale(.94)}
+#chatWa button{border:0;padding:0;font:inherit;cursor:pointer;display:grid;place-items:center}
+#chatWa .cw-tutup{position:absolute;right:30px;bottom:32px;width:44px;height:44px;background:none}
+#chatWa .cw-tutup span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--card);color:var(--ink);box-shadow:0 1px 5px rgba(0,0,0,.35)}
+#chatWa .cw-buka{position:absolute;right:-16px;bottom:5px;width:44px;height:48px;background:none;justify-items:end}
+#chatWa .cw-buka span{display:grid;place-items:center;width:26px;height:48px;border-radius:14px 0 0 14px;background:#0b7a43;color:#fff;box-shadow:0 3px 10px rgba(10,50,30,.3)}
+#chatWa :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+body.main-game #chatWa,body:has(#kuisIsi) #chatWa{display:none}
+@media(max-width:899px){#chatWa{bottom:calc(128px + env(safe-area-inset-bottom))}}
+@media print{#chatWa{display:none}}
+
 /* ===== gelap ===== */
 body.gelap{--bg:#111735;--card:#1c2550;--ink:#eef1ff;--muted:#a9b4dc;--line:#33407a;--pri:#9fb0ff;--pri-tua:#0c1230;--pri-soft:#2c3a7c;--side:#0c1230;--hijau:#0c1230;--mute-soft:#27326a;--aksen:#e0559f;--daun:#6fbf4b;--side-ink:#b9c4ee;
   --side-tua:#080d25;--tbl:#4a5fd6;--tbl-tua:#2b3a94;--tbl2-ink:#cfd8ff;--tbl2-tua:#17204d;--isi:#b8327a;--garis:#33407a;--redup:#a9b4dc;--nav-on:#ff8fc6}
@@ -1288,6 +1302,7 @@ body.gelap #latarGame{filter:brightness(.62) saturate(.9)}
     <div id="latarGame" aria-hidden="true"></div>
     <main id="main"></main>
     <nav id="navBawah" aria-label="Menu utama"></nav>
+    <div id="chatWa" hidden></div>
     <footer class="kaki"><span><b>Kelas Bu Eka</b> · <span id="kakiSekolah"></span></span><span id="kakiPeran"></span></footer>
   </div>
 </section>
@@ -3245,6 +3260,9 @@ function simpanDiri(token, d) {
   DATA_DIRI.forEach(function (f) { const v = str_(d[f[0]]); if (v) b[f[0]] = v; else delete b[f[0]]; });
   return dataDiri(token);
 }
+let WA_DEMO = '';
+function waGuru(token) { auth_(token); return WA_DEMO; }
+function simpanWaGuru(token, wa) { auth_(token, 'guru'); WA_DEMO = wa; return wa; }
 function simpanHarianWali(token, tanggal, absen) { waliDemo_(token).harian[cekTanggal_(tanggal)] = absen; return true; }
 function hapusHarianWali(token, tanggal) { delete waliDemo_(token).harian[tanggal]; return true; }
 function urutTanggal_(a, b) { return b.tanggal.localeCompare(a.tanggal); }
@@ -3884,6 +3902,8 @@ const API = {
   dataDiri: (t, id) => rpc('data_diri', { p_token: t, p_siswa: id || null }),
   nomorSiswa: t => rpc('nomor_siswa', { p_token: t }),
   simpanDiri: (t, d) => rpc('simpan_diri', { p_token: t, p_data: d }),
+  waGuru: t => rpc('wa_guru', { p_token: t }),
+  simpanWaGuru: (t, wa) => rpc('simpan_wa_guru', { p_token: t, p_wa: wa }),
   detakSiswa: t => rpc('detak_siswa', { p_token: t }),
   siswaOnline: t => rpc('siswa_online', { p_token: t }),
   async fotoKelas(t, k) { return await rpc('foto_kelas', { p_token: t, p_kelas: k }); },
@@ -4768,7 +4788,7 @@ function keluar(diam, yakin){
   if (!diam && !yakin && adaUbah_()) return pindah_(() => keluar(false, true));
   if (S.user && !diam) call('logout', S.user.token).catch(() => {});
   tinggalkanUjian_(); S.ujian = null; S.ujianCoba = null; S.bank = null;
-  S.user = null; S.g = null; S.online = null; S.notif = null; S.lencana = null; S.dgame = null; S.sdata = null; S.diri = undefined; S.game = null; S.lab = null; S.w = null; S.waliUbah = false; store('tugas_sesi');
+  S.user = null; S.g = null; S.online = null; S.notif = null; S.lencana = null; S.dgame = null; S.sdata = null; S.diri = undefined; S.waGuru = undefined; gambarWa_(); S.game = null; S.lab = null; S.w = null; S.waliUbah = false; store('tugas_sesi');
   cacheCfg_('akun', null);
   SNAP = null; SNAP_PROSES = null; S.luring = 0; tampilLuring_(); LANGKAH++;
   if (!DEMO) simpanan_.kosongkan();
@@ -6358,6 +6378,7 @@ async function sBeranda(){
   const r = ringkasSiswa_(d);
   perbaruiProfil_(d);
   prosesNotif_(d);
+  if (S.waGuru === undefined) muatWa_();
   const ls = S.lencana = lencana_(d), dapat = ls.filter(l => l.ok);
   cekLencanaBaru_(ls);
   const jam = new Date().getHours();
@@ -7734,6 +7755,25 @@ async function muatDiri_(){
   try { d = await call('dataDiri', u.token); } catch(e){ d = tanpaFungsi_(e) ? null : S.diri || 'galat'; }
   if (S.user === u){ S.diri = d; gambarDiri_(); }
 }
+/* Chat WhatsApp ke guru. S.waGuru: undefined = belum dimuat, '' = belum diisi guru atau fungsinya belum ada di database.
+   Tombol yang disembunyikan siswa menjadi tab kecil di tepi layar; pilihannya diingat di perangkat. */
+const LOGO_WA = '<svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 20.5l1.2-4.3a8.7 8.7 0 1 1 3.2 3.1z"/><path fill="currentColor" stroke="none" d="M9.2 7.4c-.3-.6-.9-.6-1.3-.2-.7.7-1 1.6-.6 2.8.9 2.700 3.100 4.900 5.800 6 1.300.5 2.300.2 3-.6.4-.5.4-1.100-.2-1.400l-1.700-.8c-.4-.2-.8-.1-1 .2l-.6.8c-1.400-.6-2.400-1.600-3.100-3l.7-.7c.3-.3.3-.6.2-1z"/></svg>';
+const nomorWa_ = v => String(v || '').replace(/[\s().-]/g, '');
+function gambarWa_(){
+  const el = $('#chatWa'), u = S.user;
+  const url = u && u.role === 'siswa' ? linkWA_(S.waGuru, `Assalamu'alaikum, saya ${u.nama}${u.kelas ? ' dari kelas ' + u.kelas : ''}. `) : '';
+  el.hidden = !url;
+  el.innerHTML = !url ? '' : load('wa_sembunyi_' + u.id)
+    ? '<button type="button" class="cw-buka" aria-label="Tampilkan tombol chat guru" onclick="act.sembunyiWa(false)"><span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></span></button>'
+    : `<a href="${esc(url)}" target="_blank" rel="noopener" aria-label="Chat guru lewat WhatsApp">${LOGO_WA}</a>
+      <button type="button" class="cw-tutup" aria-label="Sembunyikan tombol chat guru" onclick="act.sembunyiWa(true)"><span><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span></button>`;
+}
+async function muatWa_(){
+  const u = S.user;
+  let wa;
+  try { wa = await call('waGuru', u.token) || ''; } catch(e){ if (!tanpaFungsi_(e)) return; wa = ''; } // gagal karena sinyal: dicoba lagi saat Beranda dibuka
+  if (S.user === u){ S.waGuru = wa; gambarWa_(); }
+}
 async function vAkun(){
   if (S.user.role === 'guru') return vPengaturan_();
   main.innerHTML = `
@@ -7772,6 +7812,7 @@ async function vPengaturan_(){
       <div class="atur-mode">${pilihMode_()}</div></div>
     </div><div>
     <div class="card"><h2>Mengajar</h2>
+      ${u.demo ? '' : `<button type="button" class="atur-baris" onclick="act.ubahWa()">${ikon('tanya', 22)}<span class="grow"><b>Nomor WhatsApp</b><small>Untuk tombol chat di aplikasi siswa</small></span>${PANAH_ATUR}</button>`}
       ${barisAtur_('kom', 'laporan', 'Komentar cepat', kom.length ? kom.length + ' komentar siap pakai' : 'Belum ada komentar', `
       <p class="muted small">Muncul sebagai pilihan saat memberi komentar nilai, jadi tidak perlu mengetik berulang.</p>
       <ul class="slist" id="lKom">${kom.map((k, i) => `<li><span class="grow">${esc(k)}</span><button class="btn danger sm" onclick="act.hapusKom(${i})">Hapus</button></li>`).join('')}</ul>
@@ -10749,6 +10790,22 @@ const act = {
     S.g = null; S.user.nama = hasil.nama; store('tugas_sesi', S.user); tampilNama_(); tampilAvatarAtas();
     toast('Data guru diperbarui' + (hasil.username !== lama ? '. Username baru: ' + hasil.username : ''));
     await vAkun();
+  }),
+  sembunyiWa: ya => {
+    store('wa_sembunyi_' + S.user.id, ya ? 1 : undefined); gambarWa_();
+    $('#chatWa').querySelector('a, button').focus({ preventScroll: true });
+  },
+  ubahWa: () => jalan(async () => {
+    const lama = await perluSql_(call('waGuru', S.user.token)) || '';
+    let baru = '';
+    if (!await dialogIsi_('Nomor WhatsApp', `
+      <label>Nomor WA Anda<input id="waNomor" type="tel" inputmode="tel" maxlength="25" autocomplete="tel" placeholder="mis. 081234567890" value="${esc(lama)}"></label>
+      <p class="small muted">Siswa di kelas Anda akan melihat tombol chat dan bisa mengetahui nomor ini. Kosongkan untuk menghilangkan tombolnya.</p>`, async () => {
+      baru = nomorWa_($('#waNomor').value);
+      if (baru && !/^(\+?62|0)?8\d{7,12}$/.test(baru)) throw new Error('Nomor WA belum benar. Contoh: 081234567890.');
+      await call('simpanWaGuru', S.user.token, baru);
+    })) return;
+    toast(baru ? 'Nomor WA tersimpan. Tombol chat tampil di aplikasi siswa.' : 'Nomor WA dikosongkan. Tombol chat tidak tampil lagi.');
   }),
   tambahKom: () => jalan(async () => {
     const v = $('#kBaru').value.trim(); if (!v) return;

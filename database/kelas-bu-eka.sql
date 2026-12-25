@@ -2047,6 +2047,28 @@ begin
   return jsonb_build_object('nama', v_nama, 'username', v_user);
 end $$;
 
+-- Nomor WhatsApp guru untuk tombol chat di aplikasi siswa
+alter table public.guru add column if not exists wa text not null default '';
+
+-- guru: nomornya sendiri. siswa: nomor guru di kelasnya.
+create or replace function public.wa_guru(p_token text)
+returns text language plpgsql stable security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token);
+begin
+  if s.peran = 'guru' then return (select g.wa from public.guru g where g.id = s.id_user); end if;
+  return (select g.wa from public.siswa x join public.kelas k on k.id = x.id_kelas join public.guru g on g.id = k.id_guru where x.id = s.id_user);
+end $$;
+
+create or replace function public.simpan_wa_guru(p_token text, p_wa text)
+returns text language plpgsql security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token, 'guru'); v text := regexp_replace(coalesce(p_wa, ''), '[[:space:]().-]', '', 'g');
+begin
+  perform public._tolak_demo(s);
+  if v <> '' and v !~ '^(\+?62|0)?8[0-9]{7,12}$' then raise exception 'Nomor WA belum benar. Contoh: 081234567890.'; end if;
+  update public.guru set wa = v where id = s.id_user;
+  return v;
+end $$;
+
 -- foto siswa satu kelas (dimuat terpisah agar data utama tetap ringan)
 create or replace function public.foto_kelas(p_token text, p_kelas uuid)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
@@ -2870,7 +2892,7 @@ begin
               'simpan_presensi', 'hapus_presensi', 'simpan_jadwal', 'hapus_jadwal', 'salin_jadwal', 'simpan_soal', 'kirim_kuis', 'data_susulan', 'atur_susulan',
               'mulai_kuis', 'catat_kuis', 'selesaikan_kuis', 'buat_remedial', 'data_bank', 'ubah_bank', 'hapus_bank', 'simpan_gambar', 'ambil_gambar',
               'simpan_pengumuman', 'hapus_pengumuman', 'simpan_materi', 'hapus_materi', 'simpan_sikap', 'hapus_sikap',
-              'simpan_profil', 'data_diri', 'nomor_siswa', 'simpan_diri', 'ubah_profil_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'data_lab', 'simpan_lab', 'simpan_soal_game', 'atur_papan_skor',
+              'simpan_profil', 'data_diri', 'nomor_siswa', 'simpan_diri', 'ubah_profil_guru', 'wa_guru', 'simpan_wa_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'data_lab', 'simpan_lab', 'simpan_soal_game', 'atur_papan_skor',
               'data_deskripsi', 'simpan_deskripsi', 'data_wali', 'atur_wali', 'simpan_info_wali', 'simpan_biodata', 'simpan_harian_wali', 'hapus_harian_wali',
               'simpan_catatan_wali', 'hapus_catatan_wali', 'data_tanya', 'kirim_tanya', 'jawab_tanya', 'hapus_tanya', 'balas_tanya', 'ubah_balasan', 'hapus_balasan', 'minta_kirim_ulang', 'atur_kirim_ulang', 'detak_siswa', 'siswa_online',
               'data_tukin', 'simpan_tukin', 'cadangan_guru', 'reset_data_demo', 'reset_demo',
