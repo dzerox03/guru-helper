@@ -366,7 +366,7 @@ alter table public.tugas add column if not exists pantau boolean not null defaul
 -- kuis remedial: hanya untuk siswa yang nilainya di bawah KKM pada tugas asal
 alter table public.tugas add column if not exists remedial_dari uuid references public.tugas(id) on delete cascade;
 create index if not exists tugas_remedial_idx on public.tugas(remedial_dari) where remedial_dari is not null;
--- jenis soal: pg (pilihan ganda), bs (benar/salah), ganda (jawaban lebih dari satu), isian, jodoh (menjodohkan).
+-- jenis soal: pg (pilihan ganda), bs (benar/salah), ganda (jawaban lebih dari satu), isian, jodoh (menjodohkan), esai (dinilai guru).
 -- kunci dipakai pg dan bs, selain itu -1. jawab: ganda = [indeks benar], isian = [jawaban yang diterima], jodoh = pasangan tiap baris pilihan.
 alter table public.soal add column if not exists jenis text not null default 'pg';
 alter table public.soal add column if not exists gambar text not null default '';
@@ -448,6 +448,17 @@ create table if not exists public.rekap_manual (
 );
 alter table public.rekap_manual enable row level security;
 revoke all on public.rekap_manual from public, anon, authenticated;
+-- kunci ujian: siswa yang keluar halaman sebanyak batas_keluar kali tidak bisa melanjutkan sampai dibuka guru (0 = hanya dicatat).
+-- dibuka = jumlah keluar saat terakhir kali dibuka guru, jadi hitungannya mulai lagi dari situ
+alter table public.tugas add column if not exists batas_keluar int not null default 0;
+-- kategori nilai: Harian dan Kuis menyusul Tugas, UH, PTS, PAS
+alter table public.tugas drop constraint if exists tugas_kategori_check;
+alter table public.tugas add constraint tugas_kategori_check check (kategori in ('Harian', 'Tugas', 'Kuis', 'UH', 'PTS', 'PAS'));
+alter table public.kuis_mulai add column if not exists terkunci boolean not null default false;
+alter table public.kuis_mulai add column if not exists dibuka int not null default 0;
+alter table public.kuis_mulai add column if not exists terakhir_keluar timestamptz;
+-- soal esai (soal.jenis = 'esai', jawab = [contoh jawaban atau pedoman]) dinilai guru: {"<id soal>": 0 sampai 100}
+alter table public.kumpul add column if not exists skor_esai jsonb;
 -- [akhir: kolom]
 
 -- ---------------------------------------------------------------------
@@ -632,13 +643,13 @@ begin
     'Tugas', (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'idKelas', t.id_kelas, 'judul', t.judul,
               'deskripsi', t.deskripsi, 'tenggat', public._iso(t.tenggat), 'dibuat', public._iso(t.dibuat),
               'jenis', t.jenis, 'kategori', t.kategori, 'lampiranId', t.lampiran_path,
-              'lampiranNama', t.lampiran_nama, 'tautan', t.tautan, 'durasi', t.durasi::text, 'pantau', t.pantau::text,
+              'lampiranNama', t.lampiran_nama, 'tautan', t.tautan, 'durasi', t.durasi::text, 'pantau', t.pantau::text, 'batasKeluar', t.batas_keluar::text,
               'remedialDari', coalesce(t.remedial_dari::text, ''), 'kelompok', coalesce(t.kelompok::text, ''), 'rubrik', coalesce(t.rubrik::text, ''))), '[]'::jsonb)
              from public.tugas t join public.kelas k on k.id = t.id_kelas where k.id_guru = p_guru and t.tenggat between v_a and v_b),
     'Kumpul', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'idTugas', c.id_tugas, 'idSiswa', c.id_siswa,
               'fileId', c.file_path, 'namaFile', c.nama_file, 'waktu', public._iso(c.waktu),
               'nilai', public._num(c.nilai), 'komentar', c.komentar, 'remedial', public._num(c.remedial),
-              'jawaban', coalesce(c.jawaban::text, ''), 'rubrik', coalesce(c.rubrik::text, ''),
+              'jawaban', coalesce(c.jawaban::text, ''), 'skorEsai', coalesce(c.skor_esai::text, ''), 'rubrik', coalesce(c.rubrik::text, ''),
               'oleh', coalesce((select o.nama from public.siswa o where o.id = c.oleh), ''))), '[]'::jsonb)
              from public.kumpul c join public.tugas t on t.id = c.id_tugas
              join public.kelas k on k.id = t.id_kelas where k.id_guru = p_guru and t.tenggat between v_a and v_b),
@@ -658,7 +669,7 @@ begin
              from public.soal q join public.tugas t on t.id = q.id_tugas join public.kelas k on k.id = t.id_kelas
              where k.id_guru = p_guru and t.tenggat between v_a and v_b),
     'Ujian', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id_tugas || '|' || m.id_siswa, 'idTugas', m.id_tugas, 'idSiswa', m.id_siswa,
-              'mulai', public._iso(m.mulai), 'keluar', m.keluar::text, 'detik', m.detik::text) order by m.mulai), '[]'::jsonb)
+              'mulai', public._iso(m.mulai), 'keluar', m.keluar::text, 'detik', m.detik::text, 'terkunci', m.terkunci::text, 'dibuka', m.dibuka::text) order by m.mulai), '[]'::jsonb)
              from public.kuis_mulai m join public.tugas t on t.id = m.id_tugas join public.kelas k on k.id = t.id_kelas
              where k.id_guru = p_guru and t.tenggat between v_a and v_b),
     'Ulang', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id_tugas || '|' || r.id_siswa, 'idTugas', r.id_tugas, 'idSiswa', r.id_siswa,
@@ -666,7 +677,7 @@ begin
               'dijawab', coalesce(public._iso(r.dijawab), ''), 'dikirim', coalesce(public._iso(r.dikirim), '')) order by r.dibuat), '[]'::jsonb)
              from public.kirim_ulang r join public.tugas t on t.id = r.id_tugas join public.kelas k on k.id = t.id_kelas
              where k.id_guru = p_guru and t.tenggat between v_a and v_b),
-    'Versi', 3, -- kemampuan database, dibaca aplikasi
+    'Versi', 4, -- kemampuan database, dibaca aplikasi
     'Materi', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'idGuru', m.id_guru, 'judul', m.judul,
               'deskripsi', m.deskripsi, 'kelas', to_jsonb(m.kelas)::text, 'fileId', m.file_path, 'fileNama', m.file_nama,
               'tautan', m.tautan, 'dibuat', public._iso(m.dibuat), 'kartu', m.kartu::text)), '[]'::jsonb)
@@ -730,7 +741,7 @@ begin
     'Tugas', (select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'idKelas', t.id_kelas, 'judul', t.judul,
               'deskripsi', t.deskripsi, 'tenggat', public._iso(t.tenggat), 'dibuat', public._iso(t.dibuat),
               'jenis', t.jenis, 'kategori', t.kategori, 'lampiranId', t.lampiran_path,
-              'lampiranNama', t.lampiran_nama, 'tautan', t.tautan, 'durasi', t.durasi::text, 'pantau', t.pantau::text,
+              'lampiranNama', t.lampiran_nama, 'tautan', t.tautan, 'durasi', t.durasi::text, 'pantau', t.pantau::text, 'batasKeluar', t.batas_keluar::text,
               'remedialDari', coalesce(t.remedial_dari::text, ''), 'rubrik', coalesce(t.rubrik::text, ''),
               -- hanya kelompoknya sendiri, dengan nama anggota
               'kelompok', coalesce((select jsonb_build_object('nama', e->>'nama', 'anggota', (select jsonb_agg(x.nama order by x.nama) from public.siswa x where e->'anggota' ? x.id::text))::text
@@ -742,7 +753,7 @@ begin
     'Kumpul', (select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'idTugas', c.id_tugas, 'idSiswa', c.id_siswa,
               'fileId', c.file_path, 'namaFile', c.nama_file, 'waktu', public._iso(c.waktu),
               'nilai', public._num(c.nilai), 'komentar', c.komentar, 'remedial', public._num(c.remedial),
-              'jawaban', coalesce(c.jawaban::text, ''), 'rubrik', coalesce(c.rubrik::text, ''),
+              'jawaban', coalesce(c.jawaban::text, ''), 'skorEsai', coalesce(c.skor_esai::text, ''), 'rubrik', coalesce(c.rubrik::text, ''),
               'oleh', coalesce((select o.nama from public.siswa o where o.id = c.oleh), ''))), '[]'::jsonb)
              from public.kumpul c where c.id_siswa = s.id_user),
     'Pertemuan', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'idKelas', p.id_kelas,
@@ -775,13 +786,13 @@ begin
                            or exists (select 1 from public.kumpul c where c.id_tugas = t.id and c.id_siswa = s.id_user and c.jawaban is not null))
                    offset 0) b join public.soal q on q.id_tugas = b.id),
     'Ujian', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id_tugas || '|' || m.id_siswa, 'idTugas', m.id_tugas, 'idSiswa', m.id_siswa,
-              'mulai', public._iso(m.mulai), 'keluar', m.keluar::text, 'detik', m.detik::text)), '[]'::jsonb)
+              'mulai', public._iso(m.mulai), 'keluar', m.keluar::text, 'detik', m.detik::text, 'terkunci', m.terkunci::text, 'dibuka', m.dibuka::text)), '[]'::jsonb)
              from public.kuis_mulai m where m.id_siswa = s.id_user),
     'Ulang', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id_tugas || '|' || r.id_siswa, 'idTugas', r.id_tugas, 'idSiswa', r.id_siswa,
               'status', r.status, 'alasan', r.alasan, 'dibuat', public._iso(r.dibuat), 'catatan', r.catatan,
               'dijawab', coalesce(public._iso(r.dijawab), ''), 'dikirim', coalesce(public._iso(r.dikirim), ''))), '[]'::jsonb)
              from public.kirim_ulang r where r.id_siswa = s.id_user),
-    'Versi', 3,
+    'Versi', 4,
     'Materi', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'idGuru', m.id_guru, 'judul', m.judul,
               'deskripsi', m.deskripsi, 'kelas', to_jsonb(m.kelas)::text, 'fileId', m.file_path, 'fileNama', m.file_nama,
               'tautan', m.tautan, 'dibuat', public._iso(m.dibuat), 'kartu', m.kartu::text)), '[]'::jsonb)
@@ -835,10 +846,11 @@ begin
   perform public._cek_kelas(s.id_user, p_kelas);
   v_kkm := public._nilai(p_data->>'kkm');
   if v_kkm is null then raise exception 'KKM wajib diisi.'; end if;
-  foreach c in array array['Tugas', 'UH', 'PTS', 'PAS'] loop
+  foreach c in array array['Harian', 'Tugas', 'Kuis', 'UH', 'PTS', 'PAS'] loop
     v := trim(coalesce(p_data->'bobot'->>c, ''));
+    continue when v = '' and c in ('Harian', 'Kuis'); -- aplikasi versi lama tidak mengirimnya
     if v !~ '^\d+(\.\d+)?$' then
-      raise exception 'Bobot % tidak valid.', case c when 'UH' then 'Ulangan Harian' else c end;
+      raise exception 'Bobot % tidak valid.', case c when 'UH' then 'Ulangan Harian' when 'Harian' then 'Nilai Harian' else c end;
     end if;
     b := b || jsonb_build_object(c, v::numeric);
     if v::numeric > 0 then ada := true; end if;
@@ -1007,8 +1019,15 @@ end $$;
 -- ---------------------------------------------------------------------
 --  Tugas & nilai
 -- ---------------------------------------------------------------------
-create or replace function public.buat_tugas(p_token text, p_data jsonb)
-returns int language plpgsql security definer set search_path = public, extensions as $$
+-- berapa kali keluar halaman sampai ujian terkunci. Hanya berlaku bila keluar halaman dicatat (pantau).
+create or replace function public._batas_keluar(p_data jsonb)
+returns int language sql immutable as $$
+  select case when coalesce((p_data->>'pantau')::boolean, false) and coalesce(p_data->>'batasKeluar', '') ~ '^[0-9]$' then (p_data->>'batasKeluar')::int else 0 end
+$$;
+
+-- hasil: id tugas yang dibuat, satu per kelas
+create or replace function public._buat_tugas(p_token text, p_data jsonb)
+returns uuid[] language plpgsql security definer set search_path = public, extensions as $$
 declare s public.sesi := public._sesi(p_token, 'guru');
         v_judul text := trim(coalesce(p_data->>'judul', ''));
         v_tautan text := trim(coalesce(p_data->>'tautan', ''));
@@ -1027,16 +1046,23 @@ begin
   if v_lamp <> '' and v_lamp not like s.id_user::text || '/%' and v_lamp !~ '^drive:[A-Za-z0-9_-]{10,}$' then
     raise exception 'Lampiran tidak valid.';
   end if;
-  insert into public.tugas (id_kelas, judul, deskripsi, tenggat, jenis, kategori, lampiran_path, lampiran_nama, tautan, durasi, pantau)
+  with x as (insert into public.tugas (id_kelas, judul, deskripsi, tenggat, jenis, kategori, lampiran_path, lampiran_nama, tautan, durasi, pantau, batas_keluar)
   select k, v_judul, trim(coalesce(p_data->>'deskripsi', '')), v_tenggat,
          case when p_data->>'jenis' in ('kelas', 'kuis', 'latihan') then p_data->>'jenis' else 'unggah' end,
-         case when p_data->>'kategori' in ('Tugas', 'UH', 'PTS', 'PAS') then p_data->>'kategori' else 'Tugas' end,
+         case when p_data->>'kategori' in ('Harian', 'Tugas', 'Kuis', 'UH', 'PTS', 'PAS') then p_data->>'kategori' else 'Tugas' end,
          v_lamp, case when v_lamp = '' then '' else left(coalesce(nullif(p_data->>'lampiranNama', ''), 'lampiran'), 120) end,
          v_tautan, case when p_data->>'jenis' = 'kuis' then public._durasi(p_data) else 0 end,
-         coalesce(p_data->>'jenis' = 'kuis' and (p_data->>'pantau')::boolean, false)
-    from unnest(v_ids) k;
-  return cardinality(v_ids);
+         coalesce(p_data->>'jenis' = 'kuis' and (p_data->>'pantau')::boolean, false),
+         case when p_data->>'jenis' = 'kuis' then public._batas_keluar(p_data) else 0 end
+    from unnest(v_ids) k returning id)
+  select array_agg(id) into v_ids from x;
+  return v_ids;
 end $$;
+
+create or replace function public.buat_tugas(p_token text, p_data jsonb)
+returns int language sql security definer set search_path = public, extensions as $$
+  select cardinality(public._buat_tugas(p_token, p_data))
+$$;
 
 create or replace function public.salin_tugas(p_token text, p_tugas uuid, p_kelas jsonb)
 returns int language plpgsql security definer set search_path = public, extensions as $$
@@ -1049,8 +1075,8 @@ begin
   if cardinality(v_ids) = 0 then raise exception 'Pilih minimal satu kelas tujuan.'; end if;
   foreach i in array v_ids loop perform public._cek_kelas(s.id_user, i); end loop;
   foreach i in array v_ids loop
-    insert into public.tugas (id_kelas, judul, deskripsi, tenggat, jenis, kategori, lampiran_path, lampiran_nama, tautan, durasi, pantau, rubrik)
-    values (i, t.judul, t.deskripsi, t.tenggat, t.jenis, t.kategori, t.lampiran_path, t.lampiran_nama, t.tautan, t.durasi, t.pantau, t.rubrik)
+    insert into public.tugas (id_kelas, judul, deskripsi, tenggat, jenis, kategori, lampiran_path, lampiran_nama, tautan, durasi, pantau, batas_keluar, rubrik)
+    values (i, t.judul, t.deskripsi, t.tenggat, t.jenis, t.kategori, t.lampiran_path, t.lampiran_nama, t.tautan, t.durasi, t.pantau, t.batas_keluar, t.rubrik)
     returning id into v_baru;
     insert into public.soal (id_tugas, nomor, pertanyaan, pilihan, kunci, jenis, gambar, jawab)
     select v_baru, nomor, pertanyaan, pilihan, kunci, jenis, gambar, jawab from public.soal where id_tugas = t.id;
@@ -1094,10 +1120,11 @@ begin
   end if;
   update public.tugas
      set judul = v_judul, deskripsi = trim(coalesce(p_data->>'deskripsi', '')), tenggat = v_tenggat, jenis = v_jenis,
-         kategori = case when p_data->>'kategori' in ('Tugas', 'UH', 'PTS', 'PAS') then p_data->>'kategori' else t.kategori end,
+         kategori = case when p_data->>'kategori' in ('Harian', 'Tugas', 'Kuis', 'UH', 'PTS', 'PAS') then p_data->>'kategori' else t.kategori end,
          tautan = v_tautan, lampiran_path = v_lamp, lampiran_nama = v_lamp_nama,
          durasi = case when v_jenis <> 'kuis' then 0 when p_data ? 'durasi' then public._durasi(p_data) else t.durasi end,
-         pantau = case when v_jenis <> 'kuis' then false when p_data ? 'pantau' then coalesce((p_data->>'pantau')::boolean, false) else t.pantau end
+         pantau = case when v_jenis <> 'kuis' then false when p_data ? 'pantau' then coalesce((p_data->>'pantau')::boolean, false) else t.pantau end,
+         batas_keluar = case when v_jenis <> 'kuis' then 0 when p_data ? 'batasKeluar' then public._batas_keluar(p_data) when p_data ? 'pantau' and not coalesce((p_data->>'pantau')::boolean, false) then 0 else t.batas_keluar end
    where id = p_tugas;
   return true;
 end $$;
@@ -1114,7 +1141,7 @@ end $$;
 create or replace function public.simpan_nilai(p_token text, p_tugas uuid, p_daftar jsonb)
 returns boolean language plpgsql security definer set search_path = public, extensions as $$
 declare s public.sesi := public._sesi(p_token, 'guru'); t public.tugas; d jsonb; c public.kumpul;
-        v_sis uuid; v_n numeric; v_k text;
+        v_sis uuid; v_n numeric; v_k text; v_ulang boolean;
 begin
   t := public._cek_tugas(s.id_user, p_tugas);
   for d in select * from jsonb_array_elements(coalesce(p_daftar, '[]'::jsonb)) loop
@@ -1124,12 +1151,14 @@ begin
     v_k := trim(coalesce(d->>'komentar', ''));
     select * into c from public.kumpul where id_tugas = p_tugas and id_siswa = v_sis;
     if found then
-      -- nilai kuis dikosongkan = siswa boleh mengerjakan ulang
-      if c.jawaban is not null and v_n is null then delete from public.kuis_mulai where id_tugas = p_tugas and id_siswa = v_sis; end if;
-      if c.file_path = '' and v_n is null and v_k = '' and c.remedial is null then
+      -- nilai kuis dikosongkan = siswa boleh mengerjakan ulang. Kuis yang esainya belum dinilai memang belum bernilai,
+      -- jadi jawabannya baru dihapus bila guru memintanya (ulang)
+      v_ulang := c.jawaban is not null and v_n is null and (c.nilai is not null or coalesce((d->>'ulang')::boolean, false));
+      if v_ulang then delete from public.kuis_mulai where id_tugas = p_tugas and id_siswa = v_sis; end if;
+      if c.file_path = '' and v_n is null and v_k = '' and c.remedial is null and (c.jawaban is null or v_ulang) then
         delete from public.kumpul where id = c.id;
-      elsif c.jawaban is not null and v_n is null then
-        update public.kumpul set nilai = null, komentar = v_k, jawaban = null, nama_file = '' where id = c.id;
+      elsif v_ulang then
+        update public.kumpul set nilai = null, komentar = v_k, jawaban = null, skor_esai = null, nama_file = '' where id = c.id;
       else
         -- nilai yang diketik langsung menghapus rincian rubriknya, karena tidak cocok lagi
         update public.kumpul set nilai = v_n, komentar = v_k,
@@ -1140,7 +1169,7 @@ begin
       values (p_tugas, v_sis, v_n, v_k, case when jsonb_typeof(d->'rubrik') = 'object' then d->'rubrik' end);
     end if;
     -- nilai dikosongkan = kiriman terbuka seperti biasa; nilai disimpan = file kirim ulang sudah dinilai
-    if v_n is null then delete from public.kirim_ulang where id_tugas = p_tugas and id_siswa = v_sis;
+    if v_n is null and (c.jawaban is null or v_ulang) then delete from public.kirim_ulang where id_tugas = p_tugas and id_siswa = v_sis;
     else update public.kirim_ulang set status = 'selesai' where id_tugas = p_tugas and id_siswa = v_sis and status = 'terkirim'; end if;
   end loop;
   return true;
@@ -1395,12 +1424,21 @@ returns numeric language sql immutable set search_path = public as $$
     else 0 end, 0)
 $$;
 
--- benar = jumlah soal yang benar seluruhnya; nilai juga menghitung yang benar sebagian
+-- benar dan total hanya menghitung soal yang dinilai otomatis; nilai juga menghitung yang benar sebagian.
+-- esai = jumlah soal esai. Esai yang dijawab tetapi belum diberi skor membuat nilai kosong (menunggu guru); yang tidak dijawab bernilai 0.
 drop function if exists public._skor(uuid, jsonb);
-create or replace function public._skor(p_tugas uuid, p_jwb jsonb, out benar int, out total int, out nilai numeric)
+create or replace function public._skor(p_tugas uuid, p_jwb jsonb, p_esai jsonb, out benar int, out total int, out nilai numeric, out esai int)
 language sql stable set search_path = public as $$
-  select (count(*) filter (where z.p = 1))::int, count(*)::int, case when count(*) > 0 then round(sum(z.p) * 100 / count(*), 1) end
-    from (select public._poin(q, p_jwb -> (q.id::text)) p from public.soal q where q.id_tugas = p_tugas) z
+  select (count(*) filter (where z.p = 1 and not z.e))::int, (count(*) filter (where not z.e))::int,
+         case when count(*) > 0 and count(*) = count(z.p) then round(sum(z.p) * 100 / count(*), 1) end, (count(*) filter (where z.e))::int
+    from (select q.jenis = 'esai' e, case when q.jenis <> 'esai' then public._poin(q, p_jwb -> (q.id::text))
+                 when trim(coalesce(p_jwb ->> (q.id::text), '')) = '' then 0
+                 else (p_esai ->> (q.id::text))::numeric / 100 end p
+            from public.soal q where q.id_tugas = p_tugas) z
+$$;
+create or replace function public._ket_kuis(p_benar int, p_total int, p_esai int)
+returns text language sql immutable as $$
+  select 'Kuis online · ' || concat_ws(', ', case when p_total > 0 then p_benar || '/' || p_total || ' benar' end, case when p_esai > 0 then p_esai || ' esai' end)
 $$;
 
 create or replace function public._tanda_soal(q public.soal)
@@ -1502,11 +1540,11 @@ begin
     b.gambar := coalesce(q->>'gambar', lama.gambar, ''); -- aplikasi versi lama tidak mengirim gambar
     b.pilihan := case when jsonb_typeof(q->'pilihan') = 'array' then q->'pilihan' else '[]'::jsonb end;
     if b.pertanyaan = '' then raise exception 'Soal nomor % belum berisi pertanyaan.', i; end if;
-    if b.jenis not in ('pg', 'bs', 'ganda', 'isian', 'jodoh') then raise exception 'Jenis soal nomor % tidak dikenal.', i; end if;
+    if b.jenis not in ('pg', 'bs', 'ganda', 'isian', 'jodoh', 'esai') then raise exception 'Jenis soal nomor % tidak dikenal.', i; end if;
     if b.gambar <> '' and b.gambar is distinct from lama.gambar and not exists (select 1 from public.gambar_soal where id_guru = s.id_user and id = b.gambar) then
       raise exception 'Gambar soal nomor % belum terunggah. Pilih ulang gambarnya.', i;
     end if;
-    if b.jenis = 'bs' then b.pilihan := '["Benar","Salah"]'::jsonb; elsif b.jenis = 'isian' then b.pilihan := '[]'::jsonb; end if;
+    if b.jenis = 'bs' then b.pilihan := '["Benar","Salah"]'::jsonb; elsif b.jenis in ('isian', 'esai') then b.pilihan := '[]'::jsonb; end if;
     n := jsonb_array_length(b.pilihan);
     if b.jenis in ('pg', 'ganda') and (n < 2 or n > 6) then raise exception 'Soal nomor % harus punya 2–6 pilihan jawaban.', i; end if;
     if b.jenis = 'jodoh' and (n < 2 or n > 8) then raise exception 'Soal nomor % harus punya 2–8 pasangan.', i; end if;
@@ -1524,6 +1562,8 @@ begin
       select coalesce(jsonb_agg(left(trim(z.x), 200) order by z.o), '[]'::jsonb) into b.jawab
         from jsonb_array_elements_text(coalesce(q->'jawab', '[]'::jsonb)) with ordinality z(x, o) where public._rapi(z.x) <> '';
       if b.jawab = '[]'::jsonb then raise exception 'Jawaban yang diterima untuk soal nomor % belum diisi.', i; end if;
+    elsif b.jenis = 'esai' then
+      if trim(coalesce(q->'jawab'->>0, '')) <> '' then b.jawab := jsonb_build_array(left(trim(q->'jawab'->>0), 3000)); end if;
     else
       select coalesce(jsonb_agg(trim(z.x) order by z.o), '[]'::jsonb) into b.jawab
         from jsonb_array_elements_text(coalesce(q->'jawab', '[]'::jsonb)) with ordinality z(x, o) where trim(z.x) <> '';
@@ -1545,9 +1585,9 @@ begin
      and not exists (select 1 from public.soal x join public.tugas y on y.id = x.id_tugas join public.kelas k on k.id = y.id_kelas where k.id_guru = s.id_user and x.gambar = g.id);
   -- hitung ulang nilai siswa yang sudah mengerjakan
   for c in select * from public.kumpul where id_tugas = p_tugas and jawaban is not null loop
-    select * into sk from public._skor(p_tugas, c.jawaban);
+    select * into sk from public._skor(p_tugas, c.jawaban, c.skor_esai);
     update public.kumpul
-       set nilai = sk.nilai, nama_file = 'Kuis online · ' || sk.benar || '/' || sk.total || ' benar'
+       set nilai = sk.nilai, nama_file = public._ket_kuis(sk.benar, sk.total, sk.esai)
      where id = c.id;
   end loop;
   return i;
@@ -1610,8 +1650,8 @@ begin
   exception when others then v_tenggat := null; end;
   if v_tenggat is null then raise exception 'Tanggal/tenggat belum diisi.'; end if;
   perform public._cek_semester_remedial(p_tugas, v_tenggat);
-  insert into public.tugas (id_kelas, judul, deskripsi, tenggat, jenis, kategori, durasi, pantau, remedial_dari)
-  values (t.id_kelas, trim(p_data->>'judul'), 'Kerjakan untuk memperbaiki nilai ' || t.judul || '.', v_tenggat, 'kuis', t.kategori, public._durasi(p_data), coalesce((p_data->>'pantau')::boolean, false), t.id)
+  insert into public.tugas (id_kelas, judul, deskripsi, tenggat, jenis, kategori, durasi, pantau, batas_keluar, remedial_dari)
+  values (t.id_kelas, trim(p_data->>'judul'), 'Kerjakan untuk memperbaiki nilai ' || t.judul || '.', v_tenggat, 'kuis', t.kategori, public._durasi(p_data), coalesce((p_data->>'pantau')::boolean, false), public._batas_keluar(p_data), t.id)
   returning id into v_id;
   if coalesce((p_data->>'salin')::boolean, false) then
     insert into public.soal (id_tugas, nomor, pertanyaan, pilihan, kunci, jenis, gambar, jawab)
@@ -1651,6 +1691,8 @@ begin
       if (x #>> '{}') ~ '^\d{1,3}$' and (x #>> '{}')::int < n then v := v || jsonb_build_object(q.id::text, (x #>> '{}')::int); end if;
     elsif q.jenis = 'isian' then
       if trim(x #>> '{}') <> '' then v := v || jsonb_build_object(q.id::text, left(trim(x #>> '{}'), 200)); end if;
+    elsif q.jenis = 'esai' then
+      if trim(x #>> '{}') <> '' then v := v || jsonb_build_object(q.id::text, left(trim(x #>> '{}'), 5000)); end if;
     elsif jsonb_typeof(x) <> 'array' then continue;
     elsif q.jenis = 'ganda' then
       select jsonb_agg(z.e order by z.e) into x from (select distinct e::int e from jsonb_array_elements_text(x) e where e ~ '^\d{1,3}$' and e::int < n) z;
@@ -1660,11 +1702,11 @@ begin
       if exists (select 1 from jsonb_array_elements_text(x) e where e <> '') then v := v || jsonb_build_object(q.id::text, x); end if;
     end if;
   end loop;
-  select * into sk from public._skor(t.id, v);
+  select * into sk from public._skor(t.id, v, null);
   insert into public.kumpul as c (id_tugas, id_siswa, jawaban, nilai, waktu, nama_file)
-  values (t.id, p_siswa, v, sk.nilai, p_waktu, 'Kuis online · ' || sk.benar || '/' || sk.total || ' benar')
-  on conflict (id_tugas, id_siswa) do update set jawaban = excluded.jawaban, nilai = excluded.nilai, waktu = excluded.waktu, nama_file = excluded.nama_file;
-  return jsonb_build_object('nilai', public._num(sk.nilai), 'benar', sk.benar, 'total', sk.total, 'waktu', public._iso(p_waktu),
+  values (t.id, p_siswa, v, sk.nilai, p_waktu, public._ket_kuis(sk.benar, sk.total, sk.esai))
+  on conflict (id_tugas, id_siswa) do update set jawaban = excluded.jawaban, nilai = excluded.nilai, waktu = excluded.waktu, nama_file = excluded.nama_file, skor_esai = null;
+  return jsonb_build_object('nilai', public._num(sk.nilai), 'benar', sk.benar, 'total', sk.total, 'esai', sk.esai, 'waktu', public._iso(p_waktu),
     'status', case when p_waktu > t.tenggat then 'Terlambat' else 'Tepat waktu' end);
 end $$;
 
@@ -1691,7 +1733,7 @@ begin
     select * into m from public.kuis_mulai where id_tugas = p_tugas and id_siswa = s.id_user;
   end if;
   return jsonb_build_object('mulai', public._iso(m.mulai), 'sisa', greatest(0, extract(epoch from public._akhir_ujian(t, m) - now()))::int,
-    'keluar', m.keluar, 'detik', m.detik, 'jawaban', coalesce(m.jawaban, '{}'::jsonb));
+    'keluar', m.keluar, 'detik', m.detik, 'terkunci', m.terkunci, 'dibuka', m.dibuka, 'jawaban', coalesce(m.jawaban, '{}'::jsonb));
 end $$;
 
 -- jawaban sementara dan catatan keluar halaman. keluar dan detik = jumlah seluruhnya, jadi kiriman yang terulang tidak dihitung dua kali
@@ -1706,9 +1748,12 @@ begin
   v_akhir := public._akhir_ujian(t, m);
   if length(coalesce(p_jawaban, '{}'::jsonb)::text) > 100000 then raise exception 'Jawaban terlalu panjang.'; end if;
   update public.kuis_mulai set keluar = greatest(keluar, least(coalesce(p_keluar, 0), 9999)), detik = greatest(detik, least(coalesce(p_detik, 0), 999999)),
-         jawaban = case when p_jawaban is not null and now() <= v_akhir + interval '2 minutes' then p_jawaban else jawaban end
-   where id_tugas = p_tugas and id_siswa = s.id_user;
-  return jsonb_build_object('sisa', greatest(0, extract(epoch from v_akhir - now()))::int);
+         terakhir_keluar = case when coalesce(p_keluar, 0) > keluar then now() else terakhir_keluar end,
+         terkunci = terkunci or t.pantau and t.batas_keluar > 0 and greatest(keluar, least(coalesce(p_keluar, 0), 9999)) - dibuka >= t.batas_keluar,
+         -- selama terkunci jawaban tidak bisa diubah
+         jawaban = case when p_jawaban is not null and not terkunci and now() <= v_akhir + interval '2 minutes' then p_jawaban else jawaban end
+   where id_tugas = p_tugas and id_siswa = s.id_user returning * into m;
+  return jsonb_build_object('sisa', greatest(0, extract(epoch from v_akhir - now()))::int, 'terkunci', m.terkunci, 'dibuka', m.dibuka);
 end $$;
 
 create or replace function public.kirim_kuis(p_token text, p_tugas uuid, p_jawaban jsonb)
@@ -1720,6 +1765,10 @@ begin
     select * into m from public.kuis_mulai where id_tugas = p_tugas and id_siswa = s.id_user for update;
     if not found then raise exception 'Kuis ini harus dimulai dari tombol Mulai kuis. Tutup lalu buka lagi aplikasinya.'; end if;
     v_akhir := public._akhir_ujian(t, m);
+    if m.terkunci then
+      if now() < v_akhir then raise exception 'Pekerjaanmu terkunci karena keluar dari halaman ujian. Minta gurumu membukanya.'; end if;
+      return public._simpan_kuis(t, s.id_user, m.jawaban, v_akhir);
+    end if;
     -- waktunya sudah habis: yang dinilai adalah jawaban yang tersimpan sebelum waktu habis
     if now() > v_akhir + interval '2 minutes' then
       return public._simpan_kuis(t, s.id_user, m.jawaban, v_akhir) || '{"telat": true}'::jsonb;
@@ -1747,6 +1796,61 @@ begin
     n := n + 1;
   end loop;
   return n;
+end $$;
+
+-- siswa yang keluar dari halaman ujian dalam 12 jam terakhir, untuk peringatan di tempat guru
+create or replace function public.pantau_ujian(p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token, 'guru');
+begin
+  return (select coalesce(jsonb_agg(z.o order by z.w desc), '[]'::jsonb) from (
+    select m.terakhir_keluar w, jsonb_build_object('idTugas', t.id, 'judul', t.judul, 'kelas', k.nama, 'idSiswa', x.id, 'nama', x.nama, 'keluar', m.keluar, 'dibuka', m.dibuka,
+             'terkunci', m.terkunci, 'waktu', public._iso(m.terakhir_keluar),
+             'selesai', now() > public._akhir_ujian(t, m) or exists (select 1 from public.kumpul c where c.id_tugas = t.id and c.id_siswa = x.id and (c.jawaban is not null or c.nilai is not null))) o
+      from public.kuis_mulai m join public.tugas t on t.id = m.id_tugas join public.kelas k on k.id = t.id_kelas join public.siswa x on x.id = m.id_siswa
+     where k.id_guru = s.id_user and t.pantau and m.terakhir_keluar > now() - interval '12 hours'
+     order by m.terakhir_keluar desc limit 100) z);
+end $$;
+
+create or replace function public.buka_kunci(p_token text, p_tugas uuid, p_siswa uuid)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token, 'guru');
+begin
+  perform public._cek_tugas(s.id_user, p_tugas);
+  update public.kuis_mulai set terkunci = false, dibuka = keluar where id_tugas = p_tugas and id_siswa = p_siswa;
+  return found;
+end $$;
+
+-- p_skor: {"<id soal esai>": 0 sampai 100}. Nilai kuis keluar setelah semua esai yang dijawab diberi skor.
+create or replace function public.nilai_esai(p_token text, p_tugas uuid, p_siswa uuid, p_skor jsonb)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token, 'guru'); c public.kumpul; q public.soal; v jsonb; x text; sk record;
+begin
+  perform public._cek_tugas(s.id_user, p_tugas);
+  select * into c from public.kumpul where id_tugas = p_tugas and id_siswa = p_siswa and jawaban is not null for update;
+  if not found then raise exception 'Siswa ini belum mengerjakan.'; end if;
+  v := coalesce(c.skor_esai, '{}'::jsonb);
+  for q in select * from public.soal where id_tugas = p_tugas and jenis = 'esai' loop
+    x := trim(coalesce(p_skor->>(q.id::text), ''));
+    continue when x = '';
+    if x !~ '^\d{1,3}(\.\d+)?$' or x::numeric > 100 then raise exception 'Skor esai harus antara 0 dan 100.'; end if;
+    v := v || jsonb_build_object(q.id::text, x::numeric);
+  end loop;
+  select * into sk from public._skor(p_tugas, c.jawaban, v);
+  update public.kumpul set skor_esai = v, nilai = sk.nilai, nama_file = public._ket_kuis(sk.benar, sk.total, sk.esai) where id = c.id;
+  return true;
+end $$;
+
+-- halaman Buat soal: tugas dan soalnya dibuat sekaligus, jadi tidak ada kuis kosong bila salah satunya gagal. Hasil: jumlah kelas
+create or replace function public.buat_kuis(p_token text, p_data jsonb, p_soal jsonb)
+returns int language plpgsql security definer set search_path = public, extensions as $$
+declare v_ids uuid[]; i uuid;
+begin
+  if coalesce(p_data->>'jenis', '') not in ('kuis', 'latihan') then raise exception 'Pilih kuis atau latihan.'; end if;
+  if jsonb_typeof(coalesce(p_soal, 'null'::jsonb)) <> 'array' or jsonb_array_length(p_soal) = 0 then raise exception 'Belum ada soal.'; end if;
+  v_ids := public._buat_tugas(p_token, p_data);
+  foreach i in array v_ids loop perform public.simpan_soal(p_token, i, p_soal); end loop;
+  return cardinality(v_ids);
 end $$;
 
 -- ---------------------------------------------------------------------
@@ -3088,7 +3192,7 @@ begin
               'tambah_kelas', 'tambah_mapel', 'ubah_kelas', 'simpan_setelan', 'hapus_kelas', 'tambah_siswa', 'ubah_siswa', 'pindah_siswa', 'hapus_siswa', 'hapus_semua_siswa', 'reset_sandi',
               'buat_tugas', 'ubah_tugas', 'salin_tugas', 'hapus_tugas', 'simpan_nilai', 'simpan_remedial', 'atur_kelompok', 'atur_rubrik',
               'simpan_presensi', 'hapus_presensi', 'data_rekap_manual', 'simpan_rekap_manual', 'simpan_jadwal', 'hapus_jadwal', 'salin_jadwal', 'simpan_soal', 'kirim_kuis', 'data_susulan', 'atur_susulan',
-              'mulai_kuis', 'catat_kuis', 'selesaikan_kuis', 'buat_remedial', 'data_bank', 'ubah_bank', 'hapus_bank', 'simpan_gambar', 'ambil_gambar',
+              'mulai_kuis', 'catat_kuis', 'selesaikan_kuis', 'pantau_ujian', 'buka_kunci', 'nilai_esai', 'buat_kuis', 'buat_remedial', 'data_bank', 'ubah_bank', 'hapus_bank', 'simpan_gambar', 'ambil_gambar',
               'simpan_pengumuman', 'hapus_pengumuman', 'simpan_materi', 'hapus_materi', 'simpan_sikap', 'hapus_sikap',
               'simpan_profil', 'data_diri', 'nomor_siswa', 'simpan_diri', 'ubah_profil_guru', 'wa_guru', 'simpan_wa_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'data_lab', 'simpan_lab', 'data_lab_kelas', 'atur_lab', 'simpan_soal_game', 'atur_papan_skor',
               'data_deskripsi', 'simpan_deskripsi', 'data_wali', 'atur_wali', 'simpan_info_wali', 'simpan_biodata', 'simpan_harian_wali', 'hapus_harian_wali',
