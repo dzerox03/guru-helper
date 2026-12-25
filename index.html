@@ -7625,7 +7625,7 @@ document.addEventListener('keydown', e => {
 /* ---------- Pasang Organ ---------- */
 /* Gambar tiap level ada di organ.js. Tersimpan di perangkat: organLevel[nomor level] = { poin, bintang } (hasil terbaik).
    Skor game = jumlah poin terbaik semua level. */
-const BERKAS_ORGAN = 'organ.js?v=3'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+const BERKAS_ORGAN = 'organ.js?v=4'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
 const NYAWA_ORGAN = 5;
 const NAMA_TAMPIL = 6; // nama yang tampil sekaligus, supaya gambar dan pilihannya muat di satu layar HP
 const nilaiOrgan_ = n => 9 + n; // poin tiap bagian yang benar; makin tinggi levelnya makin besar
@@ -7662,7 +7662,7 @@ async function pilihOrgan(){
     }).join('')}</div>`).join('')}</div>`;
 }
 /** gambar 3D tiap level: organ/<nomor>.webp, yang kecil untuk daftar level organ/k<nomor>.webp. Naikkan ?v= bila gambarnya diganti */
-function gambarOrgan_(nama){ return `organ/${nama}.webp?v=1`; }
+function gambarOrgan_(nama){ return `organ/${nama}.webp?v=2`; }
 /** gambar kecil gagal dimuat (tanpa sinyal): pakai gambar datar dari organ.js */
 function gambarDatar_(img, i){ const w = document.createElement('div'); w.innerHTML = `<svg viewBox="0 0 320 350" aria-hidden="true">${LEVEL_ORGAN[i].gbr}</svg>`; img.replaceWith(w.firstChild); }
 /** gambar level yang sedang dimainkan: gambar datar dulu, diganti gambar 3D begitu selesai dimuat */

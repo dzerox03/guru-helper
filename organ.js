@@ -23,10 +23,12 @@ const LEVEL_ORGAN = (() => {
   const BIRU = '#3b82f6', BIRU2 = '#1e3a8a', MERAH = '#ef4444', MERAH2 = '#7f1d1d', KULIT = '#fcd9b6';
 
   const L = [];
+  // badan manusia dari depan, alas untuk gambar organ
+  const TUBUH = '<ellipse cx="129" cy="42" rx="6" ry="9" fill="#f0bd92"/><ellipse cx="191" cy="42" rx="6" ry="9" fill="#f0bd92"/><path d="M160 4C182 4 193 20 192 38C191 56 182 68 174 72V84C226 88 258 100 266 138L286 262C288 274 264 278 260 264L240 172V352H80V172L60 264C56 278 32 274 34 262L54 138C62 100 94 88 146 84V72C138 68 129 56 128 38C127 20 138 4 160 4Z" fill="#f8cfa8"/>';
   const papan = (tingkat, judul, gbr, titik, lain) => L.push(Object.assign({ tingkat, judul, gbr, titik }, lain));
 
   /* ===== Pemula ===== */
-  papan('Pemula', 'Organ tubuh manusia', `<ellipse cx="129" cy="42" rx="6" ry="9" fill="#f0bd92"/><ellipse cx="191" cy="42" rx="6" ry="9" fill="#f0bd92"/><path d="M160 4C182 4 193 20 192 38C191 56 182 68 174 72V84C226 88 258 100 266 138L286 262C288 274 264 278 260 264L240 172V352H80V172L60 264C56 278 32 274 34 262L54 138C62 100 94 88 146 84V72C138 68 129 56 128 38C127 20 138 4 160 4Z" fill="#f8cfa8"/>
+  papan('Pemula', 'Organ tubuh manusia', `${TUBUH}
       <path d="M140 32c-4-14 8-22 20-20 12-2 24 6 20 20-2 10-12 11-20 10-8 1-18 0-20-10z" fill="#f9a8d4" stroke="#db2777" stroke-width="1.5"/><path d="M160 13v28M147 18q8 2 6 8t-8 6M173 18q-8 2-6 8t8 6M153 14q4 4 2 7M167 14q-4 4-2 7M150 38q6-1 6-6M170 38q-6-1-6-6" stroke="#db2777" stroke-width="1.4" fill="none"/>
       <path d="M160 76v28M160 104l-14 12M160 104l14 12" stroke="#94a3b8" stroke-width="7" fill="none" stroke-linecap="round"/>
       <path d="M150 104c-26 0-40 30-38 66 12 6 30 2 38-4zM170 104c26 0 40 30 38 66-12 6-30 2-38-4z" fill="#fda4af" stroke="#e11d48" stroke-width="1.5"/>
@@ -34,7 +36,7 @@ const LEVEL_ORGAN = (() => {
       <path d="M96 186c20-10 56-8 72-2-4 18-26 32-52 34-18 2-26-14-20-32z" fill="#92400e" stroke="#451a03" stroke-width="1.5"/>
       <path d="M176 178c4 10 26 2 34 14 8 16-10 34-30 32-10-2-12-8-10-14 14 0 12-12 4-18z" fill="#fb923c" stroke="#9a3412" stroke-width="1.5"/>
       <path d="M92 226c-12 0-14 28 0 30 10 0 6-8 6-15s4-15-6-15zM228 226c12 0 14 28 0 30-10 0-6-8-6-15s-4-15 6-15z" fill="#be123c" stroke="#4c0519" stroke-width="1.5"/>
-      <path d="M118 316v-64h84v70h-36v18" stroke="#b45309" stroke-width="13" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M118 316v-64h84v70h-36v18" stroke="#c2620f" stroke-width="19" fill="none" stroke-linecap="round" stroke-dasharray=".1 11.6"/><path d="M134 272h50q6 8 0 14h-46q-8 7 0 14h46q6 8 0 13h-40" stroke="#f472b6" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`, [
+      <path d="M118 316v-64h84v70h-36v18" stroke="#b45309" stroke-width="13" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M118 316v-64h84v70h-36v18" stroke="#c2620f" stroke-width="19" fill="none" stroke-linecap="round" stroke-dasharray=".1 8.4"/><path d="M134 272h50q6 8 0 14h-46q-8 7 0 14h46q6 8 0 13h-40" stroke="#f472b6" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`, [
     ['Otak', 'Pusat pengatur seluruh kegiatan tubuh', 160, 28], ['Paru-paru', 'Tempat pertukaran oksigen dan karbon dioksida', 128, 140], ['Jantung', 'Memompa darah ke seluruh tubuh', 172, 154],
     ['Hati', 'Menghasilkan empedu dan menawarkan racun', 122, 202], ['Lambung', 'Mencerna protein dengan pepsin dan asam lambung', 195, 206], ['Ginjal', 'Menyaring darah dan membentuk urine', 230, 241],
     ['Usus besar', 'Menyerap air dan membusukkan sisa makanan', 118, 284], ['Usus halus', 'Tempat sari makanan diserap', 162, 292]]);
@@ -71,7 +73,7 @@ const LEVEL_ORGAN = (() => {
     ['Kornea', 'Lapisan bening yang meneruskan cahaya', 54, 160, 22, 128], ['Iris', 'Memberi warna mata dan mengatur lebar pupil', 91, 128, 60, 60], ['Pupil', 'Celah tempat cahaya masuk', 97, 180, 34, 262], ['Lensa', 'Memfokuskan cahaya ke retina', 128, 158, 150, 116],
     ['Retina', 'Tempat bayangan jatuh, berisi sel peka cahaya', 274, 176, 236, 176], ['Badan bening', 'Cairan kental yang menjaga bentuk bola mata', 186, 220], ['Sklera', 'Lapisan putih pelindung bola mata', 178, 290, 178, 326], ['Saraf mata', 'Mengirim rangsang cahaya ke otak', 292, 224, 292, 296]], { langsung: true });
 
-  papan('Pemula', 'Sistem pencernaan', C(160, 38, 31, KULIT) + P('M146 62v18c-44 6-64 16-70 40-6 60-2 140-6 222h180c-4-82 0-162-6-222-6-24-26-34-70-40V62z', KULIT)
+  papan('Pemula', 'Sistem pencernaan', TUBUH
       + E(160, 44, 14, 7, '#be123c', '#7f1d1d') + E(160, 48, 8, 3, '#fda4af') + E(136, 52, 7, 5, '#fef08a', '#a16207', 1.5) + E(184, 52, 7, 5, '#fef08a', '#a16207', 1.5)
       + pipa('M160 53V122C160 134 170 136 178 140', '#fda4af', '#be123c', 8)
       + P('M176 138C190 118 228 130 228 158C228 188 194 198 166 190C162 186 162 178 170 176C188 178 192 164 180 152Z', '#fb923c', '#9a3412')
@@ -469,7 +471,7 @@ const LEVEL_ORGAN = (() => {
       + P('M160 246C198 246 206 274 194 296C184 312 170 312 160 314C150 312 136 312 126 296C114 274 122 246 160 246Z', '#fdba74', '#9a3412', 3) + E(160, 280, 26, 18, '#fde047') + pipa('M160 312V342', '#fde047', '#a16207', 7) + G('M148 317h8M164 317h8', '#7f1d1d', 7), [
     ['Vena kava inferior', 'Membawa darah kembali ke jantung', 148, 36, 'L'], ['Aorta', 'Membawa darah dari jantung', 172, 36, 'R'], ['Kelenjar adrenal', 'Menghasilkan adrenalin', 80, 78], ['Ginjal', 'Menyaring darah dan membentuk urine', 62, 132], ['Arteri ginjal', 'Membawa darah masuk ke ginjal', 198, 122], ['Vena ginjal', 'Membawa darah bersih keluar dari ginjal', 124, 141, 'L'], ['Ureter', 'Mengalirkan urine ke kandung kemih', 209, 214], ['Kandung kemih', 'Menampung urine sementara', 138, 278], ['Sfingter uretra', 'Otot pengatur keluarnya urine', 170, 317, 'R'], ['Uretra', 'Saluran pengeluaran urine', 160, 336, 'L']]);
 
-  papan('Terampil', 'Kelenjar endokrin', C(160, 42, 34, KULIT) + P('M144 68V88C98 94 76 110 72 142L62 342H258L248 142C244 110 222 94 176 88V68Z', KULIT) + P('M134 34C134 14 186 14 188 36C184 50 140 50 134 34Z', '#fbcfe8', '#9d174d') + E(156, 40, 6, 4.5, '#4ade80', '#166534', 1.6) + C(154, 51, 4.6, '#f43f5e', '#881337', 1.5) + C(174, 36, 4, '#c084fc', '#6b21a8', 1.5)
+  papan('Terampil', 'Kelenjar endokrin', TUBUH + P('M134 34C134 14 186 14 188 36C184 50 140 50 134 34Z', '#fbcfe8', '#9d174d') + E(156, 40, 6, 4.5, '#4ade80', '#166534', 1.6) + C(154, 51, 4.6, '#f43f5e', '#881337', 1.5) + C(174, 36, 4, '#c084fc', '#6b21a8', 1.5)
       + P('M146 84C136 74 134 96 144 104C152 106 154 98 160 98C166 98 168 106 176 104C186 96 184 74 174 84C172 92 166 92 160 92C154 92 148 92 146 84Z', '#ef4444', '#7f1d1d') + [[143, 86], [177, 86], [144, 99], [176, 99]].map(q => C(q[0], q[1], 2.8, '#fde047', '#713f12', 1)).join('') + P('M146 120C160 114 164 122 162 154C150 156 142 146 146 120ZM166 120C178 116 180 146 168 154C162 142 162 126 166 120Z', '#fdba74', '#9a3412')
       + [-1, 1].map(k => P(`M${160 + k * 30} 192C${160 + k * 50} 178 ${160 + k * 58} 200 ${160 + k * 50} 222C${160 + k * 38} 230 ${160 + k * 32} 216 ${160 + k * 36} 206Z`, '#be123c', '#4c0519', 1.5) + P(`M${160 + k * 32} 188C${160 + k * 36} 172 ${160 + k * 52} 174 ${160 + k * 54} 186Z`, '#fbbf24', '#92400e', 1.5)).join('') + P('M124 232C146 220 176 236 198 224C202 236 176 246 150 244C136 246 122 244 124 232Z', '#fde047', '#a16207')
       + E(126, 282, 14, 9, '#f9a8d4', '#9d174d', 2.5) + G('M138 280Q150 270 156 278', '#9d174d', 2) + E(196, 320, 9, 13, '#93c5fd', '#1e40af', 2.5), [
