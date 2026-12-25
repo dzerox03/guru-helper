@@ -241,6 +241,7 @@ function langkahIkan_(G, dt){
   p.vx += (mx * laju - p.vx) * h; p.vy += (my * laju - p.vy) * h;
   p.r += (besarAku_(G) - p.r) * Math.min(1, dt * 4);
   p.x = Math.max(p.r, Math.min(LAUT.L - p.r, p.x + p.vx * dt)); p.y = Math.max(p.r * .6 + .2, Math.min(LAUT.D - .9 - p.r * .4, p.y + p.vy * dt));
+  if (Math.hypot(p.vx, p.vy) > 2.5 && G.t > (G.renangDi || 0)) { G.renangDi = G.t + .5; bunyi('renang'); }
   if (Math.abs(p.vx) > .5) p.arah = Math.sign(p.vx); p.balik += (p.arah - p.balik) * Math.min(1, dt * 12);
   // penghuni perairan
   let dekatMangsa = false; const kejarLaju = 2.8 + L.sulit * .9;
@@ -265,7 +266,7 @@ function langkahIkan_(G, dt){
       const m = Math.min(Math.hypot(f.x - p.x - p.arah * p.r * .55, f.y - p.y), d * 1.25); if (m < p.r * 1.6 + f.r) dekatMangsa = true;
       if (m < p.r * .55 + f.r * .5) { f.mati = 1; telanIkan_(G, f); }
     } else if (!p.kebal && Math.hypot(p.x - f.x - f.arah * f.r * .62, p.y - f.y) < f.r * .34 + p.r * .45) {
-      if (D.perisai) { D.perisai = 0; p.kebal = 1.5; f.kejar = 0; f.lelah = 4; f.arah *= -1; tulisIkan_(G, 'Perisai pecah!', p.x, p.y, '#a5f3fc'); G.acara = 'luka'; }
+      if (D.perisai) { D.perisai = 0; p.kebal = 1.5; f.kejar = 0; f.lelah = 4; f.arah *= -1; bunyi('perisai'); tulisIkan_(G, 'Perisai pecah!', p.x, p.y, '#a5f3fc'); G.acara = 'luka'; }
       else lukaIkan_(G, f);
     }
   });
@@ -274,12 +275,12 @@ function langkahIkan_(G, dt){
   // ubur-ubur dan kantong plastik
   G.ubur = G.ubur.filter(u => {
     u.f += dt; u.y -= (.35 + .3 * Math.max(0, Math.sin(u.f * 2.2))) * dt; u.x += Math.sin(u.f * .6) * .25 * dt;
-    if (!p.kebal && !p.sengat && !D.perisai && Math.hypot(u.x - p.x, u.y + u.r * .3 - p.y) < u.r * .8 + p.r * .45) { p.sengat = 2; G.kombo = 0; tulisIkan_(G, 'Tersengat!', p.x, p.y, '#f5d0fe'); G.acara = 'sengat'; }
+    if (!p.kebal && !p.sengat && !D.perisai && Math.hypot(u.x - p.x, u.y + u.r * .3 - p.y) < u.r * .8 + p.r * .45) { p.sengat = 2; G.kombo = 0; bunyi('sengat'); tulisIkan_(G, 'Tersengat!', p.x, p.y, '#f5d0fe'); G.acara = 'sengat'; }
     return u.y > -2;
   });
   G.plastik = G.plastik.filter(u => {
     u.f += dt; u.y += .55 * dt; u.x += Math.sin(u.f) * .4 * dt;
-    if (!p.kebal && Math.hypot(u.x - p.x, u.y - p.y) < u.r * .6 + p.r * .5) { G.isi = Math.max(0, G.isi - 2); G.kombo = 0; G.plastikTelan = 1; tulisIkan_(G, 'Plastik bukan makanan!', p.x, p.y, '#fecaca'); G.acara = 'luka'; return false; }
+    if (!p.kebal && Math.hypot(u.x - p.x, u.y - p.y) < u.r * .6 + p.r * .5) { G.isi = Math.max(0, G.isi - 2); G.kombo = 0; G.plastikTelan = 1; bunyi('plastik'); tulisIkan_(G, 'Plastik bukan makanan!', p.x, p.y, '#fecaca'); G.acara = 'luka'; return false; }
     return u.y < LAUT.D + 1;
   });
   // mutiara berisi soal
@@ -297,17 +298,17 @@ function langkahIkan_(G, dt){
 }
 function tulisIkan_(G, teks, x, y, w){ G.efek.push({ teks: teks, x: x, y: y, w: w || '#fde047', t: 0 }); }
 function telanIkan_(G, f){
-  G.kombo++; G.komboSampai = G.t + 1.7; G.makan++; G.p.gigit = .16; G.temu[f.j] = 1;
+  G.kombo++; G.komboSampai = G.t + 1.7; G.makan++; G.p.gigit = .16; bunyi('kunyah', { n: G.kombo }); G.temu[f.j] = 1;
   const kali = Math.min(5, 1 + Math.floor(G.kombo / 4)), poin = f.tk * 2 * kali; G.skor += poin;
   G.isi += (f.tk === G.tahap ? 1 : .4) * (G.daya.lahap ? 2 : 1);
   tulisIkan_(G, '+' + poin + (kali > 1 ? ' ×' + kali : ''), f.x, f.y, kali > 1 ? '#fb923c' : '#fde047'); (G.pecah = G.pecah || []).push([f.x, f.y, JENIS_IKAN[f.j].w, f.r]);
   if (G.isi < G.L.butuh) return;
   if (G.tahap >= G.L.tahap) { G.menang = true; return; }
-  G.tahap++; G.isi = 0; G.p.kebal = Math.max(G.p.kebal, 1.2); G.kejut = .5; const pulih = G.nyawa < 3; if (pulih) G.nyawa++;
+  G.tahap++; G.isi = 0; bunyi('tumbuh'); G.p.kebal = Math.max(G.p.kebal, 1.2); G.kejut = .5; const pulih = G.nyawa < 3; if (pulih) G.nyawa++;
   tulisIkan_(G, 'Tumbuh besar!' + (pulih ? ' +1 ♥' : ''), G.p.x, G.p.y - G.p.r, '#86efac');
 }
 function lukaIkan_(G, f){
-  G.nyawa--; G.kombo = 0; G.isi = Math.max(0, G.isi - 2); G.temu[f.j] = 1; G.pemangsa = JENIS_IKAN[f.j].nama; G.acara = 'luka';
+  G.nyawa--; G.kombo = 0; bunyi('luka'); G.isi = Math.max(0, G.isi - 2); G.temu[f.j] = 1; G.pemangsa = JENIS_IKAN[f.j].nama; G.acara = 'luka';
   G.p.kebal = 3; G.p.sengat = 0; f.kejar = 0; f.lelah = 5; f.arah *= -1; tulisIkan_(G, 'Digigit ' + G.pemangsa.toLowerCase() + '!', G.p.x, G.p.y, '#fecaca');
   G.ikan.forEach(x => { if (x.kejar) { x.kejar = 0; x.lelah = 3; } });
 }
@@ -319,7 +320,7 @@ function putarIkan_(G, w, id){
   gambarLaut_(G); segarIkan_();
   if (G.menang) return selesaiIkan_(true);
   if (G.nyawa <= 0) return selesaiIkan_(false);
-  if (G.tanya) { G.tanya = false; G.jeda = true; return soalIkan_(); }
+  if (G.tanya) { bunyi('mutiara'); G.tanya = false; G.jeda = true; return soalIkan_(); }
   requestAnimationFrame(x => putarIkan_(G, x, id));
 }
 /** keterangan, rantai makanan, dan bilah tumbuh di atas kanvas; DOM hanya disentuh bila berubah */
@@ -342,7 +343,7 @@ function selesaiIkan_(menang){
     const poin = Math.min(999, G.skor + G.nyawa * 25);
     st.ikanLevel[n] = { b: Math.max(G.nyawa, lama ? lama.b : 0), p: Math.max(poin, lama ? lama.p : 0) }; store(kunciGame_(), st);
   }
-  const total = totalIkan_(st), naik = total - semula; catatGame_('ikan', total);
+  const total = totalIkan_(st), naik = total - semula; catatGame_('ikan', total); bunyi(menang ? 'menang' : 'kalah');
   const akhir = n >= LEVEL_AKHIR, T = akhir ? G.T : levelIkan_(n + 1).T, pindah = menang && T !== G.T, temu = G.T.rantai.filter(j => G.temu[j]);
   window.scrollTo(0, 0); if (menang) rayakan_();
   main.innerHTML = `<div class="selesai"><div class="card">${bintangBesar_(menang ? G.nyawa : 0)}<h2 style="font-size:24px">${menang ? (akhir ? 'Hebat, semua level selesai!' : `Level ${n} selesai!`) : 'Kamu dimakan ' + G.pemangsa.toLowerCase()}</h2>
@@ -603,10 +604,10 @@ Object.assign(act, {
   ikanLevel(n){ if (n > levelIkanBuka_(dataIkan_())) return; setCrumb('Game'); document.body.classList.add('main-game'); window.scrollTo(0, 0); mulaiIkan(n); },
   ikanJeda(){ const G = S.game; if (!G || G.jenis !== 'ikan' || G.jeda) return; G.jeda = true; G.tuas = null; G.tombol = {}; tutupIkan_('<b>Jeda</b><p>Permainan dihentikan sementara.</p><button class="btn" onclick="act.ikanLanjut()">Lanjutkan</button>'); },
   ikanLanjut(){ const G = S.game; if (G && G.jenis === 'ikan' && G.jeda && !G.q) jalankanIkan_(G); },
-  ikanLesat(){ const G = S.game; if (!G || G.jenis !== 'ikan' || G.jeda || G.p.tunggu || G.p.sengat) return; G.p.lesat = .28; G.p.tunggu = 1.8; },
+  ikanLesat(){ const G = S.game; if (!G || G.jenis !== 'ikan' || G.jeda || G.p.tunggu || G.p.sengat) return; G.p.lesat = .28; bunyi('lesat'); G.p.tunggu = 1.8; },
   ikanJawab(i){
     const G = S.game, q = G && G.q; if (!q) return; G.q = null;
-    const ok = i === q.b, d = Object.keys(DAYA_IKAN)[Math.floor(Math.random() * 3)], D = DAYA_IKAN[d];
+    const ok = i === q.b, d = Object.keys(DAYA_IKAN)[Math.floor(Math.random() * 3)], D = DAYA_IKAN[d]; bunyi(ok ? 'benar' : 'salah');
     if (ok) { G.benar++; G.skor += 15; G.daya[d] = D[2]; catatSoalIkan_(q.t); } else G.gagal.push([q.p[q.b], q.t]);
     segarIkan_();
     tutupIkan_(ok ? `<b>Benar! +15 poin</b><p><b>${D[0]}</b>: ${D[1]}</p>` : `<b>Belum tepat</b><p>Jawabannya: ${esc(q.p[q.b])}</p>`);
