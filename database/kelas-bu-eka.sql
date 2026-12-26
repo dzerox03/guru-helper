@@ -2016,6 +2016,14 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('id_guru', x.id_guru, 'id', x.id, 'dibuat', x.dibuat, 'data1', substr(x.data, 1, 45000), 'data2', substr(x.data, 45001, 45000),
     'data3', substr(x.data, 90001, 45000), 'data4', substr(x.data, 135001, 45000), 'data5', substr(x.data, 180001, 45000))), '[]'::jsonb) into isi from public.gambar_soal x;
   v := v || jsonb_build_object('gambar_soal', isi);
+  if to_regclass('public.materi_isi') is not null then
+    select coalesce(jsonb_agg(jsonb_build_object('id_guru', x.id_guru, 'id', x.id, 'dibuat', x.dibuat, 'data1', substr(x.data, 1, 45000), 'data2', substr(x.data, 45001, 45000),
+      'data3', substr(x.data, 90001, 45000), 'data4', substr(x.data, 135001, 45000), 'data5', substr(x.data, 180001, 45000))), '[]'::jsonb) into isi from public.materi_gambar x;
+    v := v || jsonb_build_object('materi_gambar', isi);
+    select coalesce(jsonb_agg(jsonb_build_object('id_materi', x.id_materi, 'bagian', b, 'isi', substr(x.isi, (b - 1) * 45000 + 1, 45000), 'info', x.info, 'gambar', x.gambar, 'diubah', x.diubah) order by x.id_materi, b), '[]'::jsonb)
+      into isi from public.materi_isi x cross join lateral generate_series(1, (length(x.isi) + 44999) / 45000) b;
+    v := v || jsonb_build_object('materi_isi', isi);
+  end if;
   return v;
 end $$;
 -- pembungkus dari file SQL terpisah yang lama, sudah tidak dipakai
@@ -3028,6 +3036,109 @@ begin
   return true;
 end $$;
 
+-- ---------------------------------------------------------------------
+--  Materi yang diketik guru: teks panjang dengan gambar dan video YouTube
+-- ---------------------------------------------------------------------
+-- Dipisah dari tabel materi supaya data utama tetap ringan: isinya baru diambil saat materinya dibuka.
+-- isi = HTML sederhana yang disaring aplikasi. info = ringkasan untuk daftar {"kata", "gambar", "video", "ringkas"}. gambar = id gambar di dalam isi.
+create table if not exists public.materi_isi (
+  id_materi  uuid primary key references public.materi(id) on delete cascade,
+  isi        text not null,
+  info       jsonb not null default '{}'::jsonb,
+  gambar     text[] not null default '{}',
+  diubah     timestamptz not null default now()
+);
+create table if not exists public.materi_gambar (
+  id_guru  uuid not null references public.guru(id) on delete cascade,
+  id       text not null,
+  data     text not null,
+  dibuat   timestamptz not null default now(),
+  primary key (id_guru, id)
+);
+alter table public.materi_isi enable row level security;
+alter table public.materi_gambar enable row level security;
+revoke all on public.materi_isi, public.materi_gambar from public, anon, authenticated;
+
+-- guru: materi miliknya. siswa: yang dibagikan ke kelasnya
+create or replace function public._materi_terlihat(s public.sesi)
+returns setof uuid language plpgsql stable security definer set search_path = public as $$
+declare v_kelas uuid;
+begin
+  if s.peran = 'guru' then return query select m.id from public.materi m where m.id_guru = s.id_user; return; end if;
+  v_kelas := public._kelas_penanya(s);
+  return query select m.id from public.materi m where exists (select 1 from public.kelas k where k.id = any(m.kelas) and v_kelas in (k.id, k.induk));
+end $$;
+
+-- daftar materi yang punya isi ketikan: { id materi: { kata, gambar, video, ringkas, diubah } }
+create or replace function public.data_ketik(p_token text)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token);
+begin
+  return (select coalesce(jsonb_object_agg(i.id_materi, i.info || jsonb_build_object('diubah', public._iso(i.diubah))), '{}'::jsonb)
+            from public.materi_isi i where i.id_materi in (select public._materi_terlihat(s)));
+end $$;
+
+create or replace function public.data_ketik_isi(p_token text, p_id uuid)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token); v jsonb;
+begin
+  if p_id not in (select public._materi_terlihat(s)) then raise exception 'Materi tidak ditemukan.'; end if;
+  select jsonb_build_object('isi', i.isi, 'diubah', public._iso(i.diubah)) into v from public.materi_isi i where i.id_materi = p_id;
+  return coalesce(v, jsonb_build_object('isi', '', 'diubah', ''));
+end $$;
+
+-- menyimpan materi beserta ketikannya sekaligus. Bagian lain diperiksa oleh simpan_materi
+create or replace function public.simpan_ketik(p_token text, p_data jsonb)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token, 'guru'); v_id uuid; v_isi text := coalesce(p_data->>'isi', ''); v_gbr text[];
+        v_data jsonb := p_data - 'isi' - 'info'; n jsonb := coalesce(p_data->'info', '{}'::jsonb);
+begin
+  if length(v_isi) > 2000000 then raise exception 'Materi terlalu panjang. Bagi menjadi beberapa materi.'; end if;
+  if coalesce(p_data->>'id', '') = '' and v_isi <> '' then
+    insert into public.materi (id_guru, judul) values (s.id_user, '-') returning id into v_id;
+    v_data := v_data || jsonb_build_object('id', v_id);
+  end if;
+  v_id := public.simpan_materi(p_token, v_data);
+  if v_isi = '' then
+    delete from public.materi_isi where id_materi = v_id;
+  else
+    select coalesce(array_agg(distinct x[1]), '{}') into v_gbr from regexp_matches(v_isi, 'data-g="([0-9a-f]{32})"', 'g') x;
+    if exists (select 1 from unnest(v_gbr) g where not exists (select 1 from public.materi_gambar b where b.id_guru = s.id_user and b.id = g)) then
+      raise exception 'Ada gambar yang sudah tidak tersimpan. Hapus lalu masukkan lagi gambarnya.';
+    end if;
+    insert into public.materi_isi as i (id_materi, isi, gambar, info) values (v_id, v_isi, v_gbr, jsonb_build_object(
+      'kata', coalesce(substring(n->>'kata' from '^\d{1,7}$')::int, 0), 'gambar', coalesce(substring(n->>'gambar' from '^\d{1,5}$')::int, 0),
+      'video', coalesce(substring(n->>'video' from '^\d{1,5}$')::int, 0), 'ringkas', left(coalesce(n->>'ringkas', ''), 200)))
+    on conflict (id_materi) do update set isi = excluded.isi, gambar = excluded.gambar, info = excluded.info, diubah = now();
+  end if;
+  -- gambar yang tidak dipakai lagi; yang masih baru dibiarkan karena bisa ada di draf yang belum disimpan
+  delete from public.materi_gambar b where b.id_guru = s.id_user and b.dibuat < now() - interval '90 days'
+    and not exists (select 1 from public.materi_isi i join public.materi m on m.id = i.id_materi where m.id_guru = s.id_user and b.id = any(i.gambar));
+  return v_id;
+end $$;
+
+create or replace function public.simpan_gambar_materi(p_token text, p_data text)
+returns text language plpgsql security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token, 'guru'); v text := md5(coalesce(p_data, ''));
+begin
+  perform public._tolak_demo(s);
+  if coalesce(p_data, '') !~ '^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$' then raise exception 'Gambar tidak valid.'; end if;
+  if length(p_data) > 200000 then raise exception 'Gambar terlalu besar.'; end if;
+  insert into public.materi_gambar (id_guru, id, data) values (s.id_user, v, p_data) on conflict (id_guru, id) do update set dibuat = now();
+  return v;
+end $$;
+
+-- hasil: { id gambar: data }. siswa hanya bisa mengambil gambar dari materi yang dibagikan ke kelasnya
+create or replace function public.ambil_gambar_materi(p_token text, p_ids jsonb)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare s public.sesi := public._sesi(p_token);
+begin
+  return (select coalesce(jsonb_object_agg(g.id, g.data), '{}'::jsonb) from public.materi_gambar g
+           where p_ids ? g.id and ((s.peran = 'guru' and g.id_guru = s.id_user) or (s.peran <> 'guru' and exists (
+             select 1 from public.materi_isi i join public.materi m on m.id = i.id_materi
+              where g.id = any(i.gambar) and m.id_guru = g.id_guru and m.id in (select public._materi_terlihat(s))))));
+end $$;
+
 -- Data tambahan untuk "Unduh semua data" milik guru yang sedang masuk. Kunci = nama lembar Excel.
 create or replace function public.cadangan_guru(p_token text)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -3061,6 +3172,10 @@ begin
         'jawab', b.jawab, 'gambar', b.gambar) order by b.topik, b.dibuat), '[]'::jsonb) from public.bank_soal b where b.id_guru = g),
     'Kisi-kisi', (select coalesce(jsonb_agg(jsonb_build_object('bab', z.bab, 'judul', z.judul, 'nomor', e.n, 'kisi', e.b->>'teks', 'catatan', z.catatan) order by z.bab, z.judul, e.n), '[]'::jsonb)
       from public.kisi z cross join lateral jsonb_array_elements(z.butir) with ordinality e(b, n) where z.id_guru = g),
+    'Materi Ketik', (select coalesce(jsonb_agg(jsonb_build_object('judul', z.judul, 'bagian', b, 'teks', substr(z.teks, (b - 1) * 30000 + 1, 30000)) order by z.judul, z.id, b), '[]'::jsonb)
+      from (select m.id, m.judul, trim(regexp_replace(replace(replace(replace(replace(regexp_replace(regexp_replace(i.isi, '<br>|</(p|h2|h3|li|tr|figure)>', chr(10), 'g'), '<[^>]+>', ' ', 'g'),
+              '&nbsp;', ' '), '&lt;', '<'), '&gt;', '>'), '&amp;', '&'), ' +', ' ', 'g')) as teks from public.materi_isi i join public.materi m on m.id = i.id_materi where m.id_guru = g) z
+      cross join lateral generate_series(1, greatest(1, (length(z.teks) + 29999) / 30000)) b),
     'Riwayat Kelas', (select coalesce(jsonb_agg(jsonb_build_object('nis', x.nis, 'nama', x.nama, 'kelasLama', k.nama, 'sampaiSemester', r.sampai) order by x.nama, r.sampai), '[]'::jsonb)
       from public.riwayat_kelas r join public.siswa x on x.id = r.id_siswa join public.kelas k on k.id = r.id_kelas where k.id_guru = g),
     'Laporan Tukin', (select coalesce(jsonb_agg(jsonb_build_object('bagian', t.bagian, 'isi', t.data) order by t.bagian), '[]'::jsonb) from public.tukin t where t.id_guru = g));
@@ -3182,7 +3297,7 @@ begin
   for f in select format('public.%I', c.relname) t from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and c.relname in (
       'guru', 'kelas', 'siswa', 'tugas', 'soal', 'kumpul', 'pertemuan', 'absen', 'jadwal', 'pengumuman', 'materi', 'sikap', 'sesi', 'gagal_login', 'perangkat',
       'skor_game', 'soal_game', 'lab_kerja', 'wali_kelas', 'wali_biodata', 'wali_harian', 'wali_catatan', 'tanya', 'tanya_balas', 'tukin', 'deskripsi_rapor', 'kuis_susulan', 'riwayat_kelas', 'aktif_siswa',
-      'bank_soal', 'gambar_soal', 'kuis_mulai', 'kirim_ulang', 'rekap_manual', 'kisi') loop
+      'bank_soal', 'gambar_soal', 'kuis_mulai', 'kirim_ulang', 'rekap_manual', 'kisi', 'materi_isi', 'materi_gambar') loop
     execute format('alter table %s enable row level security', f.t);
     execute format('revoke all on %s from public, anon, authenticated', f.t);
   end loop;
@@ -3197,7 +3312,7 @@ begin
               'simpan_profil', 'data_diri', 'nomor_siswa', 'simpan_diri', 'ubah_profil_guru', 'wa_guru', 'simpan_wa_guru', 'foto_kelas', 'kirim_skor', 'data_game', 'data_lab', 'simpan_lab', 'data_lab_kelas', 'atur_lab', 'simpan_soal_game', 'atur_papan_skor',
               'data_deskripsi', 'simpan_deskripsi', 'data_wali', 'atur_wali', 'simpan_info_wali', 'simpan_biodata', 'simpan_harian_wali', 'hapus_harian_wali',
               'simpan_catatan_wali', 'hapus_catatan_wali', 'data_tanya', 'kirim_tanya', 'jawab_tanya', 'hapus_tanya', 'balas_tanya', 'ubah_balasan', 'hapus_balasan', 'minta_kirim_ulang', 'atur_kirim_ulang', 'detak_siswa', 'siswa_online',
-              'data_tukin', 'simpan_tukin', 'data_kisi', 'simpan_kisi', 'hapus_kisi', 'cadangan_guru', 'reset_data_demo', 'reset_demo',
+              'data_tukin', 'simpan_tukin', 'data_kisi', 'simpan_kisi', 'hapus_kisi', 'data_ketik', 'data_ketik_isi', 'simpan_ketik', 'simpan_gambar_materi', 'ambil_gambar_materi', 'cadangan_guru', 'reset_data_demo', 'reset_demo',
               'ekspor_semua', 'izin_berkas', 'kumpul_file', 'kumpul_drive')) loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
     if f.proname in ('izin_berkas', 'kumpul_file', 'kumpul_drive', 'ekspor_semua') then
