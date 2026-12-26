@@ -5049,11 +5049,11 @@ function pWord_(teks, o = {}){
   return `<w:p><w:pPr>${o.gaya ? `<w:pStyle w:val="${o.gaya}"/>` : ''}${o.lengket ? '<w:keepNext/>' : ''}${o.halamanBaru ? '<w:pageBreakBefore/>' : ''}<w:spacing w:after="${o.sesudah || 0}"${o.spasi ? ` w:line="${o.spasi}" w:lineRule="auto"` : ''}/>${o.kiri || o.nomor || o.menjorok ? `<w:ind w:left="${o.kiri || (o.nomor ? 480 : 0)}"${o.nomor ? ' w:hanging="480"' : o.menjorok ? ' w:firstLine="720"' : ''}/>` : ''}${o.rata ? `<w:jc w:val="${o.rata}"/>` : ''}</w:pPr>` +
     (o.nomor ? `<w:r>${huruf ? `<w:rPr>${huruf}</w:rPr>` : ''}<w:t>${o.nomor}</w:t><w:tab/></w:r>` : '') + `<w:r>${huruf ? `<w:rPr>${huruf}</w:rPr>` : ''}${baris.map(b => `<w:t xml:space="preserve">${esc(b)}</w:t>`).join('<w:br/>')}</w:r></w:p>`;
 }
-/** Tabel Word. baris: array sel (XML paragraf); berkepala: baris pertama jadi judul yang berulang di tiap halaman. */
-function tabelWord_(lebar, baris, berkepala){
+/** Tabel Word. baris: array sel (XML paragraf); berkepala: baris pertama jadi judul yang berulang di tiap halaman; jarak: jarak kiri-kanan isi sel. */
+function tabelWord_(lebar, baris, berkepala, jarak = 100){
   return `<w:tbl><w:tblPr><w:tblW w:w="${lebar.reduce((a, b) => a + b)}" w:type="dxa"/>` +
     (berkepala ? `<w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(s => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="808080"/>`).join('')}</w:tblBorders>` : '') +
-    `<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${berkepala ? 60 : 0}" w:type="dxa"/><w:left w:w="100" w:type="dxa"/><w:bottom w:w="${berkepala ? 60 : 0}" w:type="dxa"/><w:right w:w="100" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
+    `<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="${berkepala ? 60 : 0}" w:type="dxa"/><w:left w:w="${jarak}" w:type="dxa"/><w:bottom w:w="${berkepala ? 60 : 0}" w:type="dxa"/><w:right w:w="${jarak}" w:type="dxa"/></w:tblCellMar></w:tblPr>` +
     `<w:tblGrid>${lebar.map(l => `<w:gridCol w:w="${l}"/>`).join('')}</w:tblGrid>` +
     baris.map((b, i) => `<w:tr><w:trPr><w:cantSplit/>${berkepala && !i ? '<w:tblHeader/>' : ''}</w:trPr>${b.map((sel, j) =>
       `<w:tc><w:tcPr><w:tcW w:w="${lebar[j]}" w:type="dxa"/>${berkepala && !i ? '<w:shd w:val="clear" w:color="auto" w:fill="E2EFDA"/><w:vAlign w:val="center"/>' : ''}</w:tcPr>${sel}</w:tc>`).join('')}</w:tr>`).join('') + '</w:tbl>';
@@ -7143,7 +7143,7 @@ function laporanWali_(w, ttd){
 
   const pengantar = pWord_('KATA PENGANTAR', { gaya: 'Heading1', rata: 'center', sesudah: 240 }) + (madrasah ? pWord_("Assalamu'alaikum warahmatullahi wabarakatuh.", { ukuran: 24, spasi: 360, sesudah: 80 }) : '') +
     alinea(`Puji syukur ke hadirat ${madrasah ? 'Allah Swt.' : 'Tuhan Yang Maha Esa'} atas rahmat dan karunia-Nya sehingga Laporan Wali Kelas ${w.kelas.nama}${diSekolah} Semester ${sem} ini dapat disusun.`) +
-    alinea(`Laporan ini memuat identitas dan data siswa, kehadiran, nilai dan ranking, jurnal kegiatan wali kelas, pembinaan, prestasi, struktur kelas, jadwal, denah duduk, tata tertib, komitmen, inventaris kelas, dan apresiasi siswa. Laporan ini disusun sebagai pertanggungjawaban pelaksanaan tugas wali kelas selama satu semester.`) +
+    alinea(`Laporan ini memuat identitas dan data siswa, kehadiran, jurnal kegiatan wali kelas, pembinaan, prestasi, struktur kelas, jadwal, denah duduk, tata tertib, komitmen, inventaris kelas, nilai dan ranking, serta apresiasi siswa. Laporan ini disusun sebagai pertanggungjawaban pelaksanaan tugas wali kelas selama satu semester.`) +
     alinea(`Terima kasih kami sampaikan kepada kepala ${lembaga}, para guru, tenaga kependidikan, orang tua atau wali siswa, serta seluruh siswa ${kelasIni} atas dukungan dan kerja samanya.`) +
     alinea('Kami menyadari laporan ini masih memiliki kekurangan. Saran dan masukan yang membangun sangat kami harapkan untuk perbaikan pada masa mendatang.') +
     (madrasah ? pWord_("Wassalamu'alaikum warahmatullahi wabarakatuh.", { ukuran: 24, spasi: 360 }) : '') + pWord_('') +
@@ -7172,10 +7172,6 @@ function laporanWali_(w, ttd){
     tabel([['No', 560, 1], ['NISN', 1500, 1], ['Nama', 3478], ['Hadir', 820, 1], ['Izin', 820, 1], ['Sakit', 820, 1], ['Alpa', 820, 1], ['% Hadir', 820, 1]],
       w.siswa.map((s, i) => [i + 1, s.nis, s.nama, s.H, s.I, s.S, s.A, s.persen == null ? '-' : s.persen]), 'Belum ada siswa.') +
     (w.manual || w.dariMapel || !w.hari.length ? '' : sub('Rincian Ketidakhadiran') + tabel([['Hari, tanggal', 2700], ['Nama', 3000], ['Status', 1100, 1], ['Keterangan', 2838]], absen, 'Tidak ada siswa yang tidak hadir.'));
-  const rk = rankingKelas_(w), tanpaNilai = 'Nilai rapor belum diisi pada semester ini.';
-  const nilai = judul('Nilai dan Ranking Siswa', true) + (rk.terisi ? sub('Mata Pelajaran') + tabel([['No', 560, 1], ['Mata pelajaran', 3600], ['Guru', 3478], ['Rata-rata kelas', 2000, 1]], rk.mapel.map((m, i) => [i + 1, m.mapel, m.guru, angka2_(m.rata)]), tanpaNilai) +
-    sub('Jumlah Nilai dan Ranking') + (rk.kurang ? pWord_(`Ranking sementara karena ${rk.kurang} nilai belum diisi.`, { kiri: 960, sesudah: 120 }) : '') +
-    tabel([['Ranking', 1000, 1], ['NISN', 1600, 1], ['Nama', 3638], ['Jumlah mapel', 1100, 1], ['Jumlah nilai', 1200, 1], ['Rata-rata', 1100, 1]], rk.siswa.map(s => [s.ranking, s.nis, s.nama, s.isi, angka2_(s.jumlah), angka2_(s.rata)]), tanpaNilai) : kosongan(tanpaNilai));
   const jurnal = judul('Jurnal Wali Kelas', true) + tabel([['No', 560, 1], ['Hari, tanggal', 2500], ['Kegiatan wali kelas', 3878], ['Keterangan', 2700]],
     jurnalIni.map((j, i) => [i + 1, tglHari(j.tanggal), j.kegiatan, j.keterangan]), 'Belum ada kegiatan yang dicatat pada semester ini.');
 
@@ -7226,6 +7222,13 @@ function laporanWali_(w, ttd){
   const inv = info_.inventaris || [];
   const barang = judul('Inventaris Kelas') + tabel([['No', 560, 1], ['Nama barang', 3078], ['Jumlah', 900, 1], ['Baik', 800, 1], ['Rusak ringan', 900, 1], ['Rusak berat', 900, 1], ['Keterangan', 2500]],
     inv.map((x, i) => [i + 1, x.nama, jumlahBarang_(x), x.baik, x.ringan, x.berat, x.ket]), 'Belum ada barang yang dicatat.');
+  /* rekap nilai mendatar: judul kolom memakai nama mapel bila muat, selain itu nomor mapelnya */
+  const rk = rankingKelas_(w), lebarMapel = Math.min(1500, Math.floor(9360 / (rk.mapel.length || 1))), muat = lebarMapel >= 1150, kecilNilai = { ukuran: rk.mapel.length > 14 ? 15 : 18, rata: 'center' };
+  const nilai = judul('Nilai dan Ranking Siswa') + (rk.terisi ? sub('Mata Pelajaran') + tabel([['No', 700, 1], ['Mata pelajaran', 5200], ['Guru', 5200], ['Rata-rata kelas', 2200, 1]], rk.mapel.map((m, i) => [i + 1, m.mapel, m.guru, angka2_(m.rata)])) +
+    sub('Rekap Nilai dan Ranking') + pWord_(`Diurutkan dari jumlah nilai tertinggi. Jumlah yang sama mendapat ranking yang sama.${muat ? '' : ' Nomor pada judul kolom sesuai dengan nomor mata pelajaran di atas.'}${rk.kurang ? ` Ranking masih sementara karena ${rk.kurang} nilai belum diisi.` : ''}`, { kiri: 960, sesudah: 120, lengket: true }) +
+    tabelWord_([900, 2700].concat(rk.mapel.map(() => lebarMapel), 850, 750), [['Ranking', 'Nama'].concat(rk.mapel.map((m, i) => muat ? m.mapel : i + 1), 'Jumlah', 'Rata-rata').map(t => pWord_(t, { ukuran: 16, tebal: true, rata: 'center' }))]
+      .concat(rk.siswa.map(x => [pWord_(x.ranking || '-', { ukuran: 19, tebal: true, rata: 'center' }), pWord_(x.nama, { ukuran: 18, kiri: 60 })].concat(x.nilai.concat(x.jumlah, x.rata).map(n => pWord_(angka2_(n), kecilNilai))))), true, 25) + pWord_('')
+    : kosongan('Nilai rapor belum diisi pada semester ini.'));
   const apr = apresiasiKelas_(w).filter(x => x.siswa.length);
   const apresiasi = judul('Apresiasi Siswa') + (apr.length ? pWord_(`Sebagai bentuk penghargaan, wali kelas memberikan apresiasi kepada siswa ${kelasIni} berikut atas capaian dan sikapnya selama Semester ${sem}.`, { kiri: 480, rata: 'both', ukuran: 24, spasi: 320, sesudah: 120, lengket: true }) : '') +
     tabel([['No', 560, 1], ['Apresiasi', 3000], ['Nama siswa', 3200], ['Keterangan', 2878]],
@@ -7235,7 +7238,7 @@ function laporanWali_(w, ttd){
     alinea(`Semoga laporan ini bermanfaat sebagai bahan evaluasi dan perencanaan pembinaan ${kelasIni} pada masa mendatang. Atas perhatian, dukungan, dan kerja sama semua pihak, kami mengucapkan terima kasih.`, 480);
   const sah = pWord_('', { lengket: true }) + tabelWord_([5638, 4000], [[ttdWord_('Mengetahui,', jabatanKepala_(), ttd.kepala, ttd.nipKepala), ttdWord_(tempatTanggal_(), 'Wali Kelas ' + w.kelas.nama, S.user.nama, ttd.nipWali)]]);
 
-  return dokumenWord_([{ isi: sampul, sampul: true }, { isi: pengantar }, { isi: pendahuluan }, { isi: identitas }, { isi: siswa, mendatar: true }, { isi: hadir + nilai + jurnal }, { isi: bina, mendatar: true }, { isi: bagan + piket + jadwal, mendatar: true }, { isi: denah, mendatar: true }, { isi: tatib }, { isi: barang + apresiasi + penutup + sah }]);
+  return dokumenWord_([{ isi: sampul, sampul: true }, { isi: pengantar }, { isi: pendahuluan }, { isi: identitas }, { isi: siswa, mendatar: true }, { isi: hadir + jurnal }, { isi: bina, mendatar: true }, { isi: bagan + piket + jadwal, mendatar: true }, { isi: denah, mendatar: true }, { isi: tatib }, ...(rk.terisi ? [{ isi: barang }, { isi: nilai, mendatar: true }, { isi: apresiasi + penutup + sah }] : [{ isi: barang + nilai + apresiasi + penutup + sah }])]);
 }
 
 async function dialogWali_(judul, isi, simpan, siap){
