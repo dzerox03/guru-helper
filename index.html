@@ -1250,7 +1250,7 @@ body[data-tema=terarium] .pg-guru,.tr-kaca{z-index:1}
 @container (min-width:560px){.bina-b{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 106px;align-items:start}.bina-st{text-align:right}.bina-b>.row{grid-column:1/-1}}
 .apr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:11px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.apr .grow{min-width:170px}.apr .row{margin:0}.apr-j{font-size:13px;font-weight:700;color:var(--aksen)}
 .apr-daftar{max-height:46vh;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 12px}.apr-daftar label{display:flex;gap:10px;align-items:center;margin:0;padding:9px 0;border-bottom:1px solid var(--line)}.apr-daftar label:last-child{border:0}.apr-daftar input{margin:0;flex:none}
-.nm-isi{width:84px;flex:none;margin:0;text-align:center;font-size:17px;font-weight:700}.nm-tabel th:nth-child(n+5){white-space:normal;min-width:84px}.nm-tabel :is(th,td):nth-child(-n+4){padding-left:7px;padding-right:7px}
+.nr-isi{width:84px;flex:none;margin:0;text-align:center;font-size:17px;font-weight:700}.nr-tabel th:nth-child(n+5){white-space:normal;min-width:84px}.nr-tabel :is(th,td):nth-child(-n+4){padding-left:7px;padding-right:7px}
 .barang{padding:12px 0;border-bottom:1px solid var(--line)}.barang:first-child{padding-top:0}.barang:last-child{border:0;padding-bottom:0}
 .barang-isi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.barang-isi label{margin:0;font-size:12px}.ket-b{grid-column:1/-1}
 @media(min-width:760px){.barang-isi{grid-template-columns:repeat(3,110px) 1fr}.ket-b{grid-column:auto}}
@@ -4924,9 +4924,9 @@ function kembali_(){
   if ($('#bankSoal') && S.bank.editor) return act.bankBatal();
   if ($('#edSoal') && S.soalTugas.draf) return pindah_(() => act.buatSoal());
   if ($('#edSoal') && S.soalTugas.jenis !== 'latihan') return pindah_(() => act.pantau(S.soalTugas.id));
-  if (($('.grid-jp') && S.jpHari.length) || $('#invSimpan:not([hidden])') || $('#nmSimpan')) return aksiWali.batalUbah();
+  if (($('.grid-jp') && S.jpHari.length) || $('#invSimpan:not([hidden])') || $('#nrSimpan')) return aksiWali.batalUbah();
   if ($('#bina') && S.binaUbah) return aksiWali.ubahBina('');
-  if ($('#nilaiMapel') && S.nmUbah) return aksiWali.ubahMapelRapor(false);
+  if ($('#nilaiMapel') && S.nrUbah) return aksiWali.ubahMapelRapor(false);
   if ($('#apresiasi') && S.aprUbah) return aksiWali.ubahApresiasi(false);
   if (TEMPAT.endsWith('/')) return go(TEMPAT.slice(0, -1));
   history.back();
@@ -5515,7 +5515,7 @@ function keluar(diam, yakin){
 }
 function go(tab, yakin, mundur){
   if (!yakin && adaUbah_()) return pindah_(() => go(tab, true));
-  S.waliUbah = false; S.binaUbah = ''; S.aprUbah = S.nmUbah = false; S.aturBuka = {};
+  S.waliUbah = false; S.binaUbah = ''; S.aprUbah = S.nrUbah = false; S.aturBuka = {};
   const kini = semesterKini_();
   if (kini !== S.semKini){ SEMESTER_AKTIF = S.semKini = kini; S.g = null; tampilSemester(); } // aplikasi masih terbuka saat semester berganti
   tinggalkanUjian_(); modeUjian_(false);
@@ -6702,11 +6702,11 @@ function rankingKelas_(w){
 }
 function waliNilai_(w){ return `<div id="nilaiMapel">${isiNilaiMapel_(w)}</div>`; }
 function isiNilaiMapel_(w){
-  const r = rankingKelas_(w), ubah = !!S.nmUbah && r.mapel.length > 0;
+  const r = rankingKelas_(w), ubah = !!S.nrUbah && r.mapel.length > 0;
   return `<div class="card"><div class="item-head"><div><h2>Nilai rapor semua mapel</h2><div class="small muted">Semester ${esc(namaSemester_(SEMESTER_AKTIF))}</div></div></div>
       <p class="muted small" style="margin:6px 0 0">Diisi di akhir semester, setelah nilai dari semua guru mapel masuk. Tidak terlihat oleh siswa.</p>
       ${r.mapel.length ? `<div class="stats"><div class="s-pri"><b>${r.mapel.length}</b><span>Mapel</span></div><div class="${r.kurang ? 's-warn' : 's-ok'}"><b>${r.kurang}</b><span>Nilai belum diisi</span></div><div class="s-info"><b>${angka2_(r.rata)}</b><span>Rata-rata kelas</span></div></div>
-      <div class="row" style="margin-top:12px"><button class="btn sec sm" onclick="aksiWali.templateNilai()">Unduh template</button><button class="btn sm" onclick="this.nextElementSibling.click()">Unggah nilai</button><input type="file" id="nmFile" accept=".xlsx,.xls,.csv" aria-label="File Excel nilai mapel" hidden onchange="aksiWali.unggahNilai(this)"></div>
+      <div class="row" style="margin-top:12px"><button class="btn sec sm" onclick="aksiWali.templateNilai()">Unduh template</button><button class="btn sm" onclick="this.nextElementSibling.click()">Unggah nilai</button><input type="file" id="nrFile" accept=".xlsx,.xls,.csv" aria-label="File Excel nilai mapel" hidden onchange="aksiWali.unggahNilai(this)"></div>
       <p class="muted small" style="margin:10px 0 0">Template sudah berisi NISN dan nama siswa. Isi nilainya di Excel, lalu unggah kembali.</p>` : ''}</div>
     <div class="card"><div class="item-head"><h2>Mata pelajaran</h2>${ubah ? '<span class="small muted">Sedang diubah</span>' : ''}</div>
       ${r.mapel.map(m => { const kurang = w.siswa.length - m.isi; return `<div class="apr"><div class="grow"><b>${esc(m.mapel)}</b><div class="small muted">${m.guru ? esc(m.guru) : 'Guru belum diisi'}</div></div>
@@ -6714,9 +6714,9 @@ function isiNilaiMapel_(w){
         <div class="row">${ubah ? `<button class="btn sec sm" aria-label="Edit mapel ${esc(m.mapel)}" onclick="aksiWali.mapelRapor('${esc(m.id)}')">Edit</button><button class="btn danger sm" aria-label="Hapus mapel ${esc(m.mapel)}" onclick="aksiWali.hapusMapelRapor('${esc(m.id)}')">Hapus</button>`
           : `<button class="btn ${m.isi ? 'sec ' : ''}sm" aria-label="${m.isi ? 'Ubah' : 'Isi'} nilai ${esc(m.mapel)}" onclick="aksiWali.isiNilai('${esc(m.id)}')">${m.isi ? 'Ubah nilai' : 'Isi nilai'}</button>`}</div></div>`; }).join('') || '<p class="muted" style="margin:10px 0 0">Belum ada mapel. Tambahkan mapel dan nama gurunya dulu, lalu isi nilainya.</p>'}
       <div class="row" style="margin-top:12px">${r.mapel.length ? `<button class="btn ${ubah ? '' : 'sec '}sm" onclick="aksiWali.ubahMapelRapor(${!ubah})">${ubah ? 'Selesai mengubah' : 'Ubah'}</button>` : ''}<button class="btn sec sm" onclick="aksiWali.mapelRapor('')">+ Tambah mapel</button>${usulanMapel_(w).length ? '<button class="btn sec sm" onclick="aksiWali.usulanMapel()">Ambil dari jadwal</button>' : ''}</div></div>
-    ${r.terisi ? `<div class="card" id="nmRanking"><div class="item-head"><h2>Jumlah nilai dan ranking</h2><button class="btn sec sm" onclick="aksiWali.unduhRanking()">Unduh Excel</button></div>
+    ${r.terisi ? `<div class="card" id="nrRanking"><div class="item-head"><h2>Jumlah nilai dan ranking</h2><button class="btn sec sm" onclick="aksiWali.unduhRanking()">Unduh Excel</button></div>
       <p class="small" style="margin:4px 0 12px;color:var(--${r.kurang ? 'warn' : 'muted'})">${r.kurang ? `<b>Ranking sementara.</b> Masih ada ${r.kurang} nilai yang belum diisi, jadi jumlahnya belum bisa dibandingkan dengan adil.` : 'Semua nilai sudah lengkap.'} <span class="muted">Ranking diurutkan dari jumlah nilai; jumlah yang sama mendapat ranking yang sama.</span></p>
-      <div class="tbl-wrap"><table class="nm-tabel"><thead><tr><th>Rank</th><th class="nama">Nama</th><th>Jumlah</th><th>Rata-rata</th>${r.mapel.map(m => `<th>${esc(m.mapel)}</th>`).join('')}</tr></thead><tbody>${r.siswa.map(s => `<tr><td class="na">${s.ranking || '-'}</td><td class="nama">${esc(s.nama)}</td>
+      <div class="tbl-wrap"><table class="nr-tabel"><thead><tr><th>Rank</th><th class="nama">Nama</th><th>Jumlah</th><th>Rata-rata</th>${r.mapel.map(m => `<th>${esc(m.mapel)}</th>`).join('')}</tr></thead><tbody>${r.siswa.map(s => `<tr><td class="na">${s.ranking || '-'}</td><td class="nama">${esc(s.nama)}</td>
         <td class="na">${angka2_(s.jumlah)}</td><td class="na">${angka2_(s.rata)}</td>${s.nilai.map(n => `<td${n == null ? ' class="kosong"' : ''}>${angka2_(n)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>` : ''}`;
 }
 /** Mapel yang bisa ditambahkan sekaligus: mapel guru ini, jadwal pelajaran kelas, lalu daftar mapel semester lain. */
@@ -6733,8 +6733,8 @@ function formNilaiMapel_(w, m){
   return `<div class="card"><h2 style="margin:0">${esc(m.mapel)}</h2><div class="small muted">${m.guru ? esc(m.guru) + ' · ' : ''}Semester ${esc(namaSemester_(SEMESTER_AKTIF))}</div>
       <p class="small muted" style="margin:10px 0 0">Ketik nilai akhir rapor, 0 sampai 100. Satu kolom nilai dari Excel juga bisa ditempel di kotak pertama, asalkan urutan siswanya sama.</p></div>
     <div class="card"><h2>Daftar siswa</h2><ul class="slist">${w.siswa.map((s, i) => `<li class="rekap-isi"><span class="no">${i + 1}</span><div class="grow"><b>${esc(s.nama)}</b><div class="small muted">NISN ${esc(s.nis)}</div></div>
-      <input class="nm-isi" data-id="${s.id}" inputmode="decimal" enterkeyhint="next" maxlength="6" autocomplete="off" aria-label="Nilai ${esc(s.nama)}" value="${n[s.id] == null ? '' : String(n[s.id]).replace('.', ',')}"></li>`).join('')}</ul></div>
-    <div class="savebar" id="nmSimpan"><button class="btn sec" onclick="aksiWali.batalUbah()">Batal</button><button class="btn" onclick="aksiWali.simpanNilaiMapel('${esc(m.id)}')">Simpan nilai</button></div>`;
+      <input class="nr-isi" data-id="${s.id}" inputmode="decimal" enterkeyhint="next" maxlength="6" autocomplete="off" aria-label="Nilai ${esc(s.nama)}" value="${n[s.id] == null ? '' : String(n[s.id]).replace('.', ',')}"></li>`).join('')}</ul></div>
+    <div class="savebar" id="nrSimpan"><button class="btn sec" onclick="aksiWali.batalUbah()">Batal</button><button class="btn" onclick="aksiWali.simpanNilaiMapel('${esc(m.id)}')">Simpan nilai</button></div>`;
 }
 
 /* --- template dan unggah nilai mapel: baris di atas judul kolom berisi nama guru, satu kolom untuk satu mapel --- */
@@ -7090,7 +7090,7 @@ const lembarWali_ = {
 const namaFileWali_ = awal => `${awal} ${S.w.kelas.nama} ${namaSemester_(SEMESTER_AKTIF)}`;
 
 const aksiWali = {
-  tab: t => jalan(async () => { if (!await bolehPindah_()) return; S.waliTab = t; S.binaUbah = ''; S.aprUbah = S.nmUbah = false; await gWali(); window.scrollTo(0, 0); }),
+  tab: t => jalan(async () => { if (!await bolehPindah_()) return; S.waliTab = t; S.binaUbah = ''; S.aprUbah = S.nrUbah = false; await gWali(); window.scrollTo(0, 0); }),
   pilih: id => jalan(async () => { await simpanWali_('aturWali', id); S.waliTab = 'ringkas'; toast('Kelas perwalian tersimpan'); await gWali(); }),
   ganti: () => jalan(async () => {
     const ok = await modal('Ganti kelas perwalian', `<label>Kelas<select id="wKelas">${kelasUtama_().map(k => `<option value="${k.id}" ${k.id === S.w.kelas.id ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}<option value="">Saya tidak lagi menjadi wali kelas</option></select></label>
@@ -7165,11 +7165,11 @@ const aksiWali = {
   }),
 
   /* nilai rapor semua mapel: dibaca ulang sebelum diubah supaya isian dari perangkat lain tidak tertimpa */
-  ubahMapelRapor(v){ S.nmUbah = v; $('#nilaiMapel').innerHTML = isiNilaiMapel_(S.w); },
+  ubahMapelRapor(v){ S.nrUbah = v; $('#nilaiMapel').innerHTML = isiNilaiMapel_(S.w); },
   mapelRapor: id => jalan(() => {
     const m = mapelRapor_(S.w).find(x => x.id === id) || { mapel: '', guru: '' }, baru = id || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
-    return dialogWali_(id ? 'Edit mapel' : 'Tambah mapel', `<div class="form"><label>Mata pelajaran<input id="nmMapel" maxlength="80" value="${esc(m.mapel)}" placeholder="mis. Matematika"></label><label>Nama guru<input id="nmGuru" maxlength="80" value="${esc(m.guru)}" placeholder="Boleh dikosongkan"></label></div>`, async () => {
-      const mapel = $('#nmMapel').value.trim(), guru = $('#nmGuru').value.trim();
+    return dialogWali_(id ? 'Edit mapel' : 'Tambah mapel', `<div class="form"><label>Mata pelajaran<input id="nrMapel" maxlength="80" value="${esc(m.mapel)}" placeholder="mis. Matematika"></label><label>Nama guru<input id="nrGuru" maxlength="80" value="${esc(m.guru)}" placeholder="Boleh dikosongkan"></label></div>`, async () => {
+      const mapel = $('#nrMapel').value.trim(), guru = $('#nrGuru').value.trim();
       if (!rapiMapel_(mapel)) throw new Error('Isi nama mapelnya dulu.');
       if (BUKAN_MAPEL.has(rapiMapel_(mapel))) throw new Error(`"${mapel}" tidak bisa dipakai sebagai nama mapel.`);
       const list = (await call('dataWali', S.user.token)).info[kunciNilai_()] || [];
@@ -7198,7 +7198,7 @@ const aksiWali = {
   }),
   isiNilai: id => jalan(() => {
     $('#nilaiMapel').innerHTML = formNilaiMapel_(S.w, mapelRapor_(S.w).find(x => x.id === id)); window.scrollTo(0, 0);
-    const kotak = $$('.nm-isi');
+    const kotak = $$('.nr-isi');
     kotak.forEach((el, i) => {
       el.oninput = () => { S.waliUbah = true; el.classList.toggle('salah', Number.isNaN(bacaAngkaNilai_(el.value))); };
       el.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); if (kotak[i + 1]) kotak[i + 1].focus(); else el.blur(); } };
@@ -7212,7 +7212,7 @@ const aksiWali = {
     });
   }),
   simpanNilaiMapel: id => jalan(async () => {
-    const kotak = $$('.nm-isi'), salah = kotak.find(el => Number.isNaN(bacaAngkaNilai_(el.value)));
+    const kotak = $$('.nr-isi'), salah = kotak.find(el => Number.isNaN(bacaAngkaNilai_(el.value)));
     if (salah){ salah.focus(); throw new Error('Nilai harus berupa angka 0 sampai 100.'); }
     const n = Object.assign({}, (await call('dataWali', S.user.token)).info[kunciNilai_(id)]);
     kotak.forEach(el => { const v = bacaAngkaNilai_(el.value); if (v == null) delete n[el.dataset.id]; else n[el.dataset.id] = v; });
@@ -7220,8 +7220,8 @@ const aksiWali = {
   }),
   templateNilai: () => jalan(async () => {
     const w = S.w, mapel = mapelRapor_(w);
-    if (mapel.length > 1 && !await modal('Unduh template nilai', `<label>Mapel di dalam template<select id="nmPilih"><option value="">Semua mapel (${mapel.length})</option>${mapel.map(m => `<option value="${esc(m.id)}">${esc(m.mapel)}</option>`).join('')}</select></label>`, 'Unduh')) return;
-    const id = mapel.length > 1 ? $('#nmPilih').value : '';
+    if (mapel.length > 1 && !await modal('Unduh template nilai', `<label>Mapel di dalam template<select id="nrPilih"><option value="">Semua mapel (${mapel.length})</option>${mapel.map(m => `<option value="${esc(m.id)}">${esc(m.mapel)}</option>`).join('')}</select></label>`, 'Unduh')) return;
+    const id = mapel.length > 1 ? $('#nrPilih').value : '';
     await unduhTemplateRapor_(w, id ? mapel.filter(m => m.id === id) : mapel);
   }),
   unggahNilai: el => jalan(async () => {
