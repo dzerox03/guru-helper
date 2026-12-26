@@ -1250,6 +1250,7 @@ body[data-tema=terarium] .pg-guru,.tr-kaca{z-index:1}
 @container (min-width:560px){.bina-b{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 106px;align-items:start}.bina-st{text-align:right}.bina-b>.row{grid-column:1/-1}}
 .apr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:11px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.apr .grow{min-width:170px}.apr .row{margin:0}.apr-j{font-size:13px;font-weight:700;color:var(--aksen)}
 .apr-daftar{max-height:46vh;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 12px}.apr-daftar label{display:flex;gap:10px;align-items:center;margin:0;padding:9px 0;border-bottom:1px solid var(--line)}.apr-daftar label:last-child{border:0}.apr-daftar input{margin:0;flex:none}
+.nm-isi{width:84px;flex:none;margin:0;text-align:center;font-size:17px;font-weight:700}.nm-tabel th:nth-child(n+5){white-space:normal;min-width:84px}.nm-tabel :is(th,td):nth-child(-n+4){padding-left:7px;padding-right:7px}
 .barang{padding:12px 0;border-bottom:1px solid var(--line)}.barang:first-child{padding-top:0}.barang:last-child{border:0;padding-bottom:0}
 .barang-isi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.barang-isi label{margin:0;font-size:12px}.ket-b{grid-column:1/-1}
 @media(min-width:760px){.barang-isi{grid-template-columns:repeat(3,110px) 1fr}.ket-b{grid-column:auto}}
@@ -4923,8 +4924,9 @@ function kembali_(){
   if ($('#bankSoal') && S.bank.editor) return act.bankBatal();
   if ($('#edSoal') && S.soalTugas.draf) return pindah_(() => act.buatSoal());
   if ($('#edSoal') && S.soalTugas.jenis !== 'latihan') return pindah_(() => act.pantau(S.soalTugas.id));
-  if (($('.grid-jp') && S.jpHari.length) || $('#invSimpan:not([hidden])')) return aksiWali.batalUbah();
+  if (($('.grid-jp') && S.jpHari.length) || $('#invSimpan:not([hidden])') || $('#nmSimpan')) return aksiWali.batalUbah();
   if ($('#bina') && S.binaUbah) return aksiWali.ubahBina('');
+  if ($('#nilaiMapel') && S.nmUbah) return aksiWali.ubahMapelRapor(false);
   if ($('#apresiasi') && S.aprUbah) return aksiWali.ubahApresiasi(false);
   if (TEMPAT.endsWith('/')) return go(TEMPAT.slice(0, -1));
   history.back();
@@ -5513,7 +5515,7 @@ function keluar(diam, yakin){
 }
 function go(tab, yakin, mundur){
   if (!yakin && adaUbah_()) return pindah_(() => go(tab, true));
-  S.waliUbah = false; S.binaUbah = ''; S.aprUbah = false; S.aturBuka = {};
+  S.waliUbah = false; S.binaUbah = ''; S.aprUbah = S.nmUbah = false; S.aturBuka = {};
   const kini = semesterKini_();
   if (kini !== S.semKini){ SEMESTER_AKTIF = S.semKini = kini; S.g = null; tampilSemester(); } // aplikasi masih terbuka saat semester berganti
   tinggalkanUjian_(); modeUjian_(false);
@@ -6432,7 +6434,7 @@ function bacaSiswaBaru_(rows, ada, teksSemua){
 const daftarLewat_ = l => l.length ? `<p style="margin:12px 0 4px"><b style="color:var(--warn)">Dilewati (${l.length})</b></p><ul class="small" style="margin:0;padding-left:18px">${l.slice(0, 30).map(p => `<li>${esc(p)}</li>`).join('')}${l.length > 30 ? `<li>dan ${l.length - 30} lainnya</li>` : ''}</ul>` : '';
 
 /* ================= GURU: Wali Kelas ================= */
-const TAB_WALI = [['ringkas', 'Ringkasan'], ['hadir', 'Presensi harian'], ['jurnal', 'Jurnal'], ['siswa', 'Data siswa'], ['bina', 'Pembinaan & prestasi'], ['struktur', 'Struktur & piket'], ['jadwal', 'Jadwal pelajaran'], ['denah', 'Denah duduk'], ['tatib', 'Tata tertib'], ['barang', 'Inventaris']];
+const TAB_WALI = [['ringkas', 'Ringkasan'], ['hadir', 'Presensi harian'], ['jurnal', 'Jurnal'], ['siswa', 'Data siswa'], ['nilai', 'Nilai & ranking'], ['bina', 'Pembinaan & prestasi'], ['struktur', 'Struktur & piket'], ['jadwal', 'Jadwal pelajaran'], ['denah', 'Denah duduk'], ['tatib', 'Tata tertib'], ['barang', 'Inventaris']];
 const JENIS_BINA = ['Konseling', 'Panggilan orang tua', 'Kunjungan rumah', 'Pelanggaran', 'Prestasi', 'Lainnya'];
 /* Susunan awal pengurus; guru bebas mengubahnya (info.susunan: [{ grup, jabatan, siswa }]) */
 const GRUP_KELAS = [['utama', 'Pimpinan kelas', 'jabatan'], ['harian', 'Pengurus harian', 'jabatan'], ['seksi', 'Seksi-seksi', 'seksi']];
@@ -6468,7 +6470,7 @@ async function gWali(){
   if (!kelas){
     S.w = null;
     main.innerHTML = `<div class="card"><h2>Anda wali kelas mana?</h2>
-      <p class="muted">Pilih satu kelas. Setelah itu tersedia presensi harian, jurnal, data siswa dan orang tua, pembinaan, prestasi, struktur kelas, jadwal, denah duduk, tata tertib, dan inventaris.</p>
+      <p class="muted">Pilih satu kelas. Setelah itu tersedia presensi harian, jurnal, data siswa dan orang tua, nilai semua mapel dan ranking, pembinaan, prestasi, struktur kelas, jadwal, denah duduk, tata tertib, dan inventaris.</p>
       ${semua.length ? `<div class="chips">${semua.map(k => `<button class="chip" onclick="aksiWali.pilih('${k.id}')">${esc(k.nama)}<small>${k.jumlahSiswa} siswa</small></button>`).join('')}</div>` : ''}
       <p class="muted small" style="margin:12px 0 0">Kelas perwalian belum ada di sini? Tambahkan kelas dan siswanya dulu di <button class="lnk" onclick="go('kelas')">Kelas &amp; Siswa</button>.</p></div>`;
     return;
@@ -6481,7 +6483,7 @@ async function gWali(){
   S.w.hitung = hitungApresiasi_(S.w.siswa, nilai, kumpul, S.w.dariMapel ? 'pertemuan' : 'hari');
   if (!S.waliTgl) S.waliTgl = hariIni();
   if (!TAB_WALI.some(x => x[0] === S.waliTab)) S.waliTab = 'ringkas';
-  const isi = { ringkas: waliRingkas_, hadir: waliHadir_, siswa: waliSiswa_, jurnal: waliJurnal_, bina: waliBina_, struktur: waliStruktur_, jadwal: waliJadwal_, denah: waliDenah_, tatib: waliTatib_, barang: waliBarang_ }[S.waliTab];
+  const isi = { ringkas: waliRingkas_, hadir: waliHadir_, siswa: waliSiswa_, nilai: waliNilai_, jurnal: waliJurnal_, bina: waliBina_, struktur: waliStruktur_, jadwal: waliJadwal_, denah: waliDenah_, tatib: waliTatib_, barang: waliBarang_ }[S.waliTab];
   main.innerHTML = `<div class="chips tab-wali" role="tablist">${TAB_WALI.map(x => `<button class="chip ${x[0] === S.waliTab ? 'on' : ''}" role="tab" aria-selected="${x[0] === S.waliTab}" onclick="aksiWali.tab('${x[0]}')">${esc(x[1])}</button>`).join('')}</div>`
     + (siswa.length || S.waliTab === 'ringkas' ? await isi(S.w) : `<div class="card"><p class="muted" style="margin:0">Belum ada siswa di ${esc(kelas.nama)}. Tambahkan lewat <button class="lnk" onclick="go('kelas')">Kelas &amp; Siswa</button>.</p></div>`);
   const on = $('.tab-wali .on'); if (on) on.parentNode.scrollLeft = on.offsetLeft - 60;
@@ -6672,6 +6674,130 @@ function waliSiswa_(w){
         <div class="row" style="margin-left:auto">${tombolWA_(s, salamWA_(s))}<button class="btn sec sm" onclick="aksiWali.biodata('${s.id}')">${kurang === wajib.length ? 'Isi data' : 'Lihat / ubah'}</button></div></li>`; }).join('')}</ul></div>`;
 }
 
+/* Nilai rapor semua mapel, diisi wali kelas per semester. Tiap mapel punya kunci sendiri supaya sekali simpan tetap kecil:
+   info['nilai:<semester>'] = [{ id, mapel, guru }], info['nilai:<semester>:<id mapel>'] = { idSiswa: nilai akhir }. */
+const kunciNilai_ = id => 'nilai:' + SEMESTER_AKTIF + (id ? ':' + id : '');
+const mapelRapor_ = w => w.d.info[kunciNilai_()] || [];
+const nilaiRapor_ = (w, id) => w.d.info[kunciNilai_(id)] || {};
+const samaMapel_ = (a, b) => rapiMapel_(a) === rapiMapel_(b);
+const rapiMapel_ = t => String(t == null ? '' : t).toLowerCase().replace(/&/g, 'dan').replace(/[^a-z0-9]/g, '');
+const angka2_ = x => x == null ? '-' : Number(x).toLocaleString('id-ID', { maximumFractionDigits: 2 });
+/** null = kosong, NaN = bukan nilai 0 sampai 100. Koma desimal diterima. */
+function bacaAngkaNilai_(v){
+  const s = String(v == null ? '' : v).trim().replace(',', '.');
+  if (!s || /^[-–—]+$/.test(s)) return null;
+  const n = /^\d+(\.\d+)?$/.test(s) ? Math.round(+s * 100) / 100 : NaN;
+  return n <= 100 ? n : NaN;
+}
+/** Jumlah, rata-rata (dari mapel yang sudah ada nilainya), dan ranking menurut jumlah nilai. Jumlah sama = ranking sama, urutan berikutnya melompat. */
+function rankingKelas_(w){
+  const mapel = mapelRapor_(w).map(m => { const n = nilaiRapor_(w, m.id), v = w.siswa.map(s => n[s.id]).filter(x => x != null);
+    return Object.assign({}, m, { n: n, isi: v.length, rata: v.length ? v.reduce((a, b) => a + b, 0) / v.length : null }); });
+  const siswa = w.siswa.map(s => { const nilai = mapel.map(m => m.n[s.id] == null ? null : m.n[s.id]), v = nilai.filter(x => x != null), jumlah = Math.round(v.reduce((a, b) => a + b, 0) * 100) / 100;
+    return { id: s.id, nis: s.nis, nama: s.nama, nilai: nilai, isi: v.length, jumlah: v.length ? jumlah : null, rata: v.length ? jumlah / v.length : null }; });
+  siswa.forEach(s => { s.ranking = s.isi ? 1 + siswa.filter(x => x.isi && x.jumlah > s.jumlah).length : null; });
+  siswa.sort((a, b) => (a.ranking || 1e9) - (b.ranking || 1e9) || a.nama.localeCompare(b.nama));
+  const rata = siswa.filter(s => s.isi).map(s => s.rata);
+  return { mapel: mapel, siswa: siswa, kurang: mapel.length * w.siswa.length - mapel.reduce((a, m) => a + m.isi, 0), terisi: mapel.reduce((a, m) => a + m.isi, 0), rata: rata.length ? rata.reduce((a, b) => a + b, 0) / rata.length : null };
+}
+function waliNilai_(w){ return `<div id="nilaiMapel">${isiNilaiMapel_(w)}</div>`; }
+function isiNilaiMapel_(w){
+  const r = rankingKelas_(w), ubah = !!S.nmUbah && r.mapel.length > 0;
+  return `<div class="card"><div class="item-head"><div><h2>Nilai rapor semua mapel</h2><div class="small muted">Semester ${esc(namaSemester_(SEMESTER_AKTIF))}</div></div></div>
+      <p class="muted small" style="margin:6px 0 0">Diisi di akhir semester, setelah nilai dari semua guru mapel masuk. Tidak terlihat oleh siswa.</p>
+      ${r.mapel.length ? `<div class="stats"><div class="s-pri"><b>${r.mapel.length}</b><span>Mapel</span></div><div class="${r.kurang ? 's-warn' : 's-ok'}"><b>${r.kurang}</b><span>Nilai belum diisi</span></div><div class="s-info"><b>${angka2_(r.rata)}</b><span>Rata-rata kelas</span></div></div>
+      <div class="row" style="margin-top:12px"><button class="btn sec sm" onclick="aksiWali.templateNilai()">Unduh template</button><button class="btn sm" onclick="this.nextElementSibling.click()">Unggah nilai</button><input type="file" id="nmFile" accept=".xlsx,.xls,.csv" aria-label="File Excel nilai mapel" hidden onchange="aksiWali.unggahNilai(this)"></div>
+      <p class="muted small" style="margin:10px 0 0">Template sudah berisi NISN dan nama siswa. Isi nilainya di Excel, lalu unggah kembali.</p>` : ''}</div>
+    <div class="card"><div class="item-head"><h2>Mata pelajaran</h2>${ubah ? '<span class="small muted">Sedang diubah</span>' : ''}</div>
+      ${r.mapel.map(m => { const kurang = w.siswa.length - m.isi; return `<div class="apr"><div class="grow"><b>${esc(m.mapel)}</b><div class="small muted">${m.guru ? esc(m.guru) : 'Guru belum diisi'}</div></div>
+        <span class="badge ${kurang ? 'warn' : 'ok'}">${!m.isi ? 'Belum ada nilai' : kurang ? 'Kurang ' + kurang + ' siswa' : 'Lengkap'}</span>
+        <div class="row">${ubah ? `<button class="btn sec sm" aria-label="Edit mapel ${esc(m.mapel)}" onclick="aksiWali.mapelRapor('${esc(m.id)}')">Edit</button><button class="btn danger sm" aria-label="Hapus mapel ${esc(m.mapel)}" onclick="aksiWali.hapusMapelRapor('${esc(m.id)}')">Hapus</button>`
+          : `<button class="btn ${m.isi ? 'sec ' : ''}sm" aria-label="${m.isi ? 'Ubah' : 'Isi'} nilai ${esc(m.mapel)}" onclick="aksiWali.isiNilai('${esc(m.id)}')">${m.isi ? 'Ubah nilai' : 'Isi nilai'}</button>`}</div></div>`; }).join('') || '<p class="muted" style="margin:10px 0 0">Belum ada mapel. Tambahkan mapel dan nama gurunya dulu, lalu isi nilainya.</p>'}
+      <div class="row" style="margin-top:12px">${r.mapel.length ? `<button class="btn ${ubah ? '' : 'sec '}sm" onclick="aksiWali.ubahMapelRapor(${!ubah})">${ubah ? 'Selesai mengubah' : 'Ubah'}</button>` : ''}<button class="btn sec sm" onclick="aksiWali.mapelRapor('')">+ Tambah mapel</button>${usulanMapel_(w).length ? '<button class="btn sec sm" onclick="aksiWali.usulanMapel()">Ambil dari jadwal</button>' : ''}</div></div>
+    ${r.terisi ? `<div class="card" id="nmRanking"><div class="item-head"><h2>Jumlah nilai dan ranking</h2><button class="btn sec sm" onclick="aksiWali.unduhRanking()">Unduh Excel</button></div>
+      <p class="small" style="margin:4px 0 12px;color:var(--${r.kurang ? 'warn' : 'muted'})">${r.kurang ? `<b>Ranking sementara.</b> Masih ada ${r.kurang} nilai yang belum diisi, jadi jumlahnya belum bisa dibandingkan dengan adil.` : 'Semua nilai sudah lengkap.'} <span class="muted">Ranking diurutkan dari jumlah nilai; jumlah yang sama mendapat ranking yang sama.</span></p>
+      <div class="tbl-wrap"><table class="nm-tabel"><thead><tr><th>Rank</th><th class="nama">Nama</th><th>Jumlah</th><th>Rata-rata</th>${r.mapel.map(m => `<th>${esc(m.mapel)}</th>`).join('')}</tr></thead><tbody>${r.siswa.map(s => `<tr><td class="na">${s.ranking || '-'}</td><td class="nama">${esc(s.nama)}</td>
+        <td class="na">${angka2_(s.jumlah)}</td><td class="na">${angka2_(s.rata)}</td>${s.nilai.map(n => `<td${n == null ? ' class="kosong"' : ''}>${angka2_(n)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>` : ''}`;
+}
+/** Mapel yang bisa ditambahkan sekaligus: mapel guru ini, jadwal pelajaran kelas, lalu daftar mapel semester lain. */
+function usulanMapel_(w){
+  const hasil = [], ada = mapelRapor_(w);
+  const tambah = (mapel, guru) => { const x = hasil.find(h => samaMapel_(h.mapel, mapel)); if (x) x.guru = x.guru || guru || ''; else if (rapiMapel_(mapel) && !ada.some(m => samaMapel_(m.mapel, mapel))) hasil.push({ mapel: mapel.trim(), guru: guru || '' }); };
+  mapelKelas_(w.kelas.id).forEach(k => tambah(k.mapel || '', S.user.nama));
+  jadwalKelas_(w).filter(j => !/istirahat|upacara|apel|literasi|shalat|salat|sholat|tadarus|pulang/i.test(j.mapel)).forEach(j => tambah(j.mapel, j.guru));
+  Object.keys(w.d.info).filter(k => /^nilai:[^:]+$/.test(k) && k !== kunciNilai_()).sort().reverse().forEach(k => (w.d.info[k] || []).forEach(m => tambah(m.mapel, m.guru)));
+  return hasil;
+}
+function formNilaiMapel_(w, m){
+  const n = nilaiRapor_(w, m.id);
+  return `<div class="card"><h2 style="margin:0">${esc(m.mapel)}</h2><div class="small muted">${m.guru ? esc(m.guru) + ' · ' : ''}Semester ${esc(namaSemester_(SEMESTER_AKTIF))}</div>
+      <p class="small muted" style="margin:10px 0 0">Ketik nilai akhir rapor, 0 sampai 100. Satu kolom nilai dari Excel juga bisa ditempel di kotak pertama, asalkan urutan siswanya sama.</p></div>
+    <div class="card"><h2>Daftar siswa</h2><ul class="slist">${w.siswa.map((s, i) => `<li class="rekap-isi"><span class="no">${i + 1}</span><div class="grow"><b>${esc(s.nama)}</b><div class="small muted">NISN ${esc(s.nis)}</div></div>
+      <input class="nm-isi" data-id="${s.id}" inputmode="decimal" enterkeyhint="next" maxlength="6" autocomplete="off" aria-label="Nilai ${esc(s.nama)}" value="${n[s.id] == null ? '' : String(n[s.id]).replace('.', ',')}"></li>`).join('')}</ul></div>
+    <div class="savebar" id="nmSimpan"><button class="btn sec" onclick="aksiWali.batalUbah()">Batal</button><button class="btn" onclick="aksiWali.simpanNilaiMapel('${esc(m.id)}')">Simpan nilai</button></div>`;
+}
+
+/* --- template dan unggah nilai mapel: baris di atas judul kolom berisi nama guru, satu kolom untuk satu mapel --- */
+const LEMBAR_RAPOR = 'Nilai rapor';
+async function unduhTemplateRapor_(w, mapel){
+  await muatXlsx_();
+  const rows = [['', '', 'Nama guru'].concat(mapel.map(m => m.guru)), ['No', 'NISN', 'Nama siswa'].concat(mapel.map(m => m.mapel))]
+    .concat(w.siswa.map((s, i) => [i + 1, s.nis, s.nama].concat(mapel.map(m => { const v = nilaiRapor_(w, m.id)[s.id]; return v == null ? '' : v; }))));
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  for (let r = 2; r < rows.length; r++) ws[XLSX.utils.encode_cell({ r: r, c: 1 })].z = '@'; // teks supaya nol di depan NISN tidak hilang
+  ws['!cols'] = [{ wch: 5 }, { wch: 16 }, { wch: 34 }].concat(mapel.map(m => ({ wch: Math.min(40, Math.max(12, m.mapel.length + 2, m.guru.length + 2)) })));
+  const pt = XLSX.utils.aoa_to_sheet([['Cara mengisi'], [`1. Isi nilai akhir rapor di lembar "${LEMBAR_RAPOR}", di bawah nama mapelnya. Nilai 0 sampai 100.`],
+    ['2. Nilai boleh disalin dari aplikasi lain, asalkan urutan siswanya sama.'], ['3. Jangan mengubah NISN dan nama siswa, karena nilai dicocokkan lewat NISN.'],
+    ['4. Mapel yang belum ada boleh ditambah sebagai kolom baru di sebelah kanan. Tulis nama mapel sejajar judul kolom lain dan nama gurunya di baris atasnya.'],
+    ['5. Kotak yang kosong tidak menghapus nilai yang sudah ada di aplikasi.'], ['6. Simpan, lalu di aplikasi buka Wali Kelas > Nilai & ranking > Unggah nilai.'],
+    ['Jumlah, rata-rata, dan ranking dihitung otomatis oleh aplikasi.']]);
+  pt['!cols'] = [{ wch: 110 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, LEMBAR_RAPOR); XLSX.utils.book_append_sheet(wb, pt, 'Petunjuk');
+  XLSX.writeFile(wb, `Template Nilai ${mapel.length === 1 ? mapel[0].mapel + ' ' : ''}${w.kelas.nama} ${namaSemester_(SEMESTER_AKTIF)}`.replace(/[\\/:*?"<>|]/g, '-') + '.xlsx');
+  toast('Template diunduh');
+}
+const BUKAN_MAPEL = new Set(['no', 'nomor', 'nourut', 'absen', 'noabsen', 'nis', 'nisn', 'nisnisn', 'nik', 'nama', 'namasiswa', 'namalengkap', 'namapesertadidik', 'kelas', 'rombel', 'jk', 'lp', 'jeniskelamin',
+  'jumlah', 'jumlahnilai', 'total', 'totalnilai', 'rata', 'ratarata', 'ratarata2', 'rerata', 'rank', 'ranking', 'rangking', 'peringkat', 'predikat', 'deskripsi', 'keterangan', 'kkm', 'kktp', 'hadir', 'sakit', 'izin', 'alpa', 'alpha', 's', 'i', 'a']);
+/** rows: isi satu lembar Excel. Hasil: { mapel: [{ id ('' = baru), mapel, guru, nilai: { idSiswa: angka } }], peringatan: [teks] }, atau null bila judul kolom tidak ada. */
+function bacaNilaiMapel_(rows, siswa, ada){
+  const NAMA = ['nama', 'namasiswa', 'namalengkap', 'namapesertadidik'], NIS = ['nisn', 'nisnisn', 'nis'], teks = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+  let k = -1, kunci = [];
+  for (let i = 0; i < Math.min(rows.length, 20) && k < 0; i++) {
+    const x = Array.from(rows[i] || [], rapiMapel_);
+    if (x.some(v => NAMA.includes(v)) || (x.some(v => NIS.includes(v)) && x.filter(Boolean).length > 1)) { k = i; kunci = x; }
+  }
+  if (k < 0) return null;
+  const kNis = NIS.map(n => kunci.indexOf(n)).find(i => i >= 0), kNama = kunci.findIndex(v => NAMA.includes(v)), nisn = kunci[kNis] !== 'nis';
+  const barisGuru = rows.slice(0, k).find(r => Array.from(r || []).some(v => ['guru', 'namaguru', 'gurumapel', 'gurupengampu'].includes(rapiMapel_(v)))) || [];
+  const peringatan = [], kolom = [];
+  kunci.forEach((n, j) => {
+    if (!n || BUKAN_MAPEL.has(n)) return;
+    const nama = teks(rows[k][j]).slice(0, 80);
+    if (kolom.some(x => samaMapel_(x.mapel, nama))) return peringatan.push(`Kolom ${nama} ada dua kali, hanya yang pertama dipakai.`);
+    const lama = ada.find(m => samaMapel_(m.mapel, nama));
+    kolom.push({ j: j, id: lama ? lama.id : '', mapel: lama ? lama.mapel : nama, guru: teks(barisGuru[j]).slice(0, 80) || (lama ? lama.guru : ''), nilai: {}, salah: [] });
+  });
+  const sudah = {}, rapi = t => teks(t).toLowerCase();
+  rows.slice(k + 1).forEach((r, i) => {
+    const isi = kolom.map(x => bacaAngkaNilai_(r[x.j]));
+    if (isi.every(v => v == null)) return;
+    const nis = kNis == null ? '' : nisImpor_(r[kNis]), nama = kNama < 0 ? '' : teks(r[kNama]), sebut = `Baris ${k + i + 2}${nama ? ` (${nama})` : ''}: `;
+    if (!nis && !nama) return; // baris rata-rata atau keterangan di bawah tabel
+    const lewatNis = nis ? siswa.filter(s => nisImpor_(s.nis) === nis) : [], cocok = lewatNis.length ? lewatNis : siswa.filter(s => nama && rapi(s.nama) === rapi(nama));
+    if (cocok.length !== 1) return peringatan.push(sebut + 'tidak ada di kelas ini, dilewati.');
+    const s = cocok[0];
+    if (sudah[s.id]) return peringatan.push(sebut + 'siswa yang sama sudah ada di baris lain, dilewati.');
+    sudah[s.id] = true;
+    if (lewatNis.length && nama && rapi(s.nama) !== rapi(nama)) peringatan.push(sebut + `di aplikasi NISN ini bernama ${s.nama}.`);
+    if (nis && nisn && !lewatNis.length) peringatan.push(sebut + 'NISN berbeda dengan di aplikasi, dicocokkan lewat nama.');
+    kolom.forEach((x, n) => { if (isi[n] == null) return; if (isNaN(isi[n])) x.salah.push(sebut + `nilai ${x.mapel} "${teks(r[x.j]).slice(0, 30)}" bukan angka 0 sampai 100, tidak diisi.`); else x.nilai[s.id] = isi[n]; });
+  });
+  // kolom baru tanpa satu pun nilai (misalnya alamat) bukan mapel
+  const mapel = kolom.filter(x => Object.keys(x.nilai).length || (x.id && x.salah.length));
+  return { mapel: mapel.filter(x => Object.keys(x.nilai).length).map(({ id, mapel, guru, nilai }) => ({ id, mapel, guru, nilai })), peringatan: peringatan.concat(mapel.flatMap(x => x.salah)) };
+}
+
 /* Tiga daftar terpisah: [kunci, judul, jenis yang masuk, tombol tambah, jenis awal]. Jenis di luar prestasi dan pelanggaran masuk ke daftar terakhir. */
 const BAGIAN_BINA = [['prestasi', 'Prestasi', j => j === 'Prestasi', '+ Tambah prestasi', 'Prestasi'], ['langgar', 'Pelanggaran', j => j === 'Pelanggaran', '+ Tambah pelanggaran', 'Pelanggaran'],
   ['lain', 'Konseling & pembinaan lain', j => j !== 'Prestasi' && j !== 'Pelanggaran', '+ Tambah catatan', 'Konseling']];
@@ -6840,7 +6966,7 @@ function laporanWali_(w, ttd){
 
   const pengantar = pWord_('KATA PENGANTAR', { gaya: 'Heading1', rata: 'center', sesudah: 240 }) + (madrasah ? pWord_("Assalamu'alaikum warahmatullahi wabarakatuh.", { ukuran: 24, spasi: 360, sesudah: 80 }) : '') +
     alinea(`Puji syukur ke hadirat ${madrasah ? 'Allah Swt.' : 'Tuhan Yang Maha Esa'} atas rahmat dan karunia-Nya sehingga Laporan Wali Kelas ${w.kelas.nama}${diSekolah} Semester ${sem} ini dapat disusun.`) +
-    alinea(`Laporan ini memuat identitas dan data siswa, kehadiran, jurnal kegiatan wali kelas, pembinaan, prestasi, struktur kelas, jadwal, denah duduk, tata tertib, komitmen, inventaris kelas, dan apresiasi siswa. Laporan ini disusun sebagai pertanggungjawaban pelaksanaan tugas wali kelas selama satu semester.`) +
+    alinea(`Laporan ini memuat identitas dan data siswa, kehadiran, nilai dan ranking, jurnal kegiatan wali kelas, pembinaan, prestasi, struktur kelas, jadwal, denah duduk, tata tertib, komitmen, inventaris kelas, dan apresiasi siswa. Laporan ini disusun sebagai pertanggungjawaban pelaksanaan tugas wali kelas selama satu semester.`) +
     alinea(`Terima kasih kami sampaikan kepada kepala ${lembaga}, para guru, tenaga kependidikan, orang tua atau wali siswa, serta seluruh siswa ${kelasIni} atas dukungan dan kerja samanya.`) +
     alinea('Kami menyadari laporan ini masih memiliki kekurangan. Saran dan masukan yang membangun sangat kami harapkan untuk perbaikan pada masa mendatang.') +
     (madrasah ? pWord_("Wassalamu'alaikum warahmatullahi wabarakatuh.", { ukuran: 24, spasi: 360 }) : '') + pWord_('') +
@@ -6869,6 +6995,10 @@ function laporanWali_(w, ttd){
     tabel([['No', 560, 1], ['NISN', 1500, 1], ['Nama', 3478], ['Hadir', 820, 1], ['Izin', 820, 1], ['Sakit', 820, 1], ['Alpa', 820, 1], ['% Hadir', 820, 1]],
       w.siswa.map((s, i) => [i + 1, s.nis, s.nama, s.H, s.I, s.S, s.A, s.persen == null ? '-' : s.persen]), 'Belum ada siswa.') +
     (w.manual || w.dariMapel || !w.hari.length ? '' : sub('Rincian Ketidakhadiran') + tabel([['Hari, tanggal', 2700], ['Nama', 3000], ['Status', 1100, 1], ['Keterangan', 2838]], absen, 'Tidak ada siswa yang tidak hadir.'));
+  const rk = rankingKelas_(w), tanpaNilai = 'Nilai rapor belum diisi pada semester ini.';
+  const nilai = judul('Nilai dan Ranking Siswa', true) + (rk.terisi ? sub('Mata Pelajaran') + tabel([['No', 560, 1], ['Mata pelajaran', 3600], ['Guru', 3478], ['Rata-rata kelas', 2000, 1]], rk.mapel.map((m, i) => [i + 1, m.mapel, m.guru, angka2_(m.rata)]), tanpaNilai) +
+    sub('Jumlah Nilai dan Ranking') + (rk.kurang ? pWord_(`Ranking sementara karena ${rk.kurang} nilai belum diisi.`, { kiri: 960, sesudah: 120 }) : '') +
+    tabel([['Ranking', 1000, 1], ['NISN', 1600, 1], ['Nama', 3638], ['Jumlah mapel', 1100, 1], ['Jumlah nilai', 1200, 1], ['Rata-rata', 1100, 1]], rk.siswa.map(s => [s.ranking, s.nis, s.nama, s.isi, angka2_(s.jumlah), angka2_(s.rata)]), tanpaNilai) : kosongan(tanpaNilai));
   const jurnal = judul('Jurnal Wali Kelas', true) + tabel([['No', 560, 1], ['Hari, tanggal', 2500], ['Kegiatan wali kelas', 3878], ['Keterangan', 2700]],
     jurnalIni.map((j, i) => [i + 1, tglHari(j.tanggal), j.kegiatan, j.keterangan]), 'Belum ada kegiatan yang dicatat pada semester ini.');
 
@@ -6928,7 +7058,7 @@ function laporanWali_(w, ttd){
     alinea(`Semoga laporan ini bermanfaat sebagai bahan evaluasi dan perencanaan pembinaan ${kelasIni} pada masa mendatang. Atas perhatian, dukungan, dan kerja sama semua pihak, kami mengucapkan terima kasih.`, 480);
   const sah = pWord_('', { lengket: true }) + tabelWord_([5638, 4000], [[ttdWord_('Mengetahui,', jabatanKepala_(), ttd.kepala, ttd.nipKepala), ttdWord_(tempatTanggal_(), 'Wali Kelas ' + w.kelas.nama, S.user.nama, ttd.nipWali)]]);
 
-  return dokumenWord_([{ isi: sampul, sampul: true }, { isi: pengantar }, { isi: pendahuluan }, { isi: identitas }, { isi: siswa, mendatar: true }, { isi: hadir + jurnal }, { isi: bina, mendatar: true }, { isi: bagan + piket + jadwal, mendatar: true }, { isi: denah, mendatar: true }, { isi: tatib }, { isi: barang + apresiasi + penutup + sah }]);
+  return dokumenWord_([{ isi: sampul, sampul: true }, { isi: pengantar }, { isi: pendahuluan }, { isi: identitas }, { isi: siswa, mendatar: true }, { isi: hadir + nilai + jurnal }, { isi: bina, mendatar: true }, { isi: bagan + piket + jadwal, mendatar: true }, { isi: denah, mendatar: true }, { isi: tatib }, { isi: barang + apresiasi + penutup + sah }]);
 }
 
 async function dialogWali_(judul, isi, simpan, siap){
@@ -6951,13 +7081,16 @@ const lembarWali_ = {
   tatib: w => [['Tata tertib kelas']].concat(butirTatib_(w, 'aturan').map((t, i) => [`${i + 1}. ${t}`]), [[], ['Komitmen kelas']], butirTatib_(w, 'komitmen').map((t, i) => [`${i + 1}. ${t}`])),
   barang: w => [['Nama barang', 'Jumlah'].concat(KONDISI.map(k => k[1]), 'Keterangan')].concat((w.d.info.inventaris || []).map(b => [b.nama, jumlahBarang_(b)].concat(KONDISI.map(k => b[k[0]]), b.ket))),
   apresiasi: w => [['Apresiasi', 'Nama siswa', 'Keterangan']].concat(apresiasiKelas_(w).flatMap(x => x.siswa.map(s => [x.nama, s.nama, s.ket]))),
+  nilai: w => { const r = rankingKelas_(w);
+    return [['Ranking', 'NISN', 'Nama'].concat(r.mapel.map(m => m.mapel), 'Jumlah nilai', 'Rata-rata')].concat(r.siswa.map(s => [s.ranking || '', s.nis, s.nama].concat(s.nilai.map(n => n == null ? '' : n), s.jumlah == null ? '' : s.jumlah, s.rata == null ? '' : Math.round(s.rata * 100) / 100))); },
+  mapel: w => [['No', 'Mata pelajaran', 'Guru', 'Siswa yang sudah ada nilainya', 'Rata-rata kelas']].concat(rankingKelas_(w).mapel.map((m, i) => [i + 1, m.mapel, m.guru, m.isi, m.rata == null ? '' : Math.round(m.rata * 100) / 100])),
   struktur: w => { const pk = w.d.info.piket || {};
     return [['Jabatan', 'Nama']].concat(susunanKelas_(w).map(x => [x.jabatan, x.nama]), [[], ['Hari piket', 'Nama']], [1, 2, 3, 4, 5, 6].map(h => [NAMA_HARI[h], w.siswa.filter(s => +pk[s.id] === h).map(s => s.nama).join(', ')])); }
 };
 const namaFileWali_ = awal => `${awal} ${S.w.kelas.nama} ${namaSemester_(SEMESTER_AKTIF)}`;
 
 const aksiWali = {
-  tab: t => jalan(async () => { if (!await bolehPindah_()) return; S.waliTab = t; S.binaUbah = ''; S.aprUbah = false; await gWali(); window.scrollTo(0, 0); }),
+  tab: t => jalan(async () => { if (!await bolehPindah_()) return; S.waliTab = t; S.binaUbah = ''; S.aprUbah = S.nmUbah = false; await gWali(); window.scrollTo(0, 0); }),
   pilih: id => jalan(async () => { await simpanWali_('aturWali', id); S.waliTab = 'ringkas'; toast('Kelas perwalian tersimpan'); await gWali(); }),
   ganti: () => jalan(async () => {
     const ok = await modal('Ganti kelas perwalian', `<label>Kelas<select id="wKelas">${kelasUtama_().map(k => `<option value="${k.id}" ${k.id === S.w.kelas.id ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}<option value="">Saya tidak lagi menjadi wali kelas</option></select></label>
@@ -7031,6 +7164,98 @@ const aksiWali = {
     await gWali(); toast(`Data ${n} siswa tersimpan`);
   }),
 
+  /* nilai rapor semua mapel: dibaca ulang sebelum diubah supaya isian dari perangkat lain tidak tertimpa */
+  ubahMapelRapor(v){ S.nmUbah = v; $('#nilaiMapel').innerHTML = isiNilaiMapel_(S.w); },
+  mapelRapor: id => jalan(() => {
+    const m = mapelRapor_(S.w).find(x => x.id === id) || { mapel: '', guru: '' }, baru = id || 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    return dialogWali_(id ? 'Edit mapel' : 'Tambah mapel', `<div class="form"><label>Mata pelajaran<input id="nmMapel" maxlength="80" value="${esc(m.mapel)}" placeholder="mis. Matematika"></label><label>Nama guru<input id="nmGuru" maxlength="80" value="${esc(m.guru)}" placeholder="Boleh dikosongkan"></label></div>`, async () => {
+      const mapel = $('#nmMapel').value.trim(), guru = $('#nmGuru').value.trim();
+      if (!rapiMapel_(mapel)) throw new Error('Isi nama mapelnya dulu.');
+      if (BUKAN_MAPEL.has(rapiMapel_(mapel))) throw new Error(`"${mapel}" tidak bisa dipakai sebagai nama mapel.`);
+      const list = (await call('dataWali', S.user.token)).info[kunciNilai_()] || [];
+      if (list.some(x => x.id !== baru && samaMapel_(x.mapel, mapel))) throw new Error('Mapel itu sudah ada.');
+      const isi = { id: baru, mapel, guru };
+      await simpanWali_('simpanInfoWali', { [kunciNilai_()]: list.some(x => x.id === baru) ? list.map(x => x.id === baru ? isi : x) : list.concat(isi) });
+      toast('Mapel tersimpan');
+    });
+  }),
+  usulanMapel: () => jalan(() => {
+    const usul = usulanMapel_(S.w);
+    return dialogWali_('Ambil daftar mapel', `<div class="form"><p class="small muted" style="margin:0">Dari jadwal pelajaran kelas, mapel Anda, dan daftar semester lain. Hilangkan centang yang tidak ada di rapor.</p>
+      <div class="apr-daftar">${usul.map((m, i) => `<label><input type="checkbox" value="${i}" checked><span class="grow">${esc(m.mapel)}<span class="small muted" style="display:block;font-weight:400">${m.guru ? esc(m.guru) : 'Guru belum diisi'}</span></span></label>`).join('')}</div></div>`, async () => {
+      const pilih = $$('.apr-daftar input:checked').map(el => usul[+el.value]), list = (await call('dataWali', S.user.token)).info[kunciNilai_()] || [], cap = Date.now().toString(36);
+      if (!pilih.length) throw new Error('Pilih minimal satu mapel.');
+      await simpanWali_('simpanInfoWali', { [kunciNilai_()]: list.concat(pilih.filter(m => !list.some(x => samaMapel_(x.mapel, m.mapel))).map((m, i) => ({ id: 'm' + cap + i, mapel: m.mapel.slice(0, 80), guru: m.guru.slice(0, 80) }))) });
+      toast(`${pilih.length} mapel ditambahkan`);
+    });
+  }),
+  hapusMapelRapor: id => jalan(async () => {
+    const m = mapelRapor_(S.w).find(x => x.id === id), n = Object.keys(nilaiRapor_(S.w, id)).length;
+    if (!await tanya(`Hapus mapel ${m.mapel}${n ? ` beserta nilai ${n} siswa` : ''}?`)) return;
+    const list = (await call('dataWali', S.user.token)).info[kunciNilai_()] || [];
+    await simpanWali_('simpanInfoWali', { [kunciNilai_()]: list.filter(x => x.id !== id), [kunciNilai_(id)]: null });
+    toast('Mapel dihapus'); await gWali();
+  }),
+  isiNilai: id => jalan(() => {
+    $('#nilaiMapel').innerHTML = formNilaiMapel_(S.w, mapelRapor_(S.w).find(x => x.id === id)); window.scrollTo(0, 0);
+    const kotak = $$('.nm-isi');
+    kotak.forEach((el, i) => {
+      el.oninput = () => { S.waliUbah = true; el.classList.toggle('salah', Number.isNaN(bacaAngkaNilai_(el.value))); };
+      el.onkeydown = e => { if (e.key === 'Enter'){ e.preventDefault(); if (kotak[i + 1]) kotak[i + 1].focus(); else el.blur(); } };
+      el.onpaste = e => { // satu kolom dari Excel: diisi ke bawah mulai dari kotak ini
+        const baris = e.clipboardData.getData('text').replace(/\r/g, '').replace(/\n+$/, '').split('\n');
+        if (baris.length < 2) return;
+        e.preventDefault();
+        baris.slice(0, kotak.length - i).forEach((v, j) => { kotak[i + j].value = v.split('\t')[0].trim(); kotak[i + j].oninput(); });
+        toast(baris.length > kotak.length - i ? `Hanya ${kotak.length - i} dari ${baris.length} baris yang muat. Periksa urutannya.` : `${baris.length} nilai ditempel. Periksa urutannya.`, baris.length > kotak.length - i);
+      };
+    });
+  }),
+  simpanNilaiMapel: id => jalan(async () => {
+    const kotak = $$('.nm-isi'), salah = kotak.find(el => Number.isNaN(bacaAngkaNilai_(el.value)));
+    if (salah){ salah.focus(); throw new Error('Nilai harus berupa angka 0 sampai 100.'); }
+    const n = Object.assign({}, (await call('dataWali', S.user.token)).info[kunciNilai_(id)]);
+    kotak.forEach(el => { const v = bacaAngkaNilai_(el.value); if (v == null) delete n[el.dataset.id]; else n[el.dataset.id] = v; });
+    await simpanWali_('simpanInfoWali', { [kunciNilai_(id)]: n }); toast('Nilai tersimpan'); await gWali(); window.scrollTo(0, 0);
+  }),
+  templateNilai: () => jalan(async () => {
+    const w = S.w, mapel = mapelRapor_(w);
+    if (mapel.length > 1 && !await modal('Unduh template nilai', `<label>Mapel di dalam template<select id="nmPilih"><option value="">Semua mapel (${mapel.length})</option>${mapel.map(m => `<option value="${esc(m.id)}">${esc(m.mapel)}</option>`).join('')}</select></label>`, 'Unduh')) return;
+    const id = mapel.length > 1 ? $('#nmPilih').value : '';
+    await unduhTemplateRapor_(w, id ? mapel.filter(m => m.id === id) : mapel);
+  }),
+  unggahNilai: el => jalan(async () => {
+    const f = el.files[0], w = S.w; el.value = '';
+    if (!f) return;
+    if (f.size > 5 * 1048576) throw new Error('File Excel maksimal 5 MB.');
+    await muatXlsx_();
+    let wb, h = null;
+    try { wb = XLSX.read(await f.arrayBuffer(), { type: 'array', raw: true }); } catch(e){ throw new Error('File tidak bisa dibaca. Pakai file Excel (.xlsx) dari template.'); }
+    [LEMBAR_RAPOR].concat(wb.SheetNames).forEach(n => { if ((!h || !h.mapel.length) && wb.Sheets[n]) h = bacaNilaiMapel_(XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' }), w.siswa, mapelRapor_(w)) || h; });
+    if (!h) throw new Error('Judul kolom tidak ditemukan. Pakai template dari tombol Unduh template.');
+    const catatan = h.peringatan.length ? `<p style="margin:12px 0 4px"><b style="color:var(--warn)">Perlu diperiksa (${h.peringatan.length})</b></p><ul class="small" style="margin:0;padding-left:18px">${h.peringatan.slice(0, 30).map(p => `<li>${esc(p)}</li>`).join('')}${h.peringatan.length > 30 ? `<li>dan ${h.peringatan.length - 30} lainnya</li>` : ''}</ul>` : '';
+    if (!h.mapel.length){ await modal('Unggah nilai', '<p>Belum ada nilai yang terbaca di file ini.</p>' + catatan, 'Tutup', ''); return; }
+    const ganti = m => { const lama = m.id ? nilaiRapor_(w, m.id) : {}; return Object.keys(m.nilai).filter(id => lama[id] != null && lama[id] !== m.nilai[id]).length; };
+    let n = 0;
+    await dialogWali_('Unggah nilai', `<p style="margin:0 0 8px"><b>${h.mapel.length} mapel</b> terbaca. Hilangkan centang yang tidak ingin disimpan.</p>
+      <div class="apr-daftar">${h.mapel.map((m, i) => { const g = ganti(m); return `<label><input type="checkbox" value="${i}" checked><span class="grow">${esc(m.mapel)}${m.id ? '' : ' <span class="badge info">Mapel baru</span>'}<span class="small muted" style="display:block;font-weight:400">${m.guru ? esc(m.guru) + ' · ' : ''}${Object.keys(m.nilai).length} dari ${w.siswa.length} siswa${g ? ` · ${g} nilai lama diganti` : ''}</span></span></label>`; }).join('')}</div>${catatan}`, async () => {
+      const pilih = $$('.apr-daftar input:checked').map(x => h.mapel[+x.value]), cap = Date.now().toString(36);
+      if (!pilih.length) throw new Error('Pilih minimal satu mapel.');
+      const kini = (await call('dataWali', S.user.token)).info;
+      let list = kini[kunciNilai_()] || [];
+      const isi = pilih.map((m, i) => { // mapel yang dihapus atau dibuat di perangkat lain sejak halaman dibuka dicocokkan lagi lewat namanya
+        const lama = list.find(x => x.id === m.id) || list.find(x => samaMapel_(x.mapel, m.mapel)), id = lama ? lama.id : 'm' + cap + i;
+        list = lama ? list.map(x => x === lama ? Object.assign({}, x, { guru: m.guru || x.guru }) : x) : list.concat({ id, mapel: m.mapel, guru: m.guru });
+        return [kunciNilai_(id), Object.assign({}, kini[kunciNilai_(id)], m.nilai)];
+      });
+      // dikirim per 10 mapel karena sekali simpan dibatasi ukurannya
+      for (let i = 0; i < isi.length; i += 10) await simpanWali_('simpanInfoWali', Object.assign(i ? {} : { [kunciNilai_()]: list }, Object.fromEntries(isi.slice(i, i + 10))));
+      n = pilih.length;
+    });
+    if (n) toast(`Nilai ${n} mapel tersimpan`);
+  }),
+  unduhRanking: () => jalan(() => unduhXlsx(namaFileWali_('Nilai dan Ranking'), [{ nama: 'Nilai & ranking', rows: lembarWali_.nilai(S.w) }, { nama: 'Mapel', rows: lembarWali_.mapel(S.w) }])),
+
   /* pembinaan */
   ubahBina(k){ S.binaUbah = k; $('#bina').innerHTML = daftarBina_(S.w); },
   bina: (idSiswa, idCatatan, jenis) => jalan(() => {
@@ -7089,7 +7314,7 @@ const aksiWali = {
   }),
 
   /* unduhan */
-  unduh: () => jalan(() => unduhXlsx(namaFileWali_('Administrasi Wali Kelas'), [['Data siswa', 'siswa'], ['Kehadiran', 'hadir'], ['Jurnal', 'jurnal'], ['Pembinaan & prestasi', 'bina'], ['Struktur & piket', 'struktur'], ['Jadwal pelajaran', 'jadwal'], ['Denah duduk', 'denah'], ['Tata tertib & komitmen', 'tatib'], ['Inventaris', 'barang'], ['Apresiasi siswa', 'apresiasi']]
+  unduh: () => jalan(() => unduhXlsx(namaFileWali_('Administrasi Wali Kelas'), [['Data siswa', 'siswa'], ['Kehadiran', 'hadir'], ['Nilai & ranking', 'nilai'], ['Jurnal', 'jurnal'], ['Pembinaan & prestasi', 'bina'], ['Struktur & piket', 'struktur'], ['Jadwal pelajaran', 'jadwal'], ['Denah duduk', 'denah'], ['Tata tertib & komitmen', 'tatib'], ['Inventaris', 'barang'], ['Apresiasi siswa', 'apresiasi']]
     .map(x => ({ nama: x[0], rows: lembarWali_[x[1]](S.w) })))),
 
   unduhLaporan: () => jalan(async () => {
