@@ -425,7 +425,7 @@ const SUARA = (() => {
   let bahanLama = ['', ''];
   /** [lagu, bahan]: bahan = materi, tempat, atau tingkat yang sedang dimainkan */
   function pilihLagu(){
-    if (!S.user || $('#kuisIsi')) return [];
+    if (!S.user || $('#kuisIsi, .mt-yt iframe')) return []; // kuis dan video tanpa musik
     const g = document.body.classList.contains('layar-game') && document.body.dataset.game;
     if (!g || !LAGU[g]) return [document.body.dataset.tema || 'taman'];
     const G = S.game;

@@ -321,6 +321,54 @@ details.buat>summary::-webkit-details-marker{display:none}
 details.buat>summary::after{content:'+';font-size:22px;color:var(--pri);font-weight:600}
 details.buat[open]>summary::after{content:'–'}
 details.buat[open]>summary{margin-bottom:14px}
+/* materi yang diketik guru: halaman baca dan editornya */
+.mt-isi{font-size:17px;line-height:1.7;overflow-wrap:anywhere}
+.mt-isi>:first-child{margin-top:0}
+.mt-isi p{margin:0 0 12px}
+.mt-isi h2{font-size:24px;line-height:1.25;margin:26px 0 10px}
+.mt-isi h3{font-size:19px;line-height:1.3;margin:20px 0 8px}
+.mt-isi ul,.mt-isi ol{margin:0 0 12px;padding-left:26px}
+.mt-isi li{margin:4px 0}
+.mt-isi blockquote{margin:0 0 12px;padding:10px 14px;border-left:5px solid var(--pri);border-radius:0 12px 12px 0;background:var(--pri-soft)}
+.mt-isi blockquote+blockquote{margin-top:-12px;padding-top:0;border-top-right-radius:0}
+.mt-tanya .tanya-kotak{border-top:0;margin-top:0;padding-top:0}
+.mt-daftar{margin:0 0 18px;padding:12px 14px;border-radius:14px;background:var(--mute-soft)}
+.mt-daftar summary{font-weight:700;cursor:pointer;min-height:28px}
+.mt-daftar button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--pri);font:inherit;padding:7px 0;cursor:pointer}
+.mt-daftar button.anak{padding-left:18px;font-size:15px}
+.mt-isi h2,.mt-isi h3{scroll-margin-top:80px}
+.mt-lanjut{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.mt-lanjut button{border:2px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font:inherit;padding:10px 14px;text-align:left;cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.mt-lanjut .kanan{grid-column:2;text-align:right}
+.mt-lanjut small{display:block;color:var(--muted)}
+@media(min-width:900px){.mt-baca{padding:28px 36px}.mt-baca .mt-isi,.mt-baca .mt-daftar{max-width:760px}}
+.mt-isi table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;margin:0 0 12px}
+.mt-isi td,.mt-isi th{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+.mt-isi sub,.mt-isi sup{line-height:0}
+.mt-fig{margin:18px 0;text-align:center}
+.mt-fig>img{display:block;margin:0 auto;max-width:100%;max-height:75vh;min-height:60px;border-radius:14px;background:#fff;cursor:zoom-in}
+.mt-fig figcaption{font-size:14px;line-height:1.4;color:var(--muted);margin-top:8px}
+.mt-yt{position:relative;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#111;margin:0 auto}
+.mt-yt.tegak{aspect-ratio:9/16;max-width:320px}
+.mt-yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.mt-yt button{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:#111 center/cover no-repeat;display:grid;place-items:center}
+.mt-yt button:focus-visible{outline:4px solid var(--pri);outline-offset:-4px}
+.mt-yt button i{width:74px;height:52px;border-radius:16px;background:#e11d1d;display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.mt-yt button i::after{content:"";border-left:20px solid #fff;border-top:12px solid transparent;border-bottom:12px solid transparent;margin-left:5px}
+.mt-luar{display:inline-block;font-size:13px;margin-top:6px;padding:4px 0}
+.mt-alat{position:sticky;top:64px;z-index:6;background:var(--card);border:2px solid var(--line);border-bottom:0;border-radius:14px 14px 0 0;padding:6px}
+.mt-alat>div{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.mt-alat>div+div{margin-top:6px}
+.mt-alat button{flex:none;min-width:42px;height:42px;border:0;border-radius:10px;background:var(--mute-soft);color:var(--ink);font:inherit;font-size:15px;font-weight:700;padding:0 11px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.mt-alat button.on{background:var(--pri);color:var(--card)}
+.mt-alat .lebar{flex:1;background:var(--pri-soft);color:var(--pri)}
+.mt-alat button:focus-visible{outline:3px solid var(--pri);outline-offset:-3px}
+.mt-tulis{min-height:320px;border:2px solid var(--line);border-radius:0 0 14px 14px;background:var(--card);padding:16px 14px 40px;outline:none;position:relative}
+.mt-tulis:focus{border-color:var(--pri)}
+.mt-tulis.kosong::before{content:attr(data-petunjuk);position:absolute;left:14px;right:14px;top:16px;color:var(--muted);pointer-events:none}
+.mt-tulis .mt-fig{border:2px dashed var(--line);border-radius:16px;padding:10px;user-select:none;-webkit-user-select:none}
+.mt-fig-alat{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.mt-draf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .pilih-kelas{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .pilih-kelas label{margin:0;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:7px 12px;color:var(--ink);font-size:14px;cursor:pointer;background:var(--card)}
 .pilih-kelas label.on{background:var(--pri);border-color:var(--pri);color:#fff}
@@ -2872,6 +2920,7 @@ function hapusBank(token, ids) {
 }
 const GAMBAR_DEMO = {};
 function simpanGambar(token, data) { auth_(token, 'guru'); const id = ST.uid(); GAMBAR_DEMO[id] = data; return id; }
+function ambilGambarMateri(token, ids) { return ambilGambar(token, ids); }
 function ambilGambar(token, ids) { const r = {}; ids.forEach(function (id) { if (GAMBAR_DEMO[id]) r[id] = GAMBAR_DEMO[id]; }); return r; }
 
 /* --- remedial online --- */
@@ -3141,6 +3190,7 @@ function simpanMateri(token, d) {
   if (tautan && !/^https?:\/\//i.test(tautan)) err_('Tautan harus diawali http:// atau https://');
   const kelas = (d.kelas || []).filter(Boolean);
   kelas.forEach(function (id) { cekKelas_(u, id); });
+  const ketik = function (id) { if (d.isi) KETIK_DEMO[id] = { isi: d.isi, info: d.info, diubah: new Date().toISOString() }; else delete KETIK_DEMO[id]; };
   return ST.lock(function () {
     const kartu = kartu_(d.kartu);
     if (kartu.length > 300) err_('Kartu belajar maksimal 300 kartu per materi.');
@@ -3155,11 +3205,13 @@ function simpanMateri(token, d) {
       const m = ST.rows('Materi').find(function (x) { return x.id === d.id && x.idGuru === u.id; });
       if (!m) err_('Materi tidak ditemukan.');
       ST.update('Materi', m._row, isi);
+      if (d.isi !== undefined) ketik(m.id);
       return m.id;
     }
-    if (!isi.fileId && !tautan && !isi.deskripsi && !kartu.length) err_('Isi materi: lampirkan file, tautan, deskripsi, atau kartu belajar.');
+    if (!isi.fileId && !tautan && !isi.deskripsi && !kartu.length && !d.isi) err_('Isi materi: lampirkan file, tautan, deskripsi, atau kartu belajar.');
     const id = ST.uid();
     ST.append('Materi', [Object.assign({ id: id, idGuru: u.id, dibuat: new Date().toISOString() }, isi)]);
+    ketik(id);
     return id;
   });
 }
@@ -3172,6 +3224,24 @@ function hapusMateri(token, id) {
     return true;
   });
 }
+
+/* --- isi materi yang diketik guru (mode demo; di Supabase lewat data_ketik, data_ketik_isi, simpan_ketik) --- */
+const KETIK_DEMO = {}; // id materi -> { isi, info, diubah }
+function materiTerlihat_(token) {
+  const u = auth_(token), kelas = u.role === 'guru' ? null : grup_(u.idKelas);
+  return ST.rowsMentah('Materi').filter(function (m) { return kelas ? json_(m.kelas, []).some(function (id) { return kelas.some(function (k) { return k.id === id; }); }) : m.idGuru === u.id; });
+}
+function dataKetik(token) {
+  const r = {};
+  materiTerlihat_(token).forEach(function (m) { const k = KETIK_DEMO[m.id]; if (k) r[m.id] = Object.assign({ diubah: k.diubah }, k.info); });
+  return r;
+}
+function isiKetik(token, id) {
+  if (!materiTerlihat_(token).some(function (m) { return m.id === id; })) err_('Materi tidak ditemukan.');
+  const k = KETIK_DEMO[id];
+  return { isi: k ? k.isi : '', diubah: k ? k.diubah : '' };
+}
+function simpanGambarMateri(token, data) { return simpanGambar(token, data); }
 
 /* --- catatan sikap --- */
 function dataSikap(token, idKelas) {
@@ -3819,6 +3889,9 @@ function isiDataDemo() {
         { d: 'Kloroplas', b: 'Tempat fotosintesis, hanya pada sel tumbuhan' }, { d: 'Lisosom', b: 'Mencerna zat dan organel yang rusak' }, { d: 'Dinding sel', b: 'Lapisan kaku dari selulosa pada sel tumbuhan' }]) },
     { id: 'm2', idGuru: 'g1', judul: 'Video: Fotosintesis', deskripsi: '', kelas: JSON.stringify(['k1']), fileId: '', fileNama: '', fileUrl: '', tautan: 'https://id.wikipedia.org/wiki/Fotosintesis', dibuat: iso(now - 2 * D) }
   ]);
+  GAMBAR_DEMO.contohSel = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380"><rect width="640" height="380" fill="#eefbe7"/><rect x="50" y="35" width="540" height="310" rx="34" fill="#c9efb0" stroke="#4f9a2f" stroke-width="12"/><rect x="230" y="85" width="300" height="200" rx="70" fill="#a9dcf5"/><circle cx="145" cy="190" r="56" fill="#c9a6ea" stroke="#7a2fa6" stroke-width="5"/><circle cx="145" cy="190" r="18" fill="#7a2fa6"/><g fill="#4f9a2f"><ellipse cx="160" cy="85" rx="34" ry="17"/><ellipse cx="560" cy="180" rx="15" ry="32"/><ellipse cx="330" cy="315" rx="36" ry="15"/><ellipse cx="180" cy="305" rx="34" ry="16"/></g><g font-family="sans-serif" font-size="22" font-weight="bold" fill="#22330f" text-anchor="middle"><text x="380" y="192">Vakuola</text><text x="145" y="275">Inti sel</text><text x="455" y="322">Kloroplas</text></g></svg>');
+  KETIK_DEMO.m1 = { diubah: iso(now - 6 * D), isi: '<h2>Apa itu sel?</h2><p>Sel adalah <b>unit terkecil</b> penyusun makhluk hidup. Semua makhluk hidup, dari bakteri sampai pohon ulin, tersusun atas sel.</p><h3>Bagian sel tumbuhan</h3><ul><li>Dinding sel menjaga bentuk sel.</li><li>Kloroplas menangkap cahaya untuk fotosintesis.</li><li>Vakuola menyimpan air dan zat makanan.</li></ul><figure data-g="contohSel"><figcaption>Sel tumbuhan dan bagian-bagiannya</figcaption></figure><p>Pada fotosintesis, CO<sub>2</sub> dan H<sub>2</sub>O diubah menjadi glukosa dan oksigen.</p><blockquote>Ingat: sel hewan tidak punya dinding sel dan kloroplas.</blockquote>' };
+  KETIK_DEMO.m1.info = { kata: 57, gambar: 1, video: 0, ringkas: 'Apa itu sel? Sel adalah unit terkecil penyusun makhluk hidup. Semua makhluk hidup, dari bakteri sampai pohon ulin, tersusun atas sel.' };
   const kisi = (id, bab, judul, kelas, butir, catatan) => ({ id, bab, judul, kelas, butir: butir.map((teks, i) => ({ id: 'b' + (i + 1), teks })), catatan: catatan || '', topik: '' });
   KISI_DEMO = [
     kisi('ks1', 1, 'Virus', ['k1', 'k2'], ['Menjelaskan ciri-ciri virus dan alasan virus bukan sel', 'Menyebutkan bagian tubuh virus: kapsid, selubung, dan materi genetik', 'Membedakan daur litik dan daur lisogenik', 'Mengurutkan tahap replikasi virus',
@@ -4195,8 +4268,13 @@ const API = {
     const x = Object.assign({}, d);
     delete x.file;
     if (d.file && d.file.file) { x.filePath = await unggahLampiran(t, d.file.file, 'unggah_materi'); x.fileNama = d.file.file.name; }
-    const id = await rpc('simpan_materi', { p_token: t, p_data: x }); basi(); return id;
+    const id = await (x.isi === undefined ? rpc('simpan_materi', { p_token: t, p_data: x }) : perluSql_(rpc('simpan_ketik', { p_token: t, p_data: x }))); basi(); return id;
   },
+  // null = databasenya belum mendukung materi yang diketik
+  dataKetik: t => rpc('data_ketik', { p_token: t }).catch(e => { if (tanpaFungsi_(e)) return null; throw e; }),
+  isiKetik: (t, id) => rpc('data_ketik_isi', { p_token: t, p_id: id }),
+  simpanGambarMateri: (t, data) => perluSql_(rpc('simpan_gambar_materi', { p_token: t, p_data: data })),
+  ambilGambarMateri: (t, ids) => rpc('ambil_gambar_materi', { p_token: t, p_ids: ids }),
   // game
   // server membatasi nama lama 'organ' sampai 300 poin, jadi skor Pasang Organ berlevel disimpan dengan nama 'pasang'
   async kirimSkor(t, game, skor) { return rpc('kirim_skor', { p_token: t, p_game: game === 'organ' ? 'pasang' : game, p_skor: skor }); },
@@ -4999,7 +5077,7 @@ const keTSV = rows => rows.map(r => r.map(v => String(v == null ? '' : v).replac
    Penyimpanan dan unduhan tidak termasuk: keduanya tetap diselesaikan. */
 let LANGKAH = 0;
 const BACA_ = new Set(['guruData', 'daftarSemester', 'dasbor', 'siswaData', 'daftarSiswa', 'fotoKelas', 'monitor', 'rekapNilai', 'daftarRemedial', 'deskripsiRapor', 'dataDeskripsi',
-  'presensiHari', 'rekapPresensi', 'rekapSemester', 'laporanOrtu', 'dataSikap', 'dataGame', 'dataWali', 'dataDiri', 'dataBank', 'dataKisi', 'bahanTukin', 'dataTukin', 'dataTerhapus']);
+  'presensiHari', 'rekapPresensi', 'rekapSemester', 'laporanOrtu', 'dataSikap', 'dataGame', 'dataWali', 'dataDiri', 'dataBank', 'dataKisi', 'dataKetik', 'isiKetik', 'bahanTukin', 'dataTukin', 'dataTerhapus']);
 function call(fn, ...args){
   busy(true);
   const langkah = LANGKAH, lewat = () => BACA_.has(fn) && langkah !== LANGKAH;
@@ -5182,7 +5260,7 @@ function setCrumb(hal){
 }
 /* Perubahan yang belum disimpan: tanya dulu sebelum halaman diganti */
 const isiPresensi_ = () => JSON.stringify([$$('.hisa button.on').map(b => b.dataset.s), $$('.ket').map(i => i.value), S.presBukti, ['#jJam', '#jMateri', '#jCatatan'].map(s => $(s).value)]);
-const adaUbah_ = () => !!(S.waliUbah || ($('#bankSoal') && S.bank.editor && !S.soalTugas.draf && JSON.stringify(S.soalEdit) !== S.soalAwal) || ($('#jMateri') && isiPresensi_() !== S.presAwal) || ($('#dlKom') && Object.keys(catatDraf_()).length) || deskUbah_() || soalUbah_() || remedialUbah_().length || isianUbah_());
+const adaUbah_ = () => !!(S.waliUbah || ($('#bankSoal') && S.bank.editor && !S.soalTugas.draf && JSON.stringify(S.soalEdit) !== S.soalAwal) || ($('#jMateri') && isiPresensi_() !== S.presAwal) || ($('#dlKom') && Object.keys(catatDraf_()).length) || deskUbah_() || soalUbah_() || remedialUbah_().length || tulisUbah_() || isianUbah_());
 /* Formulir bertanda data-jaga (tugas baru, pengumuman, materi, KKM & bobot): apakah ada ketikan atau berkas yang belum disimpan */
 const isianUbah_ = () => $$('#main [data-jaga] input, #main [data-jaga] textarea').some(i => i.type === 'file' ? i.files.length : i.type === 'checkbox' ? i.closest('[data-jaga=semua]') && i.checked !== i.defaultChecked
   : i.type !== 'datetime-local' && i.value !== i.defaultValue);
@@ -5201,7 +5279,7 @@ function keluar(diam, yakin){
   if (!diam && !yakin && adaUbah_()) return pindah_(() => keluar(false, true));
   if (S.user && !diam) call('logout', S.user.token).catch(() => {});
   tinggalkanUjian_(); modeUjian_(false); S.ujian = null; S.ujianCoba = null; S.bank = null; S.bso = null; S.peringatan = null; S.kabarUjian = null; tampilPeringatan_();
-  S.user = null; S.g = null; S.online = null; S.notif = null; S.lencana = null; S.dgame = null; S.sdata = null; S.diri = undefined; S.waGuru = undefined; gambarWa_(); S.game = null; S.lab = null; S.lat = null; S.kisi = null; S.kisiAtur = null; S.kisiBuka = ''; S.kisiKelas = ''; S.w = null; S.waliUbah = false; store('tugas_sesi');
+  S.user = null; S.g = null; S.online = null; S.notif = null; S.lencana = null; S.dgame = null; S.sdata = null; S.diri = undefined; S.waGuru = undefined; gambarWa_(); S.game = null; S.lab = null; S.lat = null; S.kisi = null; S.ketik = null; S.tulis = null; S.materiKelas = ''; S.kisiAtur = null; S.kisiBuka = ''; S.kisiKelas = ''; S.w = null; S.waliUbah = false; store('tugas_sesi');
   cacheCfg_('akun', null);
   SNAP = null; SNAP_PROSES = null; S.luring = 0; tampilLuring_(); LANGKAH++;
   if (!DEMO) simpanan_.kosongkan();
@@ -7067,49 +7145,377 @@ async function gUmum(){
   pasangIsian_(isian);
 }
 
-/* ================= Bank materi ================= */
+/* ================= Bank materi =================
+   Materi bisa diketik panjang di aplikasi. Isinya HTML sederhana yang selalu disaring bersihIsi_, baik saat disimpan maupun saat ditampilkan.
+   Gambar dan video disimpan sebagai tanda: <figure data-g="id gambar"> dan <figure data-yt="id video YouTube">.
+   S.ketik = ringkasan per materi { kata, gambar, video, ringkas, diubah }; null berarti databasenya belum mendukung. */
 function linkMateri(m){
+  const v = videoYt_(m.tautan);
   let h = '';
   if (m.fileNama) h += m.fileUrl ? `<a href="${esc(m.fileUrl)}" target="_blank" rel="noopener">📄 ${esc(m.fileNama)}</a>` : `<span>📄 ${esc(m.fileNama)} <small class="muted">(demo)</small></span>`;
-  if (m.tautan) h += `<a href="${esc(m.tautan)}" target="_blank" rel="noopener">🔗 ${esc(m.tautan.replace(/^https?:\/\//, '').slice(0, 40))}</a>`;
-  return h ? `<div class="lampiran">${h}</div>` : '';
+  if (m.tautan && !v) h += `<a href="${esc(m.tautan)}" target="_blank" rel="noopener">🔗 ${esc(m.tautan.replace(/^https?:\/\//, '').slice(0, 40))}</a>`;
+  return (h ? `<div class="lampiran">${h}</div>` : '') + (v ? `<figure class="mt-fig" style="margin-bottom:0">${isiVideo_(v)}</figure>` : '');
+}
+/** Tautan YouTube apa pun bentuknya (watch, youtu.be, shorts, live, kode semat) menjadi { id, mulai, tegak }; null bila bukan video YouTube. */
+function videoYt_(teks){
+  const url = (String(teks || '').match(/https?:\/\/[^\s"'<>]+/) || [String(teks || '').trim()])[0].replace(/&amp;/g, '&');
+  let u; try { u = new URL(/^https?:/i.test(url) ? url : 'https://' + url); } catch (e) { return null; }
+  const situs = u.hostname.replace(/^(www|m|music)\./, ''), jalur = u.pathname.split('/').filter(Boolean);
+  let id = '';
+  if (situs === 'youtu.be') id = jalur[0];
+  else if (situs === 'youtube.com' || situs === 'youtube-nocookie.com') id = ['shorts', 'live', 'embed', 'v'].indexOf(jalur[0]) >= 0 ? jalur[1] : u.searchParams.get('v');
+  if (!/^[\w-]{11}$/.test(id || '')) return null;
+  const w = (u.searchParams.get('t') || u.searchParams.get('start') || '').match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/) || [];
+  return { id: id, mulai: (+w[1] || 0) * 3600 + (+w[2] || 0) * 60 + (+w[3] || 0), tegak: jalur[0] === 'shorts' };
+}
+/** Video baru dimuat setelah ditekan, supaya halaman ringan dan hemat kuota. */
+const isiVideo_ = v => `<div class="mt-yt ${v.tegak ? 'tegak' : ''}"><button type="button" aria-label="Putar video" style="background-image:url(https://i.ytimg.com/vi/${v.id}/hqdefault.jpg)" onclick="act.putarVideo(this,'${v.id}',${v.mulai})"><i></i></button></div>
+  <a class="mt-luar" href="https://www.youtube.com/watch?v=${v.id}${v.mulai ? '&t=' + v.mulai + 's' : ''}" target="_blank" rel="noopener">Video tidak mau diputar? Buka di YouTube</a>`;
+
+/* ---------- Penyaring isi ---------- */
+const BLOK_ISI = { P: 'p', DIV: 'p', H1: 'h2', H2: 'h2', H3: 'h3', H4: 'h3', H5: 'h3', H6: 'h3', BLOCKQUOTE: 'blockquote', PRE: 'p', SECTION: 'p', ARTICLE: 'p', HEADER: 'p', FOOTER: 'p', MAIN: 'p', CENTER: 'p', ADDRESS: 'p', DL: 'p', DT: 'p', DD: 'p', LI: 'p' };
+const SEBARIS_ISI = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', SUB: 'sub', SUP: 'sup' };
+const BUANG_ISI = 'SCRIPT STYLE TEMPLATE TITLE META LINK HEAD OBJECT EMBED SVG MATH FORM BUTTON INPUT TEXTAREA SELECT NOSCRIPT VIDEO AUDIO CANVAS'.split(' ');
+const PILIH_BLOK = 'p,div,h1,h2,h3,h4,h5,h6,blockquote,pre,ul,ol,table,figure,section,article,center,iframe';
+/** Hanya menyisakan teks, format dasar, daftar, tabel, tautan, gambar materi, dan video YouTube. Atribut lain dibuang. */
+function bersihIsi_(html){
+  const asal = new DOMParser().parseFromString(String(html || ''), 'text/html'), doc = document.implementation.createHTMLDocument('');
+  const el = (t, ...anak) => { const x = doc.createElement(t); x.append(...anak); return x; };
+  const nama = n => n.tagName.toUpperCase();
+  const figur = n => {
+    const f = el('figure'), sum = nama(n) === 'IFRAME' ? videoYt_(n.getAttribute('src')) : null;
+    if (sum) { f.dataset.yt = sum.id; return f; }
+    if (/^[\w-]{1,64}$/.test(n.dataset.g || '')) f.dataset.g = n.dataset.g;
+    else if (/^[\w-]{11}$/.test(n.dataset.yt || '')) {
+      f.dataset.yt = n.dataset.yt;
+      if (/^[1-9]\d{0,5}$/.test(n.dataset.t || '')) f.dataset.t = n.dataset.t;
+      if (n.dataset.p) f.dataset.p = '1';
+    } else return null;
+    const k = n.querySelector('figcaption'), teks = k ? k.textContent.trim().slice(0, 300) : '';
+    if (teks) f.append(el('figcaption', teks));
+    return f;
+  };
+  const sebaris = n => { // satu simpul menjadi teks berformat; blok di dalamnya dipisah <br>
+    if (n.nodeType === 3) return [doc.createTextNode(n.data.replace(/[\t\r\n]+/g, ' '))];
+    if (n.nodeType !== 1) return [];
+    const t = nama(n);
+    if (BUANG_ISI.indexOf(t) >= 0) return [];
+    if (t === 'BR') return [el('br')];
+    if (t === 'FIGURE' || t === 'IFRAME') { const f = figur(n); return f ? [f] : []; }
+    let anak = [...n.childNodes].flatMap(sebaris);
+    if (!anak.length) return [];
+    if (t === 'UL' || t === 'OL') return [daftar(n)];
+    if (t === 'TABLE') return [tabel(n)];
+    if (t === 'A') {
+      const h = n.getAttribute('href') || '';
+      if (/^https?:\/\//i.test(h)) { const a = el('a', ...anak); a.setAttribute('href', h); return [a]; }
+      return anak;
+    }
+    const g = n.style, biasa = g.fontWeight === 'normal' || g.fontWeight === '400';
+    let jadi = SEBARIS_ISI[t] && !(biasa && SEBARIS_ISI[t] === 'b') ? [el(SEBARIS_ISI[t], ...anak)] : anak;
+    if (t === 'SPAN' || t === 'FONT') {
+      if (g.fontWeight === 'bold' || +g.fontWeight >= 600) jadi = [el('b', ...jadi)];
+      if (g.fontStyle === 'italic') jadi = [el('i', ...jadi)];
+      if (/underline/.test(g.textDecoration || g.textDecorationLine)) jadi = [el('u', ...jadi)];
+      if (g.verticalAlign === 'sub' || g.verticalAlign === 'super') jadi = [el(g.verticalAlign === 'sub' ? 'sub' : 'sup', ...jadi)];
+    }
+    if (BLOK_ISI[t] && n.nextSibling && n.nextSibling.nodeType === 1 && jadi.length && jadi[jadi.length - 1].nodeName !== 'BR') jadi.push(el('br'));
+    return jadi;
+  };
+  const daftar = n => {
+    const d = el(nama(n).toLowerCase()), mulai = parseInt(n.getAttribute('start'), 10);
+    if (d.tagName === 'OL' && mulai > 1 && mulai < 1000) d.setAttribute('start', mulai);
+    [...n.children].forEach(c => {
+      const t = nama(c);
+      if ((t === 'UL' || t === 'OL') && d.lastElementChild) return d.lastElementChild.append(daftar(c)); // daftar menjorok dari beberapa browser
+      const isi = t === 'LI' ? [...c.childNodes].flatMap(sebaris) : sebaris(c);
+      if (isi.length) d.append(el('li', ...isi));
+    });
+    return d;
+  };
+  const tabel = n => {
+    const t = el('table'), badan = el('tbody'); t.append(badan);
+    [...n.querySelectorAll('tr')].filter(r => r.closest('table') === n).forEach(r => {
+      const baris = el('tr');
+      [...r.children].filter(c => /^T[DH]$/.test(nama(c))).forEach(c => {
+        const s = el(nama(c).toLowerCase(), ...[...c.childNodes].flatMap(sebaris));
+        ['colspan', 'rowspan'].forEach(a => { const v = parseInt(c.getAttribute(a), 10); if (v > 1 && v < 50) s.setAttribute(a, v); });
+        baris.append(s);
+      });
+      if (baris.children.length) badan.append(baris);
+    });
+    return t;
+  };
+  const hasil = el('div');
+  const olah = (sumber, tag) => {
+    let kini = null;
+    const tutup = () => { if (kini && (kini.textContent.trim() || kini.querySelector('br'))) hasil.append(kini); kini = null; };
+    sumber.childNodes.forEach(n => {
+      if (n.nodeType === 3 && !n.data.trim() && !kini) return;
+      if (n.nodeType === 1) {
+        const t = nama(n);
+        if (BUANG_ISI.indexOf(t) >= 0) return;
+        let blok = null;
+        if (t === 'FIGURE' || t === 'IFRAME') blok = figur(n) || true;
+        else if (t === 'UL' || t === 'OL') blok = daftar(n);
+        else if (t === 'TABLE') blok = tabel(n);
+        if (blok) { tutup(); if (blok !== true && (blok.tagName === 'FIGURE' || blok.children.length)) hasil.append(blok); return; }
+        if (BLOK_ISI[t] || n.querySelector(PILIH_BLOK)) { tutup(); olah(n, BLOK_ISI[t] && BLOK_ISI[t] !== 'p' ? BLOK_ISI[t] : tag); return; }
+      }
+      const isi = sebaris(n);
+      if (isi.length) (kini = kini || el(tag)).append(...isi);
+    });
+    tutup();
+  };
+  olah(asal.body, 'p');
+  const kosong = x => x && x.tagName !== 'FIGURE' && !x.textContent.trim() && !x.querySelector('figure');
+  while (kosong(hasil.lastElementChild)) hasil.lastElementChild.remove();
+  while (kosong(hasil.firstElementChild)) hasil.firstElementChild.remove();
+  return hasil.innerHTML;
+}
+/** Tanda gambar dan video diisi dengan gambar dan pemutarnya. sunting = di dalam editor. */
+function hiasFigur_(wadah, sunting){
+  wadah.querySelectorAll('figure').forEach(f => {
+    if (f.classList.contains('mt-fig')) return;
+    const k = f.querySelector('figcaption'), teks = k ? k.textContent.trim() : '', d = f.dataset;
+    f.className = 'mt-fig';
+    f.innerHTML = (d.g ? `<img data-gbrm="${esc(d.g)}" alt="${esc(teks || 'Gambar materi')}" ${sunting ? '' : 'onclick="perbesarGambar_(this, \'Gambar materi\')"'}>` : isiVideo_({ id: d.yt, mulai: +d.t || 0, tegak: !!d.p }))
+      + (teks ? `<figcaption>${esc(teks)}</figcaption>` : '')
+      + (sunting ? `<div class="mt-fig-alat">${[['naik', '↑', 'Pindah ke atas'], ['turun', '↓', 'Pindah ke bawah'], ['ket', 'Keterangan', ''], ['hapus', 'Hapus', '']].map(x =>
+          `<button type="button" class="btn ${x[0] === 'hapus' ? 'danger' : 'sec'} sm" ${x[2] ? `aria-label="${x[2]}"` : ''} onclick="act.aturFigur(this,'${x[0]}')">${x[1]}</button>`).join('')}</div>` : '');
+    if (sunting) f.contentEditable = 'false';
+  });
+  wadah.querySelectorAll('a[href]').forEach(a => { a.target = '_blank'; a.rel = 'noopener'; });
+  const img = [...wadah.querySelectorAll('img[data-gbrm]:not([src])')];
+  const isi = () => img.forEach(x => { const s = GBR_SOAL[x.dataset.gbrm]; if (s && !x.getAttribute('src')) x.src = s; });
+  isi();
+  const kurang = img.filter(x => !x.getAttribute('src'));
+  if (kurang.length) muatGambar_(kurang.map(x => x.dataset.gbrm), 'ambilGambarMateri', isi).catch(() => {}).then(() => {
+    isi(); kurang.forEach(x => { if (!x.getAttribute('src')) x.alt = 'Gambar belum bisa dimuat. Periksa sinyal, lalu buka lagi materi ini.'; });
+  });
+}
+function infoIsi_(html){
+  const teks = html.replace(/<figure[\s\S]*?<\/figure>/g, ' ').replace(/<\/?(?:b|i|u|sub|sup|a)\b[^>]*>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+  return { kata: teks ? teks.split(' ').length : 0, gambar: (html.match(/data-g="/g) || []).length, video: (html.match(/data-yt="/g) || []).length, ringkas: teks.length > 160 ? teks.slice(0, 160).replace(/\s\S*$/, '') + '…' : teks };
+}
+const ketIsi_ = (k, siswa) => [siswa ? (k.kata ? `${Math.max(1, Math.round(k.kata / 180))} menit membaca` : '') : k.kata ? k.kata.toLocaleString('id-ID') + ' kata' : '', k.gambar ? k.gambar + ' gambar' : '', k.video ? k.video + ' video' : ''].filter(Boolean).join(' · ');
+
+/** Ringkasan materi ketikan. Tanpa sinyal: yang terakhir diketahui. */
+async function muatKetik_(){
+  const kunci = 'ketik_' + S.user.id;
+  try { S.ketik = await call('dataKetik', S.user.token); store(kunci, S.ketik || undefined); }
+  catch (e) { S.ketik = load(kunci); if (!S.ketik) throw e; }
+}
+/** Isi yang belum berubah diambil dari perangkat, supaya hemat kuota dan bisa dibaca tanpa sinyal. */
+async function ambilIsi_(id){
+  const c = !DEMO && 'caches' in window ? await caches.open('kbe-gambar').catch(() => null) : null, kunci = './__materi/' + id;
+  const r = c && await c.match(kunci).catch(() => null), lama = r && await r.json().catch(() => null);
+  if (lama && S.ketik[id] && lama.diubah === S.ketik[id].diubah) return lama.isi;
+  try {
+    const d = await call('isiKetik', S.user.token, id);
+    if (c) c.put(kunci, new Response(JSON.stringify(d))).catch(() => {});
+    return d.isi;
+  } catch (e) {
+    if (!e.luring || !lama) throw e;
+    toast('Tidak ada sinyal. Ini isi yang terakhir dibuka.'); return lama.isi;
+  }
 }
 async function gMateri(){
-  const d = S.g = await call('guruData', S.user.token), isian = isianLama_();
+  const [d] = await Promise.all([call('guruData', S.user.token), muatKetik_()]), nama = {};
+  S.g = d; S.tulis = null;
+  d.kelas.forEach(k => { nama[k.id] = k.nama; });
+  if (S.materiKelas && !nama[S.materiKelas]) S.materiKelas = '';
+  const f = S.materiKelas || '', tampil = d.materi.filter(m => !f || m.kelas.indexOf(f) >= 0), ketik = S.ketik || {};
   main.innerHTML = `
-    <div class="card"><details class="buat" data-jaga ${d.materi.length ? '' : 'open'}><summary>Tambah materi</summary>
-      <div class="form">
-        <label>Judul<input id="mJudulBaru" placeholder="mis. Modul Bab 3 — Jaringan Tumbuhan"></label>
-        <label>Keterangan (opsional)<textarea id="mDesk" rows="2"></textarea></label>
-        <div><label>Bagikan ke kelas</label><div class="pilih-kelas" id="mKelasBaru">${d.kelas.map(k => `<label><input type="checkbox" value="${k.id}" onchange="this.parentNode.classList.toggle('on', this.checked)">${esc(k.nama)}</label>`).join('') || '<span class="small muted">Belum ada kelas</span>'}</div>
-          <div class="small muted" style="margin-top:4px">Materi yang tidak dibagikan ke kelas mana pun hanya tersimpan di bank Anda.</div></div>
-        <div class="dua-kol"><label>File (PDF, PPT, Word, gambar)<input id="mFile" type="file"></label>
-          <label>Tautan video/situs (opsional)<input id="mTautan" type="url" placeholder="https://…"></label></div>
-        <label>Kartu belajar (opsional) — satu kartu per baris: <b>istilah = arti</b>
-          <textarea id="mKartu" rows="4" placeholder="Xilem = Jaringan pengangkut air dan mineral dari akar ke daun&#10;Floem = Jaringan pengangkut hasil fotosintesis"></textarea></label>
-        <button class="btn" onclick="act.simpanMateri(this)">Simpan materi</button>
-      </div></details></div>
-    <h2 class="sec-title">Bank materi (${d.materi.length})</h2>
-    ${d.materi.map(m => `<div class="card item">
-      <div class="item-head"><div class="grow"><b>${esc(m.judul)}</b><div class="muted small">Ditambahkan ${tgl(m.dibuat)}</div></div>
-        <div class="row" style="margin:0"><button class="btn sec sm" onclick="act.editMateri('${m.id}')">Edit</button><button class="btn danger sm" onclick="act.hapusMateri('${m.id}')">Hapus</button></div></div>
-      <div class="badges">${m.namaKelas.length ? m.namaKelas.map(n => `<span class="badge ok">${esc(n)}</span>`).join('') : '<span class="badge mute">Belum dibagikan</span>'}${m.kartu && m.kartu.length ? `<span class="badge warn">${m.kartu.length} kartu belajar</span>` : ''}</div>
-      ${m.deskripsi ? `<p class="pre">${esc(m.deskripsi)}</p>` : ''}
+    <button class="card" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;display:block" onclick="act.tulisMateri('')"><div class="tng"><span class="ik" style="background:#ccfbf1;color:#0f766e;font-size:26px;font-weight:800">+</span>
+      <div class="grow"><b>Tambah materi</b><div class="small muted">Ketik materi panjang dengan gambar dan video YouTube, atau lampirkan PDF, PPT, dan Word</div></div><span class="muted" aria-hidden="true">›</span></div></button>
+    ${d.kelas.length > 1 && d.materi.length ? `<div class="chips kelas-bar">${[{ id: '', nama: 'Semua kelas' }].concat(d.kelas).map(k => `<button class="chip ${k.id === f ? 'on' : ''}" onclick="act.saringMateri('${k.id}')">${esc(k.nama)}</button>`).join('')}</div>` : ''}
+    <h2 class="sec-title">Bank materi (${tampil.length})</h2>
+    ${tampil.map(m => { const k = ketik[m.id]; return `<div class="card item">
+      <b>${esc(m.judul)}</b><div class="muted small">Ditambahkan ${tgl(m.dibuat)}</div>
+      <div class="badges">${m.namaKelas.length ? m.namaKelas.map(n => `<span class="badge ok">${esc(n)}</span>`).join('') : '<span class="badge mute">Belum dibagikan</span>'}${k ? `<span class="badge info">${ketIsi_(k)}</span>` : ''}${m.kartu && m.kartu.length ? `<span class="badge warn">${m.kartu.length} kartu belajar</span>` : ''}</div>
+      ${m.deskripsi ? `<p class="pre">${esc(m.deskripsi)}</p>` : k && k.ringkas ? `<p class="muted" style="margin:8px 0 0">${esc(k.ringkas)}</p>` : ''}
       ${linkMateri(m)}
-    </div>`).join('') || '<p class="muted">Belum ada materi.</p>'}`;
-  pasangIsian_(isian);
+      <div class="row">${k ? `<button class="btn sm" onclick="act.bacaMateri('${m.id}')">Baca</button>` : ''}<button class="btn sec sm" onclick="act.tulisMateri('${m.id}')">Edit</button><button class="btn sec sm" onclick="act.kelasMateri('${m.id}')">Atur kelas</button><button class="btn danger sm" onclick="act.hapusMateri('${m.id}')">Hapus</button></div>
+    </div>`; }).join('') || `<p class="muted">${d.materi.length ? 'Belum ada materi untuk kelas ini.' : 'Belum ada materi.'}</p>`}`;
 }
+const tombolKartu_ = m => m.kartu && m.kartu.length ? `<button class="btn" style="margin-top:12px;background:#a16207" onclick="act.mulaiKartu('${m.id}')">${ikon('materi', 18)} Belajar dengan kartu (${m.kartu.length})</button>` : '';
 async function sMateri(){
   ambilLab_();
-  const d = S.sdata = await call('siswaData', S.user.token);
+  const [d] = await Promise.all([call('siswaData', S.user.token), muatKetik_().catch(() => { S.ketik = null; })]), ketik = S.ketik || {};
+  S.sdata = d;
   main.innerHTML = `<div class="card"><h2>Materi pelajaran</h2><div class="muted small">Materi yang dibagikan guru untuk kelas ${esc(S.user.kelas || '')}.</div></div>
     ${kartuKisi_()}${kartuLab_()}
-    ${(d.materi || []).map(m => `<div class="card item"><b>${esc(m.judul)}</b><div class="muted small">${sebutMapel_(m)}${tgl(m.dibuat)}</div>
-      ${m.deskripsi ? `<p class="pre">${esc(m.deskripsi)}</p>` : ''}${linkMateri(m)}
-      ${m.kartu && m.kartu.length ? `<button class="btn" style="margin-top:12px;background:#a16207" onclick="act.mulaiKartu('${m.id}')">${ikon('materi', 18)} Belajar dengan kartu (${m.kartu.length})</button>` : ''}${kotakTanya_('materi', m.id)}</div>`).join('') || '<div class="card"><p class="muted">Belum ada materi.</p></div>'}
+    ${(d.materi || []).map(m => { const k = ketik[m.id]; return `<div class="card item"><b>${esc(m.judul)}</b><div class="muted small">${sebutMapel_(m)}${tgl(m.dibuat)}</div>
+      ${m.deskripsi ? `<p class="pre">${esc(m.deskripsi)}</p>` : ''}
+      ${k ? `${k.ringkas && !m.deskripsi ? `<p class="muted" style="margin:8px 0 0">${esc(k.ringkas)}</p>` : ''}<button class="btn" style="width:100%;min-height:48px;margin-top:12px" onclick="act.bacaMateri('${m.id}')">${ikon('materi', 18)} Baca materi</button><div class="small muted" style="text-align:center;margin-top:6px">${ketIsi_(k, true)}</div>` : ''}
+      ${linkMateri(m)}${tombolKartu_(m)}${kotakTanya_('materi', m.id)}</div>`; }).join('') || '<div class="card"><p class="muted">Belum ada materi.</p></div>'}
     ${kartuLatihan_(d)}`;
   fokusTanya_();
 }
+const jalurMateri_ = judul => setCrumb(S.label.materi + ' / ' + judul.replace(/ \/ /g, '/'));
+function halamanBaca_(m, isi){
+  const guru = S.user.role === 'guru', k = S.ketik[m.id];
+  jalurMateri_(m.judul);
+  main.innerHTML = `<article class="card mt-baca"><div class="muted small" style="margin-bottom:14px">${guru ? (m.namaKelas.length ? 'Dibagikan ke ' + esc(m.namaKelas.join(', ')) : 'Belum dibagikan') + ' · ' : sebutMapel_(m)}${k ? ketIsi_(k, true) : ''}</div>
+      ${m.deskripsi ? `<p class="pre catatan" style="margin-bottom:16px">${esc(m.deskripsi)}</p>` : ''}<div class="mt-isi">${bersihIsi_(isi)}</div></article>
+    ${m.fileNama || m.tautan || (!guru && m.kartu.length) ? `<div class="card">${linkMateri(m)}${guru ? '' : tombolKartu_(m)}</div>` : ''}
+    ${guru ? `<div class="row"><button class="btn sec" onclick="act.tulisMateri('${m.id}')">Edit materi</button></div>` : semuaTanya_(m)}${lanjutMateri_(m)}`;
+  const badan = $('#main .mt-isi'), bab = [...badan.querySelectorAll('h2,h3')].filter(h => h.textContent.trim());
+  if (bab.length > 2) {
+    badan.insertAdjacentHTML('beforebegin', `<details class="mt-daftar"><summary>Daftar isi</summary>${bab.map((h, i) => `<button type="button" class="${h.tagName === 'H3' ? 'anak' : ''}" data-ke="${i}">${esc(h.textContent)}</button>`).join('')}</details>`);
+    $$('.mt-daftar [data-ke]').forEach(b => { b.onclick = () => bab[b.dataset.ke].scrollIntoView({ behavior: TENANG && TENANG.matches ? 'auto' : 'smooth' }); });
+  }
+  hiasFigur_(badan); window.scrollTo(0, 0);
+}
+/** Materi ketikan sebelum dan sesudahnya menurut judul (Bab 2 sebelum Bab 10), di kelas atau mapel yang sama. */
+function lanjutMateri_(m){
+  const guru = S.user.role === 'guru', sama = x => guru ? !m.kelas.length || x.kelas.some(k => m.kelas.indexOf(k) >= 0) : !m.mapel || (x.mapel || '').split(', ').some(n => m.mapel.split(', ').indexOf(n) >= 0);
+  const urut = (guru ? S.g : S.sdata).materi.filter(x => S.ketik[x.id] && sama(x)).sort((a, b) => a.judul.localeCompare(b.judul, 'id', { numeric: true })), i = urut.findIndex(x => x.id === m.id);
+  const satu = (x, ket, kls) => x ? `<button type="button" class="${kls}" onclick="act.bacaMateri('${x.id}')"><small>${ket}</small><b>${esc(x.judul)}</b></button>` : '';
+  return urut.length > 1 && i >= 0 ? `<div class="mt-lanjut">${satu(urut[i - 1], '‹ Sebelumnya', '')}${satu(urut[i + 1], 'Berikutnya ›', 'kanan')}</div>` : '';
+}
+const semuaTanya_ = m => { const h = kotakTanya_('materi', m.id); return h ? `<div class="card mt-tanya">${h}</div>` : ''; };
+
+/* ---------- Editor materi ----------
+   S.tulis = { id, awal: isian saat dibuka, blok: tempat kursor terakhir, mundur: isi sebelumnya untuk Urungkan }.
+   Ketikan disalin ke perangkat setiap beberapa detik; salinannya dihapus setelah materi tersimpan. */
+const kunciDrafMateri_ = id => 'draf_materi_' + S.user.id + '_' + (id || 'baru');
+const ALAT_TULIS = [['h2', 'Judul', 'Judul bagian'], ['h3', 'Subjudul', 'Subjudul'], ['bold', '<b>B</b>', 'Tebal'], ['italic', '<i>I</i>', 'Miring'], ['underline', '<u>U</u>', 'Garis bawah'], ['insertUnorderedList', '• Daftar', 'Daftar dengan titik'],
+  ['insertOrderedList', '1. Daftar', 'Daftar bernomor'], ['blockquote', 'Kotak', 'Kotak penting'], ['subscript', 'x₂', 'Angka kecil di bawah, misalnya H₂O'], ['superscript', 'x²', 'Angka kecil di atas']];
+function halamanTulis_(m, isi, draf){
+  const x = draf ? draf.data : { judul: m.judul || '', kelas: m.kelas || [], isi: bersihIsi_(isi), deskripsi: m.deskripsi || '', tautan: m.tautan || '', kartu: teksKartu(m.kartu) };
+  const lain = !S.ketik || x.deskripsi || x.tautan || x.kartu || m.fileNama;
+  jalurMateri_(m.id ? 'Edit materi' : 'Tambah materi');
+  main.innerHTML = `${draf ? `<div class="card mt-draf"><div class="small"><b>Ketikan yang belum disimpan dibuka lagi.</b><br>Terakhir diketik ${tgl(draf.waktu)}.</div><button class="btn sec sm" onclick="act.buangDraf()">${m.id ? 'Pakai versi tersimpan' : 'Mulai dari kosong'}</button></div>` : ''}
+    <div class="card"><div class="form">
+      <label>Judul<input id="mtJudul" maxlength="200" value="${esc(x.judul)}" placeholder="mis. Bab 3: Jaringan Tumbuhan" oninput="act.ketikMateri()"></label>
+      <div><label>Bagikan ke kelas</label>${pilihKelasMateri_('mtKelas', x.kelas, 'act.ketikMateri()')}</div>
+      ${S.ketik ? `<div><label id="mtLabel">Isi materi</label>
+        <div class="mt-alat" onmousedown="if (event.target.closest('button')) event.preventDefault()">
+          <div>${ALAT_TULIS.map(a => `<button type="button" data-alat="${a[0]}" aria-label="${a[2]}" title="${a[2]}" onclick="act.alatTulis('${a[0]}')">${a[1]}</button>`).join('')}</div>
+          <div><button type="button" class="lebar" onclick="$('#mtGambar').click()">🖼️ Gambar</button><button type="button" class="lebar" onclick="act.sisipVideo()">▶️ Video</button><button type="button" onclick="act.urungkanTulis()" aria-label="Urungkan" title="Urungkan">↶</button></div></div>
+        <div class="mt-tulis mt-isi" id="mtIsi" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="mtLabel" data-petunjuk="Ketik materi di sini, atau tempel dari Word…"></div>
+        <button type="button" class="btn sec sm" id="mtKerangka" style="margin-top:8px" hidden onclick="act.kerangkaMateri()">Pakai kerangka materi</button>
+        <input type="file" id="mtGambar" accept="image/*" multiple hidden onchange="act.sisipGambar(this)"></div>`
+        : '<div class="catatan">Untuk mengetik materi panjang dengan gambar dan video, jalankan dulu file <b>materi-ketik.sql</b> di Supabase.</div>'}
+      <details class="buat" ${lain ? 'open' : ''}><summary>File, tautan, dan kartu belajar (opsional)</summary><div class="form">
+        <label>Keterangan singkat<textarea id="mtDesk" rows="2" oninput="act.ketikMateri()">${esc(x.deskripsi)}</textarea></label>
+        <div class="dua-kol"><div><label>File (PDF, PPT, Word, gambar)<input id="mtFile" type="file"></label>${m.fileNama ? `<div class="small" style="margin-top:6px">Sekarang: 📄 ${esc(m.fileNama)} <label style="display:inline-flex;gap:6px;margin:0 0 0 8px;color:var(--bad)"><input type="checkbox" id="mtHapusFile" style="width:auto">hapus</label></div>` : ''}</div>
+          <label>Tautan video/situs<input id="mtTautan" type="url" value="${esc(x.tautan)}" placeholder="https://…" oninput="act.ketikMateri()"></label></div>
+        <label>Kartu belajar, satu kartu per baris: <b>istilah = arti</b><textarea id="mtKartu" rows="4" oninput="act.ketikMateri()" placeholder="Xilem = Jaringan pengangkut air dan mineral dari akar ke daun&#10;Floem = Jaringan pengangkut hasil fotosintesis">${esc(x.kartu)}</textarea></label>
+      </div></details>
+    </div></div>
+    <div class="savebar"><span class="small muted" id="mtStatus" role="status"></span><button class="btn" id="mtSimpan" style="min-height:48px" onclick="act.simpanMateri()">Simpan materi</button></div>`;
+  S.tulis = { id: m.id || '', awal: '', blok: null, mundur: [], jam: 0 };
+  if (S.ketik) siapkanEditor_(x.isi);
+  // draf dibandingkan dengan versi tersimpan, jadi tetap dianggap belum disimpan
+  S.tulis.awal = draf ? '' : JSON.stringify(bacaTulis_());
+  window.scrollTo(0, 0);
+}
+function pilihKelasMateri_(id, terpilih, ubah){
+  return `<div class="pilih-kelas" id="${id}">${S.g.kelas.map(k => { const on = terpilih.indexOf(k.id) >= 0;
+    return `<label class="${on ? 'on' : ''}"><input type="checkbox" value="${k.id}" ${on ? 'checked' : ''} onchange="this.parentNode.classList.toggle('on', this.checked);${ubah || ''}">${esc(k.nama)}</label>`; }).join('') || '<span class="small muted">Belum ada kelas</span>'}</div>
+    <div class="small muted" style="margin-top:4px">Bisa lebih dari satu kelas, dan bisa diubah kapan saja. Tanpa kelas, materi hanya terlihat oleh Anda.</div>`;
+}
+const bacaTulis_ = () => ({ judul: $('#mtJudul').value, kelas: $$('#mtKelas input:checked').map(i => i.value), isi: $('#mtIsi') ? bersihIsi_($('#mtIsi').innerHTML) : null, deskripsi: $('#mtDesk').value, tautan: $('#mtTautan').value.trim(), kartu: $('#mtKartu').value });
+const tulisUbah_ = () => !!(S.tulis && $('#mtJudul')) && (!!$('#mtFile').files.length || !!($('#mtHapusFile') && $('#mtHapusFile').checked) || JSON.stringify(bacaTulis_()) !== S.tulis.awal);
+/** Salinan ketikan di perangkat ini. */
+function simpanDrafMateri_(){
+  if (!S.tulis || !$('#mtJudul')) return;
+  clearTimeout(S.tulis.jam); S.tulis.jam = 0;
+  const d = bacaTulis_(), kunci = kunciDrafMateri_(S.tulis.id), st = $('#mtStatus');
+  if (JSON.stringify(d) === S.tulis.awal) { store(kunci); st.textContent = ''; return; }
+  try { localStorage.setItem(kunci, JSON.stringify({ data: d, waktu: new Date().toISOString() })); st.textContent = 'Belum disimpan. Ketikan aman di perangkat ini.'; }
+  catch (e) { st.textContent = 'Ketikan belum tersimpan. Tekan Simpan materi.'; }
+}
+function catatMundur_(){
+  const t = S.tulis, h = bersihIsi_($('#mtIsi').innerHTML);
+  if (t.mundur[t.mundur.length - 1] !== h) { t.mundur.push(h); if (t.mundur.length > 40) t.mundur.shift(); }
+}
+function isiEditor_(html){
+  const ed = $('#mtIsi');
+  ed.innerHTML = html || '<p><br></p>';
+  if (ed.lastElementChild.tagName === 'FIGURE') ed.insertAdjacentHTML('beforeend', '<p><br></p>');
+  S.tulis.blok = null; hiasFigur_(ed, true); kosongEditor_();
+}
+const kosongEditor_ = () => { const ed = $('#mtIsi'), k = !ed.textContent.trim() && !ed.querySelector('figure,ul,ol,table,h2,h3,blockquote'); ed.classList.toggle('kosong', k); $('#mtKerangka').hidden = !k; };
+function siapkanEditor_(html){
+  const ed = $('#mtIsi');
+  try { document.execCommand('defaultParagraphSeparator', false, 'p'); document.execCommand('styleWithCSS', false, false); } catch (e) {}
+  isiEditor_(html); catatMundur_();
+  ed.addEventListener('input', () => { if (!ed.firstChild) isiEditor_(''); act.ketikMateri(); });
+  ed.addEventListener('paste', e => tempelIsi_(e, e.clipboardData));
+  ed.addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files.length) tempelIsi_(e, e.dataTransfer); });
+}
+function tempelIsi_(e, data){
+  if (!data) return;
+  const berkas = [...data.files].filter(f => /^image\//.test(f.type)), html = data.getData('text/html'), teks = data.getData('text/plain');
+  e.preventDefault(); catatMundur_();
+  if (berkas.length && !teks.trim()) return sisipBerkas_(berkas);
+  const v = /^\S+$/.test(teks.trim()) && videoYt_(teks);
+  if (v) return sisipVideo_(v, '');
+  const isi = html ? bersihIsi_(html) : esc(teks).split(/\r?\n/).filter((b, i, a) => a.length === 1 || b.trim()).map((b, i, a) => a.length === 1 ? b : `<p>${b}</p>`).join('');
+  if (html && /<img/i.test(html)) toast('Teksnya sudah masuk. Gambar tidak ikut tertempel, masukkan lewat tombol Gambar.');
+  // satu paragraf saja: masuk ke baris yang sedang diketik
+  const satu = isi.match(/^<p>((?:(?!<\/?p>)[\s\S])*)<\/p>$/);
+  document.execCommand('insertHTML', false, satu ? satu[1] : isi);
+  hiasFigur_($('#mtIsi'), true); act.ketikMateri();
+}
+/** Bagian editor tempat kursor berada: butir daftar, sel tabel, atau paragraf. */
+document.addEventListener('selectionchange', () => {
+  const ed = S.tulis && $('#mtIsi'), sel = getSelection();
+  if (!ed || !sel.anchorNode || !ed.contains(sel.anchorNode)) return;
+  let n = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+  const dalam = n.closest('li,td,th');
+  if (dalam && ed.contains(dalam)) S.tulis.blok = dalam;
+  else { while (n !== ed && n.parentElement !== ed) n = n.parentElement; S.tulis.blok = n === ed ? null : n; }
+  $$('.mt-alat [data-alat]').forEach(b => { const a = b.dataset.alat; b.classList.toggle('on', /^(h2|h3|blockquote)$/.test(a) ? !!(n !== ed && n.closest(a)) : document.queryCommandState(a)); });
+});
+/** Memasang gambar atau video di bawah tempat kursor (atau di bawah figur sebelumnya), lalu menyiapkan baris kosong sesudahnya. */
+function sisipFigur_(fig, sesudah){
+  const ed = $('#mtIsi');
+  let b = S.tulis.blok;
+  if (b && b.tagName === 'LI' && ed.contains(b) && !b.nextElementSibling && !b.parentElement.closest('li,td,th')) { // di akhir daftar: di bawah daftarnya
+    const daftar = b.parentElement;
+    if (!b.textContent.trim() && !b.querySelector('figure') && daftar.children.length > 1) b.remove();
+    b = daftar; while (b.parentElement !== ed) b = b.parentElement;
+  }
+  if (sesudah) sesudah.after(fig);
+  else if (!b || !ed.contains(b)) { const akhir = ed.lastElementChild; if (akhir && akhir.tagName === 'P' && !akhir.textContent.trim() && !akhir.querySelector('figure')) akhir.before(fig); else ed.append(fig); }
+  else if (/^(LI|TD|TH)$/.test(b.tagName)) b.append(fig);
+  else if (b.tagName === 'P' && !b.textContent.trim()) b.before(fig);
+  else b.after(fig);
+  hiasFigur_(ed, true);
+  let atas = fig; while (atas.parentElement !== ed) atas = atas.parentElement;
+  if (!atas.nextElementSibling) ed.insertAdjacentHTML('beforeend', '<p><br></p>');
+  const p = atas.nextElementSibling;
+  if (p.tagName !== 'FIGURE') { const r = document.createRange(); r.setStart(p, 0); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); S.tulis.blok = p; }
+  fig.scrollIntoView({ block: 'nearest' });
+  act.ketikMateri();
+  return fig;
+}
+function sisipVideo_(v, ket){
+  const f = document.createElement('figure');
+  f.dataset.yt = v.id; if (v.mulai) f.dataset.t = v.mulai; if (v.tegak) f.dataset.p = '1';
+  if (ket) { const k = document.createElement('figcaption'); k.textContent = ket; f.append(k); }
+  return sisipFigur_(f);
+}
+const sisipBerkas_ = daftar => jalan(async () => {
+  const ini = S.tulis, st = $('#mtStatus');
+  let akhir = null;
+  ini.unggah = true; $('#mtSimpan').disabled = true;
+  try {
+    for (let i = 0; i < daftar.length; i++) {
+      st.textContent = `Memasukkan gambar ${i + 1} dari ${daftar.length}…`;
+      const d = await kecilkanGambar_(daftar[i]), id = await call('simpanGambarMateri', S.user.token, d);
+      if (S.tulis !== ini || !$('#mtIsi')) return;
+      GBR_SOAL[id] = d;
+      const f = document.createElement('figure'); f.dataset.g = id;
+      akhir = sisipFigur_(f, akhir);
+    }
+  } finally { ini.unggah = false; if (S.tulis === ini && $('#mtSimpan')) { $('#mtSimpan').disabled = false; if (/^Memasukkan/.test(st.textContent)) st.textContent = ''; } }
+});
 
 /* ================= Kisi-kisi per bab =================
    Guru menulis kisi-kisi tiap bab, siswa membacanya lalu membuat soal latihan sendiri dari situ.
@@ -7661,16 +8067,18 @@ function renderPantauKuis(scroll){
 /* ---------- Gambar soal: dimuat terpisah menurut nama, lalu disimpan di perangkat ---------- */
 const GBR_SOAL = {};
 const gambarSoal_ = (q, kecil) => q.gambar ? `<img class="gbr-soal ${kecil ? 'kecil' : ''}" data-gbr="${esc(q.gambar)}" alt="Gambar soal" onclick="event.preventDefault();perbesarGambar_(this)">` : '';
-function perbesarGambar_(img){ if (img.src && $('#dlg').hidden) modal('Gambar soal', `<div style="overflow:auto"><img src="${img.src}" alt="Gambar soal" style="width:100%;border-radius:10px;background:#fff"></div>`, 'Tutup', ''); }
-async function muatGambar_(ids){
+function perbesarGambar_(img, judul = 'Gambar soal'){ if (img.src && $('#dlg').hidden) modal(judul, `<div style="overflow:auto"><img src="${img.src}" alt="${judul}" style="width:100%;border-radius:10px;background:#fff"></div>`, 'Tutup', ''); }
+/** fn = fungsi pengambilnya; tiap = dipanggil setiap sebagian gambar sampai */
+async function muatGambar_(ids, fn = 'ambilGambar', tiap = () => {}){
   let perlu = [...new Set(ids)].filter(id => id && !GBR_SOAL[id]);
   if (!perlu.length) return;
   const c = !DEMO && 'caches' in window ? await caches.open('kbe-gambar').catch(() => null) : null;
   if (c) for (const id of perlu) { const r = await c.match('./__soal/' + id).catch(() => null); if (r) GBR_SOAL[id] = await r.text(); }
-  perlu = perlu.filter(id => !GBR_SOAL[id]);
+  tiap(); perlu = perlu.filter(id => !GBR_SOAL[id]);
   for (let i = 0; i < perlu.length; i += 8) { // delapan sekali ambil, supaya sinyal lemah tetap mendapat sebagian
-    const r = DEMO ? ambilGambar(S.user.token, perlu.slice(i, i + 8)) : await API.ambilGambar(S.user.token, perlu.slice(i, i + 8));
+    const r = DEMO ? window[fn](S.user.token, perlu.slice(i, i + 8)) : await API[fn](S.user.token, perlu.slice(i, i + 8));
     Object.keys(r || {}).forEach(id => { GBR_SOAL[id] = r[id]; if (c) c.put('./__soal/' + id, new Response(r[id])).catch(() => {}); });
+    tiap();
   }
 }
 function pasangGambar_(){
@@ -8225,7 +8633,7 @@ const kartuTampilan_ = () => `<div class="card" id="bTampilan"><h2>Tampilan</h2>
 
 /* ================= Musik & efek suara =================
    Bunyinya dibuat di suara.js. Pengaturan tersimpan per perangkat: suara = { musik, efek, kerasMusik, kerasEfek }. */
-const BERKAS_SUARA = 'suara.js?v=1'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
+const BERKAS_SUARA = 'suara.js?v=2'; // naikkan nomornya (juga di sw.js) setiap kali berkasnya berubah
 const KERAS_SUARA = [['pelan', 'Pelan'], ['sedang', 'Sedang'], ['keras', 'Keras']];
 function aturSuara_(){
   const a = Object.assign({ musik: true, efek: true }, load('suara'));
@@ -10849,35 +11257,98 @@ const act = {
   }),
 
   /* --- bank materi --- */
-  simpanMateri: btn => jalan(async () => {
-    const f = $('#mFile').files[0];
+  tulisMateri: id => pindah_(async () => {
+    const m = id ? S.g.materi.find(x => x.id === id) : { kelas: S.materiKelas ? [S.materiKelas] : [] };
+    // selalu dari server, supaya perubahan dari perangkat lain tidak tertimpa
+    const isi = id && S.ketik ? (await call('isiKetik', S.user.token, id)).isi : '';
+    const draf = load(kunciDrafMateri_(id));
+    halamanTulis_(m, isi, draf && draf.data ? draf : null);
+  }),
+  buangDraf: () => jalan(async () => {
+    const id = S.tulis.id;
+    if (!await tanya('Buang ketikan yang belum disimpan ini?')) return;
+    clearTimeout(S.tulis.jam); S.tulis = null; store(kunciDrafMateri_(id)); await act.tulisMateri(id);
+  }),
+  bacaMateri: id => pindah_(async () => {
+    const m = (S.user.role === 'guru' ? S.g : S.sdata).materi.find(x => x.id === id);
+    halamanBaca_(m, await ambilIsi_(id));
+  }),
+  saringMateri(id){ S.materiKelas = id; gMateri(); },
+  putarVideo(btn, id, mulai){
+    btn.outerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0${mulai ? '&start=' + mulai : ''}" title="Video YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+  },
+  /** dipanggil setiap ada ketikan */
+  ketikMateri(){
+    if (!S.tulis) return;
+    if ($('#mtIsi')) kosongEditor_();
+    clearTimeout(S.tulis.jam);
+    S.tulis.jam = setTimeout(() => { if (S.tulis && $('#mtIsi')) catatMundur_(); simpanDrafMateri_(); }, 1200);
+  },
+  alatTulis(a){
+    const ed = $('#mtIsi');
+    if (!ed.contains(getSelection().anchorNode)) { ed.focus(); const s = getSelection(); s.selectAllChildren(ed); s.collapseToEnd(); }
+    catatMundur_();
+    if (/^(h2|h3|blockquote)$/.test(a)) document.execCommand('formatBlock', false, $(`.mt-alat [data-alat=${a}]`).classList.contains('on') ? 'p' : a);
+    else document.execCommand(a);
+    act.ketikMateri();
+  },
+  kerangkaMateri(){
+    isiEditor_('<h2>Capaian Pembelajaran</h2><p><br></p><h2>Yang perlu kamu kuasai</h2><ul><li><br></li></ul><h2>Materi</h2><h3>1. </h3><p><br></p><h2>Contoh soal</h2><p><br></p><h2>Latihan</h2><ol><li><br></li></ol>');
+    act.ketikMateri();
+  },
+  urungkanTulis(){
+    const t = S.tulis; catatMundur_();
+    if (t.mundur.length < 2) return toast('Tidak ada yang bisa diurungkan.');
+    t.mundur.pop(); isiEditor_(t.mundur[t.mundur.length - 1]); act.ketikMateri();
+  },
+  sisipGambar(input){ const f = [...input.files]; input.value = ''; if (f.length) { catatMundur_(); sisipBerkas_(f); } },
+  sisipVideo: () => jalan(async () => {
+    let v, ket;
+    if (!await dialogIsi_('Masukkan video YouTube', `<div class="form"><p class="small muted" style="margin:0">Buka videonya di YouTube, tekan <b>Bagikan</b>, pilih <b>Salin link</b>, lalu tempel di bawah ini.</p>
+      <label>Link YouTube<input id="mvUrl" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…"></label>
+      <label>Keterangan (opsional)<input id="mvKet" maxlength="300" placeholder="mis. Proses fotosintesis"></label></div>`, () => {
+      v = videoYt_($('#mvUrl').value); ket = $('#mvKet').value.trim();
+      if (!v) throw new Error('Link itu bukan video YouTube. Salin lagi lewat tombol Bagikan di YouTube.');
+    }, 'Masukkan', () => $('#mvUrl').focus())) return;
+    catatMundur_(); sisipVideo_(v, ket);
+  }),
+  aturFigur: (btn, aksi) => jalan(async () => {
+    const f = btn.closest('figure'); catatMundur_();
+    if (aksi === 'hapus') f.remove();
+    else if (aksi === 'naik') { if (f.previousElementSibling) f.previousElementSibling.before(f); }
+    else if (aksi === 'turun') { if (f.nextElementSibling) f.nextElementSibling.after(f); }
+    else {
+      const lama = f.querySelector('figcaption'); let teks = '';
+      if (!await dialogIsi_('Keterangan', `<div class="form"><label>Keterangan di bawah ${f.dataset.g ? 'gambar' : 'video'}<input id="mkKet" maxlength="300" value="${esc(lama ? lama.textContent : '')}"></label></div>`, () => { teks = $('#mkKet').value.trim(); }, 'Simpan', () => $('#mkKet').focus())) return;
+      f.innerHTML = ''; f.className = '';
+      if (teks) { const k = document.createElement('figcaption'); k.textContent = teks; f.append(k); }
+      hiasFigur_($('#mtIsi'), true);
+    }
+    if (aksi === 'naik' || aksi === 'turun') f.scrollIntoView({ block: 'center' });
+    act.ketikMateri();
+  }),
+  simpanMateri: () => jalan(async () => {
+    const f = $('#mtFile').files[0], d = bacaTulis_(), id = S.tulis.id, btn = $('#mtSimpan');
+    if (!d.judul.trim()) { $('#mtJudul').focus(); throw new Error('Judul materi wajib diisi.'); }
     if (f && f.size > MAKS_MB * 1048576) throw new Error('File maksimal ' + MAKS_MB + ' MB.');
+    simpanDrafMateri_();
+    const kirim = { id: id, judul: d.judul, deskripsi: d.deskripsi, tautan: d.tautan, kartu: uraiKartu(d.kartu), kelas: d.kelas, hapusFile: !f && !!($('#mtHapusFile') && $('#mtHapusFile').checked),
+      file: f ? (DEMO ? { nama: f.name, mime: f.type, base64: await bacaFile(f) } : { nama: f.name, mime: f.type, file: f }) : null };
+    if (d.isi !== null) { kirim.isi = d.isi; kirim.info = infoIsi_(d.isi); }
     btn.disabled = true; btn.textContent = 'Menyimpan…';
     try {
-      await call('simpanMateri', S.user.token, { judul: $('#mJudulBaru').value, deskripsi: $('#mDesk').value, tautan: $('#mTautan').value.trim(), kartu: uraiKartu($('#mKartu').value),
-        kelas: $$('#mKelasBaru input:checked').map(i => i.value),
-        file: f ? (DEMO ? { nama: f.name, mime: f.type, base64: await bacaFile(f) } : { nama: f.name, mime: f.type, file: f }) : null });
-      isianTersimpan_(); toast('Materi disimpan'); gMateri();
+      await call('simpanMateri', S.user.token, kirim);
+      if (S.tulis) clearTimeout(S.tulis.jam);
+      S.tulis = null; store(kunciDrafMateri_(id));
+      toast(d.kelas.length ? 'Materi disimpan dan dibagikan' : 'Materi disimpan');
+      if (S.tab === 'materi') go('materi', true);
     } finally { btn.disabled = false; btn.textContent = 'Simpan materi'; }
   }),
-  editMateri: id => jalan(async () => {
+  kelasMateri: id => jalan(async () => {
     const m = S.g.materi.find(x => x.id === id);
-    const ok = await dialogIsi_('Edit materi', `<div class="form">
-      <label>Judul<input id="emJudul" value="${esc(m.judul)}"></label>
-      <label>Keterangan<textarea id="emDesk" rows="3">${esc(m.deskripsi)}</textarea></label>
-      <div><label>Bagikan ke kelas</label><div class="pilih-kelas" id="emKelas">${S.g.kelas.map(k => `<label class="${m.kelas.indexOf(k.id) >= 0 ? 'on' : ''}"><input type="checkbox" value="${k.id}" ${m.kelas.indexOf(k.id) >= 0 ? 'checked' : ''} onchange="this.parentNode.classList.toggle('on', this.checked)">${esc(k.nama)}</label>`).join('')}</div></div>
-      <label>Tautan<input id="emTautan" type="url" value="${esc(m.tautan)}" placeholder="https://…"></label>
-      <label>Kartu belajar — satu per baris: istilah = arti<textarea id="emKartu" rows="5">${esc(teksKartu(m.kartu))}</textarea></label>
-      <div><label style="margin:0 0 4px">File</label>${m.fileNama ? `<div class="small" style="margin-bottom:6px">Sekarang: 📄 ${esc(m.fileNama)} <label style="display:inline-flex;gap:6px;margin:0 0 0 8px;color:var(--bad)"><input type="checkbox" id="emHapusFile">hapus</label></div>` : ''}
-        <input id="emFile" type="file"></div></div>`, async () => {
-      const f = $('#emFile').files[0];
-      if (f && f.size > MAKS_MB * 1048576) throw new Error('File maksimal ' + MAKS_MB + ' MB.');
-      await call('simpanMateri', S.user.token, { id: id, judul: $('#emJudul').value, deskripsi: $('#emDesk').value, tautan: $('#emTautan').value.trim(), kartu: uraiKartu($('#emKartu').value),
-        kelas: $$('#emKelas input:checked').map(i => i.value), hapusFile: !!($('#emHapusFile') && $('#emHapusFile').checked),
-        file: f ? (DEMO ? { nama: f.name, mime: f.type, base64: await bacaFile(f) } : { nama: f.name, mime: f.type, file: f }) : null });
-    }, 'Simpan perubahan');
-    if (!ok) return;
-    toast('Materi diperbarui'); gMateri();
+    if (!await dialogIsi_('Atur kelas', `<p style="margin:0 0 6px"><b>${esc(m.judul)}</b></p>${pilihKelasMateri_('mkKelas', m.kelas)}`, () => call('simpanMateri', S.user.token,
+      { id: id, judul: m.judul, deskripsi: m.deskripsi, tautan: m.tautan, kartu: m.kartu, kelas: $$('#mkKelas input:checked').map(i => i.value) }), 'Simpan')) return;
+    toast('Kelas diperbarui'); gMateri();
   }),
   hapusMateri: id => jalan(async () => {
     if (!await tanya('Hapus materi ini dari bank materi? Tanya jawab di bawahnya ikut terhapus. File di Google Drive tidak ikut terhapus.')) return;
