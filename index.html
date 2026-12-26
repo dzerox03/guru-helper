@@ -1241,6 +1241,8 @@ body[data-tema=terarium] .pg-guru,.tr-kaca{z-index:1}
 .jpr-jam{grid-row:span 2;font-weight:800;color:var(--pri);font-variant-numeric:tabular-nums;white-space:nowrap}.jpr-jam small{display:block;font-size:12px;font-weight:600;color:var(--muted)}.jpr-guru{font-size:14px;color:var(--muted)}
 @container (min-width:480px){.jpr{grid-template-columns:120px 1fr 1fr}.jpr-jam{grid-row:auto}.jpr-guru{font-size:15px}}
 @media(min-width:900px){.tab-wali{flex-wrap:wrap}}
+.inv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:11px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.inv:last-child{border:0}.inv .grow{min-width:140px}
+#barangBaru:not(:empty){border-top:1px solid var(--line);padding-top:12px}
 .barang{padding:12px 0;border-bottom:1px solid var(--line)}.barang:first-child{padding-top:0}.barang:last-child{border:0;padding-bottom:0}
 .barang-isi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.barang-isi label{margin:0;font-size:12px}.ket-b{grid-column:1/-1}
 @media(min-width:760px){.barang-isi{grid-template-columns:repeat(3,110px) 1fr}.ket-b{grid-column:auto}}
@@ -4830,7 +4832,7 @@ function kembali_(){
   if ($('#bankSoal') && S.bank.editor) return act.bankBatal();
   if ($('#edSoal') && S.soalTugas.draf) return pindah_(() => act.buatSoal());
   if ($('#edSoal') && S.soalTugas.jenis !== 'latihan') return pindah_(() => act.pantau(S.soalTugas.id));
-  if ($('.grid-jp') && S.jpHari.length) return aksiWali.batalJadwal();
+  if (($('.grid-jp') && S.jpHari.length) || $('#invSimpan:not([hidden])')) return aksiWali.batalUbah();
   if (TEMPAT.endsWith('/')) return go(TEMPAT.slice(0, -1));
   history.back();
 }
@@ -6360,7 +6362,7 @@ const salamWA_ = s => `Assalamu'alaikum Bapak/Ibu orang tua/wali dari ${s.nama}.
 
 async function gWali(){
   const t = S.user.token;
-  S.waliUbah = false; S.jpHari = [];
+  S.waliUbah = false; S.jpHari = []; S.invUbah = false;
   let w;
   try { [S.g, w] = await Promise.all([call('guruData', t), call('dataWali', t)]); }
   catch(e){
@@ -6633,7 +6635,7 @@ function waliJadwal_(w){
   return `<div class="card"><h2>Jadwal pelajaran kelas</h2><p class="muted small" style="margin:0">Jadwal semua mata pelajaran ${esc(w.kelas.nama)} di semester ${esc(namaSemester_(SEMESTER_AKTIF))}. Istirahat dan upacara juga bisa ditulis di sini.</p>
       <div class="row" style="margin-top:12px"><button class="btn sec sm" onclick="aksiWali.ambilJadwal()">Ambil dari jadwal mengajar saya</button></div></div>
     <div class="grid-jp" oninput="S.waliUbah=true">${[1, 2, 3, 4, 5, 6].map(h => kartuJadwal_(h, list)).join('')}</div>
-    <div class="savebar" id="jpSimpan" hidden><button class="btn sec" onclick="aksiWali.batalJadwal()">Batal</button><button class="btn" onclick="aksiWali.simpanJadwalKelas()">Simpan</button></div>`;
+    <div class="savebar" id="jpSimpan" hidden><button class="btn sec" onclick="aksiWali.batalUbah()">Batal</button><button class="btn" onclick="aksiWali.simpanJadwalKelas()">Simpan</button></div>`;
 }
 
 const CONTOH_TATIB = {
@@ -6655,12 +6657,17 @@ const KONDISI = [['baik', 'Baik'], ['ringan', 'Rusak ringan'], ['berat', 'Rusak 
 const jumlahBarang_ = b => KONDISI.reduce((a, k) => a + (+b[k[0]] || 0), 0);
 const barisBarang_ = b => `<div class="barang"><div class="row" style="flex-wrap:nowrap"><input data-inv="nama" class="grow" value="${esc(b.nama)}" maxlength="100" placeholder="Nama barang" aria-label="Nama barang"><button class="btn danger sm" onclick="aksiWali.hapusBarang(this)">Hapus</button></div>
   <div class="barang-isi">${KONDISI.map(k => `<label>${k[1]}<input data-inv="${k[0]}" type="number" min="0" max="9999" inputmode="numeric" value="${+b[k[0]] || 0}"></label>`).join('')}<label class="ket-b">Keterangan<input data-inv="ket" value="${esc(b.ket)}" maxlength="150"></label></div></div>`;
+const ringkasBarang_ = b => `<div class="inv"><div class="grow"><b>${esc(b.nama)}</b>${b.ket ? `<div class="small muted">${esc(b.ket)}</div>` : ''}</div>
+  <div class="row" style="gap:6px">${KONDISI.filter(k => +b[k[0]]).map(k => `<span class="badge ${{ baik: 'ok', ringan: 'warn', berat: 'bad' }[k[0]]}">${+b[k[0]]} ${k[1].toLowerCase()}</span>`).join('') || '<span class="small muted">Jumlah belum diisi</span>'}</div></div>`;
+const inventaris_ = w => w.d.info.inventaris || [];
+/* Tampil sebagai ringkasan; kotak isian hanya muncul saat Ubah (S.invUbah) dan untuk barang yang baru ditambahkan (#barangBaru). */
 function waliBarang_(w){
-  const list = w.d.info.inventaris || [];
-  return `<div class="card"><h2>Inventaris kelas</h2><p class="muted small" style="margin:0">Tulis jumlah barang menurut kondisinya. Jumlah seluruhnya dihitung otomatis di laporan.</p>
-      <div class="row" style="margin-top:12px"><button class="btn sm" onclick="aksiWali.tambahBarang([''])">+ Barang</button><button class="btn sec sm" onclick="aksiWali.tambahBarang(BARANG_UMUM)">Tambah barang umum</button></div></div>
-    <div class="card" oninput="S.waliUbah=true"><p class="muted" id="tanpaBarang" style="margin:0" ${list.length ? 'hidden' : ''}>Belum ada barang.</p><div id="barang">${list.map(barisBarang_).join('')}</div></div>
-    <div class="savebar"><button class="btn" onclick="aksiWali.simpanBarang()">Simpan</button></div>`;
+  const list = inventaris_(w);
+  return `<div class="card"><h2>Inventaris kelas</h2><p class="muted small" style="margin:0">${list.length ? `${list.length} jenis barang, ${list.reduce((a, b) => a + jumlahBarang_(b), 0)} buah seluruhnya.` : 'Catat barang yang ada di kelas beserta jumlah menurut kondisinya.'}</p></div>
+    <div class="card" oninput="S.waliUbah=true"><p class="muted" id="tanpaBarang" style="margin:0" ${list.length ? 'hidden' : ''}>Belum ada barang.</p>
+      <div id="barang">${list.map(ringkasBarang_).join('')}</div><div id="barangBaru"></div>
+      <div class="row" style="margin-top:12px">${list.length ? '<button class="btn sec sm" id="invUbah" onclick="aksiWali.ubahBarang()">Ubah</button>' : ''}<button class="btn sec sm" onclick="aksiWali.tambahBarang([''])">+ Tambah barang</button><button class="btn sec sm" onclick="aksiWali.tambahBarang(BARANG_UMUM)">Tambah barang umum</button></div></div>
+    <div class="savebar" id="invSimpan" hidden><button class="btn sec" onclick="aksiWali.batalUbah()">Batal</button><button class="btn" onclick="aksiWali.simpanBarang()">Simpan</button></div>`;
 }
 
 /* Laporan lengkap wali kelas (Word). ttd: { kepala, nipKepala, nipWali } */
@@ -6980,7 +6987,7 @@ const aksiWali = {
     $(`[data-hari="${h}"]`).outerHTML = kartuJadwal_(h, jadwalKelas_(S.w), true);
     $('#jpSimpan').hidden = false;
   },
-  batalJadwal: () => jalan(async () => { if (await bersihAtauTanya_()) await gWali(); }),
+  batalUbah: () => jalan(async () => { if (await bersihAtauTanya_()) await gWali(); }),
   tambahJam(h, j){
     aksiWali.ubahHari(h);
     const isi = $(`[data-hari="${h}"] .jp-isi`), akhir = isi.lastElementChild;
@@ -7023,20 +7030,26 @@ const aksiWali = {
   simpanTatib: () => jalan(async () => { await simpanWali_('simpanInfoWali', { tatib: { aturan: $('#wt_aturan').value.trim(), komitmen: $('#wt_komitmen').value.trim() } }); toast('Tata tertib dan komitmen tersimpan'); await gWali(); }),
 
   /* inventaris */
-  tambahBarang(nama){
-    const ada = $$('[data-inv=nama]').map(el => el.value.trim().toLowerCase()), baru = nama.filter(n => !n || !ada.includes(n.toLowerCase()));
-    if (!baru.length) return toast('Semua barang umum sudah ada di daftar.');
-    $('#barang').insertAdjacentHTML('beforeend', baru.map(n => barisBarang_({ nama: n })).join(''));
-    $('#tanpaBarang').hidden = true; S.waliUbah = true;
-    if (nama.length === 1) $('#barang').lastElementChild.querySelector('input').focus();
+  ubahBarang(){
+    S.invUbah = true;
+    $('#barang').innerHTML = inventaris_(S.w).map(barisBarang_).join('');
+    $('#invUbah').hidden = true; $('#invSimpan').hidden = false;
   },
-  hapusBarang(el){ el.closest('.barang').remove(); $('#tanpaBarang').hidden = !!$('.barang'); S.waliUbah = true; },
+  tambahBarang(nama){
+    const ada = $$('[data-inv=nama]').map(el => el.value).concat(S.invUbah ? [] : inventaris_(S.w).map(b => b.nama)).map(n => n.trim().toLowerCase());
+    const baru = nama.filter(n => !n || !ada.includes(n.toLowerCase()));
+    if (!baru.length) return toast('Semua barang umum sudah ada di daftar.');
+    $('#barangBaru').insertAdjacentHTML('beforeend', baru.map(n => barisBarang_({ nama: n })).join(''));
+    $('#tanpaBarang').hidden = true; $('#invSimpan').hidden = false; S.waliUbah = true;
+    if (nama.length === 1) $('#barangBaru').lastElementChild.querySelector('input').focus();
+  },
+  hapusBarang(el){ el.closest('.barang').remove(); $('#tanpaBarang').hidden = !!$('.barang, .inv'); S.waliUbah = true; },
   simpanBarang: () => jalan(async () => {
-    const list = $$('.barang').map(b => {
+    const list = (S.invUbah ? [] : inventaris_(S.w)).concat($$('.barang').map(b => {
       const v = k => b.querySelector(`[data-inv=${k}]`).value.trim(), x = { nama: v('nama'), ket: v('ket') };
       KONDISI.forEach(k => { x[k[0]] = Math.min(9999, Math.max(0, Math.round(+v(k[0])) || 0)); });
       return x;
-    }).filter(x => x.nama || x.ket || jumlahBarang_(x));
+    }).filter(x => x.nama || x.ket || jumlahBarang_(x)));
     if (list.some(x => !x.nama)) throw new Error('Ada barang yang belum diberi nama.');
     await simpanWali_('simpanInfoWali', { inventaris: list }); toast('Inventaris tersimpan'); await gWali();
   }),
