@@ -375,6 +375,8 @@ details.buat[open]>summary{margin-bottom:14px}
 .mt-isi [data-b="1"]{text-indent:2em}
 .mt-isi [data-m="1"]{margin-left:1.6em}.mt-isi [data-m="2"]{margin-left:3.2em}.mt-isi [data-m="3"]{margin-left:4.8em}.mt-isi [data-m="4"]{margin-left:6.4em}
 .mt-fig>img[data-w]{max-height:none;height:auto}
+.mt-fig[data-l]{display:inline-block;vertical-align:top;margin:6px 5px;box-sizing:border-box}.mt-fig[data-l]>img{width:100%;min-height:40px;border-radius:10px}
+.mt-tulis .mt-fig[data-l]{padding:5px}.mt-fig[data-l] .mt-fig-alat{gap:4px}.mt-fig[data-l] .mt-fig-alat .btn{font-size:12px;padding:0 8px;min-height:36px;min-width:36px}.mt-fig[data-l] .mt-ukur{gap:4px;font-size:12px}.mt-fig[data-l] .mt-ukur b{min-width:32px}
 .mt-ukur{display:flex!important;align-items:center;gap:10px;width:100%;max-width:340px;margin:0 auto;font-size:14px}
 .mt-ukur input{flex:1;min-width:0;padding:0;border:0;height:32px;accent-color:var(--pri)}.mt-ukur b{min-width:44px;text-align:right}
 .mt-urut{padding:4px 16px}
@@ -5039,7 +5041,7 @@ async function dokumenMateri_(m, html){
     const k = f.querySelector('figcaption'), ket = k ? k.textContent : '';
     if (f.dataset.yt) { const url = 'https://www.youtube.com/watch?v=' + f.dataset.yt; return paragraf(`<w:r><w:t xml:space="preserve">Video: ${teksWord(ket)}${ket ? ' ' : ''}</w:t></w:r><w:fldSimple w:instr=" HYPERLINK &quot;${url}&quot; "><w:r><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr><w:t>${url}</w:t></w:r></w:fldSimple>`, null, { kiri: kiri }); }
     const u = ukuran[f.dataset.g], penuh = lebar * 635; // twip ke EMU
-    let l = f.dataset.w ? penuh * f.dataset.w / 100 : Math.min(penuh, u.l * 9525), t = l * u.t / u.l;
+    let l = f.dataset.l ? penuh : f.dataset.w ? penuh * f.dataset.w / 100 : Math.min(penuh, u.l * 9525), t = l * u.t / u.l;
     if (t > 7900000) { l *= 7900000 / t; t = 7900000; }
     l = Math.round(l); t = Math.round(t); const no = u.n + 1;
     return paragraf(`<w:r><w:drawing><wp:inline xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${l}" cy="${t}"/><wp:docPr id="${no}" name="Gambar ${no}" descr="${teksWord(ket)}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${no}" name="g${u.n}.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdG${u.n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${l}" cy="${t}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`, null, { rata: 'tengah', sesudah: ket ? 40 : 160, lengket: !!ket }) +
@@ -5083,7 +5085,21 @@ async function dokumenMateri_(m, html){
       baris.map(b => { const kurang = kolom - b.reduce((a, s) => a + s.k, 0);
         return `<w:tr>${b.concat(Array.from({ length: kurang }, () => ({ k: 1 }))).map(s => `<w:tc><w:tcPr><w:tcW w:w="${w * s.k}" w:type="dxa"/>${s.k > 1 ? `<w:gridSpan w:val="${s.k}"/>` : ''}${s.lanjut ? '<w:vMerge/>' : s.mulai ? '<w:vMerge w:val="restart"/>' : ''}${s.sel && s.sel.tagName === 'TH' ? '<w:shd w:val="clear" w:color="auto" w:fill="E2EFDA"/>' : ''}</w:tcPr>${(x => /<\/w:tbl>$/.test(x) ? x + pWord_('') : x)(s.sel ? campuran(s.sel, { sesudah: 0 }, s.sel.tagName === 'TH' ? { b: 1 } : {}, w * s.k - 200) : pWord_(''))}</w:tc>`).join('')}</w:tr>`; }).join('') + '</w:tbl>' + pWord_('', { sesudah: 100 });
   };
-  return dokumenWord_([{ isi: pWord_(m.judul, { tebal: true, ukuran: 36, sesudah: 160 }) + (m.deskripsi ? pWord_(m.deskripsi, { sesudah: 200 }) : '') + [...wadah.children].map(n => blok(n, 0, LEBAR)).join('') }], media);
+  /** Gambar berjajar menjadi tabel tanpa garis, satu tabel untuk tiap baris gambar. */
+  const susun = isi => {
+    let hasil = '', baris = [], w = 0;
+    const tutup = () => {
+      if (baris.length) hasil += `<w:tbl><w:tblPr><w:tblW w:w="${baris.reduce((a, f) => a + Math.floor(LEBAR * f.dataset.w / 100), 0)}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="60" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${baris.map(f => `<w:gridCol w:w="${Math.floor(LEBAR * f.dataset.w / 100)}"/>`).join('')}</w:tblGrid><w:tr>${baris.map(f => { const x = Math.floor(LEBAR * f.dataset.w / 100); return `<w:tc><w:tcPr><w:tcW w:w="${x}" w:type="dxa"/></w:tcPr>${figur(f, 0, x - 120)}</w:tc>`; }).join('')}</w:tr></w:tbl>` + pWord_('', { sesudah: 0 });
+      baris = []; w = 0;
+    };
+    isi.forEach(n => {
+      if (!n.dataset.l) { tutup(); hasil += blok(n, 0, LEBAR); return; }
+      if (w + +n.dataset.w > 100) tutup();
+      baris.push(n); w += +n.dataset.w;
+    });
+    tutup(); return hasil;
+  };
+  return dokumenWord_([{ isi: pWord_(m.judul, { tebal: true, ukuran: 36, sesudah: 160 }) + (m.deskripsi ? pWord_(m.deskripsi, { sesudah: 200 }) : '') + susun([...wadah.children]) }], media);
 }
 /* --- File Excel Laporan Tukin, mengikuti format laporan kinerja PPPK Kemenag (dua lembar, kertas legal) --- */
 /** a: hasil aturTukin_; r: hasil susunTukin_; tglTtd: "YYYY-MM-DD" */
@@ -7308,6 +7324,7 @@ function bersihIsi_(html){
     if (/^[\w-]{1,64}$/.test(n.dataset.g || '')) {
       f.dataset.g = n.dataset.g;
       if (/^[1-9]\d$/.test(n.dataset.w || '')) f.dataset.w = n.dataset.w; // lebar gambar dalam persen
+      if (n.dataset.l === '1' && f.dataset.w) f.dataset.l = '1'; // berjajar dengan gambar di sebelahnya
     }
     else if (/^[\w-]{11}$/.test(n.dataset.yt || '')) {
       f.dataset.yt = n.dataset.yt;
@@ -7411,10 +7428,10 @@ function hiasFigur_(wadah, sunting){
   wadah.querySelectorAll('figure').forEach(f => {
     if (f.classList.contains('mt-fig')) return;
     const k = f.querySelector('figcaption'), teks = k ? k.textContent.trim() : '', d = f.dataset;
-    f.className = 'mt-fig';
-    f.innerHTML = (d.g ? `<img data-gbrm="${esc(d.g)}" alt="${esc(teks || 'Gambar materi')}" ${sunting ? '' : 'onclick="perbesarGambar_(this, \'Gambar materi\')"'}${+d.w ? ` data-w style="width:${+d.w}%"` : ''}>` : isiVideo_({ id: d.yt, mulai: +d.t || 0, tegak: !!d.p }))
+    f.className = 'mt-fig'; f.style.width = d.l ? `calc(${+d.w}% - 10px)` : '';
+    f.innerHTML = (d.g ? `<img data-gbrm="${esc(d.g)}" alt="${esc(teks || 'Gambar materi')}" ${sunting ? '' : 'onclick="perbesarGambar_(this, \'Gambar materi\')"'}${+d.w && !d.l ? ` data-w style="width:${+d.w}%"` : ''}>` : isiVideo_({ id: d.yt, mulai: +d.t || 0, tegak: !!d.p }))
       + (teks ? `<figcaption>${esc(teks)}</figcaption>` : '')
-      + (sunting ? `<div class="mt-fig-alat">${d.g ? `<label class="mt-ukur">Ukuran<input type="range" min="20" max="100" step="5" value="${+d.w || 100}" aria-label="Ukuran gambar" oninput="act.ukurFigur(this)"><b>${+d.w || 100}%</b></label>` : ''}${[['naik', '↑', 'Pindah ke atas'], ['turun', '↓', 'Pindah ke bawah'], ['ket', 'Keterangan', ''], ['hapus', 'Hapus', '']].map(x =>
+      + (sunting ? `<div class="mt-fig-alat">${d.g ? `<label class="mt-ukur">${d.l ? '' : 'Ukuran'}<input type="range" min="20" max="100" step="${d.l ? 1 : 5}" value="${+d.w || 100}" aria-label="Ukuran gambar" oninput="act.ukurFigur(this)"><b>${+d.w || 100}%</b></label>` : ''}${[...(d.l ? [['naik', '←', 'Pindah ke kiri'], ['turun', '→', 'Pindah ke kanan'], ['pisah', 'Pisahkan', '']] : [['naik', '↑', 'Pindah ke atas'], ['turun', '↓', 'Pindah ke bawah'], ...(d.g ? [['jajar', 'Sejajarkan', '']] : [])]), ['ket', d.l ? 'Teks' : 'Keterangan', d.l ? 'Keterangan' : ''], ['hapus', 'Hapus', '']].map(x =>
           `<button type="button" class="btn ${x[0] === 'hapus' ? 'danger' : 'sec'} sm" ${x[2] ? `aria-label="${x[2]}"` : ''} onclick="act.aturFigur(this,'${x[0]}')">${x[1]}</button>`).join('')}</div>` : '');
     if (sunting) f.contentEditable = 'false';
   });
@@ -7734,6 +7751,28 @@ function sisipFigur_(fig, sesudah){
   act.ketikMateri();
   return fig;
 }
+/** Menggambar ulang satu gambar atau video di editor setelah tandanya berubah. */
+function segarkanFigur_(f, teks){
+  const k = f.querySelector('figcaption');
+  if (teks === undefined) teks = k ? k.textContent : '';
+  f.innerHTML = ''; f.className = '';
+  if (teks) { const c = document.createElement('figcaption'); c.textContent = teks; f.append(c); }
+}
+/** Semua gambar yang berjajar dengan f. */
+function jajaran_(f){
+  const isi = [f], jajar = x => x && x.tagName === 'FIGURE' && x.dataset.l;
+  while (jajar(isi[0].previousElementSibling)) isi.unshift(isi[0].previousElementSibling);
+  while (jajar(isi[isi.length - 1].nextElementSibling)) isi.push(isi[isi.length - 1].nextElementSibling);
+  return isi;
+}
+/** Lebar gambar berjajar dibagi rata: dua atau empat gambar 2 per baris, selain itu 3 per baris. Gambar yang tinggal sendiri kembali biasa. */
+function bagiJajar_(isi){
+  isi.forEach(f => {
+    if (isi.length > 1) { f.dataset.l = '1'; f.dataset.w = isi.length === 2 || isi.length === 4 ? 50 : 33; } else { delete f.dataset.l; delete f.dataset.w; }
+    segarkanFigur_(f);
+  });
+  hiasFigur_($('#mtIsi'), true);
+}
 function sisipVideo_(v, ket){
   const f = document.createElement('figure');
   f.dataset.yt = v.id; if (v.mulai) f.dataset.t = v.mulai; if (v.tegak) f.dataset.p = '1';
@@ -7742,7 +7781,7 @@ function sisipVideo_(v, ket){
 }
 const sisipBerkas_ = daftar => jalan(async () => {
   const ini = S.tulis, st = $('#mtStatus');
-  let akhir = null;
+  let akhir = null; const baru = [];
   ini.unggah = true; $('#mtSimpan').disabled = true;
   try {
     for (let i = 0; i < daftar.length; i++) {
@@ -7751,7 +7790,8 @@ const sisipBerkas_ = daftar => jalan(async () => {
       if (S.tulis !== ini || !$('#mtIsi')) return;
       GBR_SOAL[id] = d;
       const f = document.createElement('figure'); f.dataset.g = id;
-      akhir = sisipFigur_(f, akhir);
+      akhir = sisipFigur_(f, akhir); baru.push(f);
+      if (baru.length > 1) { baru.forEach(x => { x.dataset.l = '1'; }); bagiJajar_(jajaran_(f)); act.ketikMateri(); } // dipilih sekaligus: langsung berjajar
     }
   } finally { ini.unggah = false; if (S.tulis === ini && $('#mtSimpan')) { $('#mtSimpan').disabled = false; if (/^Memasukkan/.test(st.textContent)) st.textContent = ''; } }
 });
@@ -11544,6 +11584,12 @@ const act = {
   pilihJarak(s){ kembaliKeTeks_(); catatMundur_(); blokTerpilih_().forEach(b => { if (s.value) b.dataset.j = s.value; else delete b.dataset.j; }); act.ketikMateri(); },
   ukurFigur(i){
     const f = i.closest('figure'), img = f.querySelector('img');
+    if (f.dataset.l) {
+      const lain = jajaran_(f).filter(x => x !== f), atur = (x, v) => { x.dataset.w = v; x.style.width = `calc(${v}% - 10px)`; const r = x.querySelector('.mt-ukur input'); r.value = v; r.nextElementSibling.textContent = v + '%'; };
+      let v = Math.min(99, +i.value);
+      if (lain.length < 3) { v = Math.min(v, 100 - 20 * lain.length); const sisa = Math.floor((100 - v) / lain.length); lain.forEach(x => { if (+x.dataset.w > sisa) atur(x, sisa); }); } // tetap muat satu baris
+      atur(f, v); return act.ketikMateri();
+    }
     if (i.value === '100') delete f.dataset.w; else f.dataset.w = i.value;
     img.dataset.w = ''; img.style.width = i.value + '%'; i.nextElementSibling.textContent = i.value + '%';
     act.ketikMateri();
@@ -11588,15 +11634,23 @@ const act = {
   }),
   aturFigur: (btn, aksi) => jalan(async () => {
     const f = btn.closest('figure'); catatMundur_();
-    if (aksi === 'hapus') f.remove();
+    const baris = f.dataset.l ? jajaran_(f) : [f], lain = baris.filter(x => x !== f), ujung = baris[baris.length - 1];
+    if (aksi === 'hapus') { f.remove(); if (lain.length) bagiJajar_(lain); }
+    else if (aksi === 'pisah') { ujung.after(f); bagiJajar_([f]); if (lain.length) bagiJajar_(lain); }
+    else if (aksi === 'jajar') {
+      const cari = arah => { let x = f[arah]; const lewat = []; while (x && x.tagName === 'P' && !x.textContent.trim() && !x.querySelector('figure')) { lewat.push(x); x = x[arah]; } return x && x.tagName === 'FIGURE' && x.dataset.g ? { x: x, lewat: lewat } : null; };
+      const t = cari('previousElementSibling') || cari('nextElementSibling');
+      if (!t) return toast('Letakkan gambar ini tepat di atas atau di bawah gambar lain dulu, lalu tekan Sejajarkan.');
+      t.lewat.forEach(p => p.remove()); f.dataset.l = t.x.dataset.l = '1'; bagiJajar_(jajaran_(f));
+    }
+    else if (f.dataset.l && aksi === 'naik' && f === baris[0]) { if (f.previousElementSibling) ujung.after(f.previousElementSibling); } // di ujung: seluruh baris yang pindah
+    else if (f.dataset.l && aksi === 'turun' && f === ujung) { if (f.nextElementSibling) baris[0].before(f.nextElementSibling); }
     else if (aksi === 'naik') { if (f.previousElementSibling) f.previousElementSibling.before(f); }
     else if (aksi === 'turun') { if (f.nextElementSibling) f.nextElementSibling.after(f); }
     else {
       const lama = f.querySelector('figcaption'); let teks = '';
       if (!await dialogIsi_('Keterangan', `<div class="form"><label>Keterangan di bawah ${f.dataset.g ? 'gambar' : 'video'}<input id="mkKet" maxlength="300" value="${esc(lama ? lama.textContent : '')}"></label></div>`, () => { teks = $('#mkKet').value.trim(); }, 'Simpan', () => $('#mkKet').focus())) return;
-      f.innerHTML = ''; f.className = '';
-      if (teks) { const k = document.createElement('figcaption'); k.textContent = teks; f.append(k); }
-      hiasFigur_($('#mtIsi'), true);
+      segarkanFigur_(f, teks); hiasFigur_($('#mtIsi'), true);
     }
     if (aksi === 'naik' || aksi === 'turun') f.scrollIntoView({ block: 'center' });
     act.ketikMateri();
