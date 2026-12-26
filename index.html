@@ -1241,6 +1241,11 @@ body[data-tema=terarium] .pg-guru,.tr-kaca{z-index:1}
 .jpr-jam{grid-row:span 2;font-weight:800;color:var(--pri);font-variant-numeric:tabular-nums;white-space:nowrap}.jpr-jam small{display:block;font-size:12px;font-weight:600;color:var(--muted)}.jpr-guru{font-size:14px;color:var(--muted)}
 @container (min-width:480px){.jpr{grid-template-columns:120px 1fr 1fr}.jpr-jam{grid-row:auto}.jpr-guru{font-size:15px}}
 @media(min-width:900px){.tab-wali{flex-wrap:wrap}}
+.inv{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:11px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.inv:last-child{border:0}.inv .grow{min-width:140px}
+#barangBaru:not(:empty){border-top:1px solid var(--line);padding-top:12px}
+.bina{container-type:inline-size}.bina h3{margin:0}
+.bina-b{display:grid;gap:6px 18px;padding:13px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.bina-b:last-child{border:0}.bina-b p{margin:4px 0 0;white-space:pre-line}.bina-tl{font-size:14px}.bina-tl>b{display:block;font-size:12px;color:var(--muted)}
+@container (min-width:560px){.bina-b{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 106px;align-items:start}.bina-st{text-align:right}.bina-b>.row{grid-column:1/-1}}
 .barang{padding:12px 0;border-bottom:1px solid var(--line)}.barang:first-child{padding-top:0}.barang:last-child{border:0;padding-bottom:0}
 .barang-isi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.barang-isi label{margin:0;font-size:12px}.ket-b{grid-column:1/-1}
 @media(min-width:760px){.barang-isi{grid-template-columns:repeat(3,110px) 1fr}.ket-b{grid-column:auto}}
@@ -4830,7 +4835,8 @@ function kembali_(){
   if ($('#bankSoal') && S.bank.editor) return act.bankBatal();
   if ($('#edSoal') && S.soalTugas.draf) return pindah_(() => act.buatSoal());
   if ($('#edSoal') && S.soalTugas.jenis !== 'latihan') return pindah_(() => act.pantau(S.soalTugas.id));
-  if ($('.grid-jp') && S.jpHari.length) return aksiWali.batalJadwal();
+  if (($('.grid-jp') && S.jpHari.length) || $('#invSimpan:not([hidden])')) return aksiWali.batalUbah();
+  if ($('#bina') && S.binaUbah) return aksiWali.ubahBina('');
   if (TEMPAT.endsWith('/')) return go(TEMPAT.slice(0, -1));
   history.back();
 }
@@ -5418,7 +5424,7 @@ function keluar(diam, yakin){
 }
 function go(tab, yakin, mundur){
   if (!yakin && adaUbah_()) return pindah_(() => go(tab, true));
-  S.waliUbah = false; S.aturBuka = {};
+  S.waliUbah = false; S.binaUbah = ''; S.aturBuka = {};
   const kini = semesterKini_();
   if (kini !== S.semKini){ SEMESTER_AKTIF = S.semKini = kini; S.g = null; tampilSemester(); } // aplikasi masih terbuka saat semester berganti
   tinggalkanUjian_(); modeUjian_(false);
@@ -6361,7 +6367,7 @@ const salamWA_ = s => `Assalamu'alaikum Bapak/Ibu orang tua/wali dari ${s.nama}.
 
 async function gWali(){
   const t = S.user.token;
-  S.waliUbah = false; S.jpHari = [];
+  S.waliUbah = false; S.jpHari = []; S.invUbah = false;
   let w;
   try { [S.g, w] = await Promise.all([call('guruData', t), call('dataWali', t)]); }
   catch(e){
@@ -6540,16 +6546,29 @@ function waliSiswa_(w){
         <div class="row" style="margin-left:auto">${tombolWA_(s, salamWA_(s))}<button class="btn sec sm" onclick="aksiWali.biodata('${s.id}')">${kurang === wajib.length ? 'Isi data' : 'Lihat / ubah'}</button></div></li>`; }).join('')}</ul></div>`;
 }
 
+/* Tiga daftar terpisah: [kunci, judul, jenis yang masuk, tombol tambah, jenis awal]. Jenis di luar prestasi dan pelanggaran masuk ke daftar terakhir. */
+const BAGIAN_BINA = [['prestasi', 'Prestasi', j => j === 'Prestasi', '+ Tambah prestasi', 'Prestasi'], ['langgar', 'Pelanggaran', j => j === 'Pelanggaran', '+ Tambah pelanggaran', 'Pelanggaran'],
+  ['lain', 'Konseling & pembinaan lain', j => j !== 'Prestasi' && j !== 'Pelanggaran', '+ Tambah catatan', 'Konseling']];
+const statusBina_ = c => c.selesai ? 'Selesai' : 'Masih proses';
+function barisBina_(w, c, lain, ubah){
+  return `<div class="bina-b"><div><b>${esc((w.siswa.find(s => s.id === c.idSiswa) || {}).nama || '-')}</b><div class="small muted">${lain ? esc(c.jenis) + ' · ' : ''}${tglHari(c.tanggal)}</div><p>${esc(c.uraian)}</p></div>
+    <div class="bina-tl"><b>Tindak lanjut</b>${c.tindakLanjut ? `<span style="white-space:pre-line">${esc(c.tindakLanjut)}</span>` : '<span class="muted">Belum diisi</span>'}</div>
+    <div class="bina-st"><span class="badge ${c.selesai ? 'ok' : 'warn'}">${statusBina_(c)}</span></div>
+    ${ubah ? `<div class="row">${c.selesai ? '' : `<button class="btn ok sm" onclick="aksiWali.selesai('${c.id}')">Tandai selesai</button>`}<button class="btn sec sm" onclick="aksiWali.bina('','${c.id}')">Edit</button><button class="btn danger sm" onclick="aksiWali.hapusBina('${c.id}')">Hapus</button></div>` : ''}</div>`;
+}
+/* Edit dan Hapus hanya muncul di daftar yang sedang diubah (S.binaUbah = kunci daftar). */
+function daftarBina_(w){
+  const semua = w.d.catatan.filter(c => semesterDari_(c.tanggal) === SEMESTER_AKTIF);
+  return BAGIAN_BINA.map(([k, judul, masuk, tambah, jenis]) => {
+    const list = semua.filter(c => masuk(c.jenis)), ubah = S.binaUbah === k && list.length > 0;
+    return `<div class="card bina" data-bina="${k}"><div class="item-head"><h3>${esc(judul)}</h3><span class="small muted">${ubah ? 'Sedang diubah' : list.length ? list.length + ' catatan' : ''}</span></div>
+      <div>${list.map(c => barisBina_(w, c, k === 'lain', ubah)).join('') || '<p class="small muted" style="margin:10px 0 0">Belum ada catatan di semester ini.</p>'}</div>
+      <div class="row" style="margin-top:12px">${list.length ? `<button class="btn ${ubah ? '' : 'sec '}sm" onclick="aksiWali.ubahBina('${ubah ? '' : k}')">${ubah ? 'Selesai mengubah' : 'Ubah'}</button>` : ''}<button class="btn sec sm" onclick="aksiWali.bina('', '', '${jenis}')">${tambah}</button></div></div>`;
+  }).join('');
+}
 function waliBina_(w){
-  const nama = id => (w.siswa.find(s => s.id === id) || {}).nama || '-';
-  const list = w.d.catatan.filter(c => semesterDari_(c.tanggal) === SEMESTER_AKTIF);
-  return `<div class="card"><div class="item-head"><div><h2>Buku pembinaan</h2><p class="muted small" style="margin:0">Konseling, panggilan orang tua, kunjungan rumah, pelanggaran, dan prestasi. Tidak terlihat oleh siswa.</p></div>
-      <div class="row"><button class="btn sm" onclick="aksiWali.bina('')">+ Catatan</button><button class="btn ok sm" onclick="aksiWali.bina('', '', 'Prestasi')">+ Prestasi</button></div></div></div>
-    ${list.length ? list.map(c => `<div class="card item"><div class="item-head"><div><b>${esc(nama(c.idSiswa))}</b><div class="small muted">${tglHari(c.tanggal)}</div></div>
-        <div class="badges" style="margin:0;justify-content:flex-end"><span class="badge pri">${esc(c.jenis)}</span><span class="badge ${c.selesai ? 'ok' : 'warn'}">${c.selesai ? 'Selesai' : 'Berjalan'}</span></div></div>
-      <p class="pre">${esc(c.uraian)}</p>${c.tindakLanjut ? `<div class="komentar"><b>Tindak lanjut:</b> ${esc(c.tindakLanjut)}</div>` : ''}
-      <div class="row">${c.selesai ? '' : `<button class="btn ok sm" onclick="aksiWali.selesai('${c.id}')">Tandai selesai</button>`}<button class="btn sec sm" onclick="aksiWali.bina('','${c.id}')">Edit</button><button class="btn danger sm" onclick="aksiWali.hapusBina('${c.id}')">Hapus</button></div></div>`).join('')
-      : '<p class="muted">Belum ada catatan pembinaan di semester ini.</p>'}`;
+  return `<div class="card"><h2>Buku pembinaan & prestasi</h2><p class="muted small" style="margin:0">Prestasi, pelanggaran, konseling, panggilan orang tua, dan kunjungan rumah. Tidak terlihat oleh siswa.</p></div>
+    <div id="bina">${daftarBina_(w)}</div>`;
 }
 
 function waliStruktur_(w){
@@ -6634,7 +6653,7 @@ function waliJadwal_(w){
   return `<div class="card"><h2>Jadwal pelajaran kelas</h2><p class="muted small" style="margin:0">Jadwal semua mata pelajaran ${esc(w.kelas.nama)} di semester ${esc(namaSemester_(SEMESTER_AKTIF))}. Istirahat dan upacara juga bisa ditulis di sini.</p>
       <div class="row" style="margin-top:12px"><button class="btn sec sm" onclick="aksiWali.ambilJadwal()">Ambil dari jadwal mengajar saya</button></div></div>
     <div class="grid-jp" oninput="S.waliUbah=true">${[1, 2, 3, 4, 5, 6].map(h => kartuJadwal_(h, list)).join('')}</div>
-    <div class="savebar" id="jpSimpan" hidden><button class="btn sec" onclick="aksiWali.batalJadwal()">Batal</button><button class="btn" onclick="aksiWali.simpanJadwalKelas()">Simpan</button></div>`;
+    <div class="savebar" id="jpSimpan" hidden><button class="btn sec" onclick="aksiWali.batalUbah()">Batal</button><button class="btn" onclick="aksiWali.simpanJadwalKelas()">Simpan</button></div>`;
 }
 
 const CONTOH_TATIB = {
@@ -6656,12 +6675,17 @@ const KONDISI = [['baik', 'Baik'], ['ringan', 'Rusak ringan'], ['berat', 'Rusak 
 const jumlahBarang_ = b => KONDISI.reduce((a, k) => a + (+b[k[0]] || 0), 0);
 const barisBarang_ = b => `<div class="barang"><div class="row" style="flex-wrap:nowrap"><input data-inv="nama" class="grow" value="${esc(b.nama)}" maxlength="100" placeholder="Nama barang" aria-label="Nama barang"><button class="btn danger sm" onclick="aksiWali.hapusBarang(this)">Hapus</button></div>
   <div class="barang-isi">${KONDISI.map(k => `<label>${k[1]}<input data-inv="${k[0]}" type="number" min="0" max="9999" inputmode="numeric" value="${+b[k[0]] || 0}"></label>`).join('')}<label class="ket-b">Keterangan<input data-inv="ket" value="${esc(b.ket)}" maxlength="150"></label></div></div>`;
+const ringkasBarang_ = b => `<div class="inv"><div class="grow"><b>${esc(b.nama)}</b>${b.ket ? `<div class="small muted">${esc(b.ket)}</div>` : ''}</div>
+  <div class="row" style="gap:6px">${KONDISI.filter(k => +b[k[0]]).map(k => `<span class="badge ${{ baik: 'ok', ringan: 'warn', berat: 'bad' }[k[0]]}">${+b[k[0]]} ${k[1].toLowerCase()}</span>`).join('') || '<span class="small muted">Jumlah belum diisi</span>'}</div></div>`;
+const inventaris_ = w => w.d.info.inventaris || [];
+/* Tampil sebagai ringkasan; kotak isian hanya muncul saat Ubah (S.invUbah) dan untuk barang yang baru ditambahkan (#barangBaru). */
 function waliBarang_(w){
-  const list = w.d.info.inventaris || [];
-  return `<div class="card"><h2>Inventaris kelas</h2><p class="muted small" style="margin:0">Tulis jumlah barang menurut kondisinya. Jumlah seluruhnya dihitung otomatis di laporan.</p>
-      <div class="row" style="margin-top:12px"><button class="btn sm" onclick="aksiWali.tambahBarang([''])">+ Barang</button><button class="btn sec sm" onclick="aksiWali.tambahBarang(BARANG_UMUM)">Tambah barang umum</button></div></div>
-    <div class="card" oninput="S.waliUbah=true"><p class="muted" id="tanpaBarang" style="margin:0" ${list.length ? 'hidden' : ''}>Belum ada barang.</p><div id="barang">${list.map(barisBarang_).join('')}</div></div>
-    <div class="savebar"><button class="btn" onclick="aksiWali.simpanBarang()">Simpan</button></div>`;
+  const list = inventaris_(w);
+  return `<div class="card"><h2>Inventaris kelas</h2><p class="muted small" style="margin:0">${list.length ? `${list.length} jenis barang, ${list.reduce((a, b) => a + jumlahBarang_(b), 0)} buah seluruhnya.` : 'Catat barang yang ada di kelas beserta jumlah menurut kondisinya.'}</p></div>
+    <div class="card" oninput="S.waliUbah=true"><p class="muted" id="tanpaBarang" style="margin:0" ${list.length ? 'hidden' : ''}>Belum ada barang.</p>
+      <div id="barang">${list.map(ringkasBarang_).join('')}</div><div id="barangBaru"></div>
+      <div class="row" style="margin-top:12px">${list.length ? '<button class="btn sec sm" id="invUbah" onclick="aksiWali.ubahBarang()">Ubah</button>' : ''}<button class="btn sec sm" onclick="aksiWali.tambahBarang([''])">+ Tambah barang</button><button class="btn sec sm" onclick="aksiWali.tambahBarang(BARANG_UMUM)">Tambah barang umum</button></div></div>
+    <div class="savebar" id="invSimpan" hidden><button class="btn sec" onclick="aksiWali.batalUbah()">Batal</button><button class="btn" onclick="aksiWali.simpanBarang()">Simpan</button></div>`;
 }
 
 /* Laporan lengkap wali kelas (Word). ttd: { kepala, nipKepala, nipWali } */
@@ -6723,7 +6747,7 @@ function laporanWali_(w, ttd){
     jurnalIni.map((j, i) => [i + 1, tglHari(j.tanggal), j.kegiatan, j.keterangan]), 'Belum ada kegiatan yang dicatat pada semester ini.');
 
   const bina = judul('Pembinaan Siswa') + tabel([['No', 560, 1], ['Tanggal', 1900], ['Nama', 2500], ['Jenis', 1700], ['Uraian', 3700], ['Tindak lanjut', 3010], ['Status', 1200, 1]],
-    binaIni.map((c, i) => [i + 1, tgl(c.tanggal), nama(c.idSiswa), c.jenis, c.uraian, c.tindakLanjut, c.selesai ? 'Selesai' : 'Berjalan']), 'Belum ada catatan pembinaan pada semester ini.') +
+    binaIni.map((c, i) => [i + 1, tgl(c.tanggal), nama(c.idSiswa), c.jenis, c.uraian, c.tindakLanjut, statusBina_(c)]), 'Belum ada catatan pembinaan pada semester ini.') +
     judul('Prestasi Siswa') + tabel([['No', 560, 1], ['Tanggal', 2100], ['Nama', 3200], ['Prestasi', 5310], ['Keterangan', 3400]],
       prestasiIni.map((c, i) => [i + 1, tgl(c.tanggal), nama(c.idSiswa), c.uraian, c.tindakLanjut]), 'Belum ada prestasi yang dicatat pada semester ini.');
 
@@ -6789,7 +6813,7 @@ const lembarWali_ = {
     return [['No', 'NISN', 'Nama'].concat(kolom.map(b => b[1]))].concat(w.siswa.map((s, i) => [i + 1, s.nis, s.nama].concat(kolom.map(b => s.bio[b[0]] || '')))); },
   // rekap manual hanya punya jumlah satu semester, jadi tanpa kolom per tanggal
   hadir: w => [['No', 'NISN', 'Nama', 'Hadir', 'Izin', 'Sakit', 'Alpa', '% Hadir'].concat(w.manual ? [] : w.hari)].concat(w.siswa.map((s, i) => [i + 1, s.nis, s.nama, s.H, s.I, s.S, s.A, s.persen == null ? '' : s.persen].concat((w.manual ? [] : w.hari).map(t => (w.d.harian[t][s.id] || { s: 'H' }).s)))),
-  bina: w => [['Tanggal', 'Nama', 'Jenis', 'Uraian', 'Tindak lanjut', 'Status']].concat(w.d.catatan.filter(c => semesterDari_(c.tanggal) === SEMESTER_AKTIF).slice().reverse().map(c => [c.tanggal, (w.siswa.find(s => s.id === c.idSiswa) || {}).nama || '', c.jenis, c.uraian, c.tindakLanjut, c.selesai ? 'Selesai' : 'Berjalan'])),
+  bina: w => [['Tanggal', 'Nama', 'Jenis', 'Uraian', 'Tindak lanjut', 'Status']].concat(w.d.catatan.filter(c => semesterDari_(c.tanggal) === SEMESTER_AKTIF).slice().reverse().map(c => [c.tanggal, (w.siswa.find(s => s.id === c.idSiswa) || {}).nama || '', c.jenis, c.uraian, c.tindakLanjut, statusBina_(c)])),
   jurnal: w => [['Hari, tanggal', 'Kegiatan wali kelas', 'Keterangan']].concat(jurnalWali_(w).map(j => [tglHari(j.tanggal), j.kegiatan, j.keterangan])),
   denah: w => { const d = denahKelas_(w), n = d.kolom * d.isi;
     return [['Papan tulis (depan kelas)']].concat(Array.from({ length: d.baris }, (x, r) => Array.from({ length: n }, (y, k) => (w.siswa.find(s => s.id === d.kursi[r + '-' + k]) || {}).nama || ''))); },
@@ -6802,7 +6826,7 @@ const lembarWali_ = {
 const namaFileWali_ = awal => `${awal} ${S.w.kelas.nama} ${namaSemester_(SEMESTER_AKTIF)}`;
 
 const aksiWali = {
-  tab: t => jalan(async () => { if (!await bolehPindah_()) return; S.waliTab = t; await gWali(); window.scrollTo(0, 0); }),
+  tab: t => jalan(async () => { if (!await bolehPindah_()) return; S.waliTab = t; S.binaUbah = ''; await gWali(); window.scrollTo(0, 0); }),
   pilih: id => jalan(async () => { await simpanWali_('aturWali', id); S.waliTab = 'ringkas'; toast('Kelas perwalian tersimpan'); await gWali(); }),
   ganti: () => jalan(async () => {
     const ok = await modal('Ganti kelas perwalian', `<label>Kelas<select id="wKelas">${kelasUtama_().map(k => `<option value="${k.id}" ${k.id === S.w.kelas.id ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}<option value="">Saya tidak lagi menjadi wali kelas</option></select></label>
@@ -6877,9 +6901,10 @@ const aksiWali = {
   }),
 
   /* pembinaan */
+  ubahBina(k){ S.binaUbah = k; $('#bina').innerHTML = daftarBina_(S.w); },
   bina: (idSiswa, idCatatan, jenis) => jalan(() => {
     const c = idCatatan ? S.w.d.catatan.find(x => x.id === idCatatan) : { idSiswa: idSiswa, tanggal: hariIni(), jenis: jenis || JENIS_BINA[0], uraian: '', tindakLanjut: '', selesai: jenis === 'Prestasi' };
-    return dialogWali_(idCatatan ? 'Edit catatan' : jenis === 'Prestasi' ? 'Prestasi siswa' : 'Catatan pembinaan', `<div class="form">
+    return dialogWali_(idCatatan ? 'Edit catatan' : jenis === 'Prestasi' ? 'Prestasi siswa' : jenis === 'Pelanggaran' ? 'Pelanggaran siswa' : 'Catatan pembinaan', `<div class="form">
       <label>Siswa<select id="wbSiswa"><option value="">Pilih siswa</option>${S.w.siswa.map(s => `<option value="${s.id}" ${s.id === c.idSiswa ? 'selected' : ''}>${esc(s.nama)}</option>`).join('')}</select></label>
       <div class="dua-kol"><label>Jenis<select id="wbJenis">${JENIS_BINA.map(j => `<option ${j === c.jenis ? 'selected' : ''}>${j}</option>`).join('')}</select></label><label>Tanggal<input id="wbTgl" type="date" value="${esc(c.tanggal)}"></label></div>
       <label>Uraian<textarea id="wbUraian" rows="3" ${jenis === 'Prestasi' ? 'placeholder="Misalnya: Juara 1 lomba pidato tingkat kabupaten"' : ''}>${esc(c.uraian)}</textarea></label><label>Tindak lanjut (opsional)<textarea id="wbTL" rows="2">${esc(c.tindakLanjut)}</textarea></label>
@@ -6981,7 +7006,7 @@ const aksiWali = {
     $(`[data-hari="${h}"]`).outerHTML = kartuJadwal_(h, jadwalKelas_(S.w), true);
     $('#jpSimpan').hidden = false;
   },
-  batalJadwal: () => jalan(async () => { if (await bersihAtauTanya_()) await gWali(); }),
+  batalUbah: () => jalan(async () => { if (await bersihAtauTanya_()) await gWali(); }),
   tambahJam(h, j){
     aksiWali.ubahHari(h);
     const isi = $(`[data-hari="${h}"] .jp-isi`), akhir = isi.lastElementChild;
@@ -7024,20 +7049,26 @@ const aksiWali = {
   simpanTatib: () => jalan(async () => { await simpanWali_('simpanInfoWali', { tatib: { aturan: $('#wt_aturan').value.trim(), komitmen: $('#wt_komitmen').value.trim() } }); toast('Tata tertib dan komitmen tersimpan'); await gWali(); }),
 
   /* inventaris */
-  tambahBarang(nama){
-    const ada = $$('[data-inv=nama]').map(el => el.value.trim().toLowerCase()), baru = nama.filter(n => !n || !ada.includes(n.toLowerCase()));
-    if (!baru.length) return toast('Semua barang umum sudah ada di daftar.');
-    $('#barang').insertAdjacentHTML('beforeend', baru.map(n => barisBarang_({ nama: n })).join(''));
-    $('#tanpaBarang').hidden = true; S.waliUbah = true;
-    if (nama.length === 1) $('#barang').lastElementChild.querySelector('input').focus();
+  ubahBarang(){
+    S.invUbah = true;
+    $('#barang').innerHTML = inventaris_(S.w).map(barisBarang_).join('');
+    $('#invUbah').hidden = true; $('#invSimpan').hidden = false;
   },
-  hapusBarang(el){ el.closest('.barang').remove(); $('#tanpaBarang').hidden = !!$('.barang'); S.waliUbah = true; },
+  tambahBarang(nama){
+    const ada = $$('[data-inv=nama]').map(el => el.value).concat(S.invUbah ? [] : inventaris_(S.w).map(b => b.nama)).map(n => n.trim().toLowerCase());
+    const baru = nama.filter(n => !n || !ada.includes(n.toLowerCase()));
+    if (!baru.length) return toast('Semua barang umum sudah ada di daftar.');
+    $('#barangBaru').insertAdjacentHTML('beforeend', baru.map(n => barisBarang_({ nama: n })).join(''));
+    $('#tanpaBarang').hidden = true; $('#invSimpan').hidden = false; S.waliUbah = true;
+    if (nama.length === 1) $('#barangBaru').lastElementChild.querySelector('input').focus();
+  },
+  hapusBarang(el){ el.closest('.barang').remove(); $('#tanpaBarang').hidden = !!$('.barang, .inv'); S.waliUbah = true; },
   simpanBarang: () => jalan(async () => {
-    const list = $$('.barang').map(b => {
+    const list = (S.invUbah ? [] : inventaris_(S.w)).concat($$('.barang').map(b => {
       const v = k => b.querySelector(`[data-inv=${k}]`).value.trim(), x = { nama: v('nama'), ket: v('ket') };
       KONDISI.forEach(k => { x[k[0]] = Math.min(9999, Math.max(0, Math.round(+v(k[0])) || 0)); });
       return x;
-    }).filter(x => x.nama || x.ket || jumlahBarang_(x));
+    }).filter(x => x.nama || x.ket || jumlahBarang_(x)));
     if (list.some(x => !x.nama)) throw new Error('Ada barang yang belum diberi nama.');
     await simpanWali_('simpanInfoWali', { inventaris: list }); toast('Inventaris tersimpan'); await gWali();
   }),
