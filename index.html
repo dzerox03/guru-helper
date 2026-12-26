@@ -1248,6 +1248,8 @@ body[data-tema=terarium] .pg-guru,.tr-kaca{z-index:1}
 .bina{container-type:inline-size}.bina h3{margin:0}
 .bina-b{display:grid;gap:6px 18px;padding:13px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.bina-b:last-child{border:0}.bina-b p{margin:4px 0 0;white-space:pre-line}.bina-tl{font-size:14px}.bina-tl>b{display:block;font-size:12px;color:var(--muted)}
 @container (min-width:560px){.bina-b{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 106px;align-items:start}.bina-st{text-align:right}.bina-b>.row{grid-column:1/-1}}
+.apr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:11px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.apr .grow{min-width:170px}.apr .row{margin:0}.apr-j{font-size:13px;font-weight:700;color:var(--aksen)}
+.apr-daftar{max-height:46vh;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:0 12px}.apr-daftar label{display:flex;gap:10px;align-items:center;margin:0;padding:9px 0;border-bottom:1px solid var(--line)}.apr-daftar label:last-child{border:0}.apr-daftar input{margin:0;flex:none}
 .barang{padding:12px 0;border-bottom:1px solid var(--line)}.barang:first-child{padding-top:0}.barang:last-child{border:0;padding-bottom:0}
 .barang-isi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.barang-isi label{margin:0;font-size:12px}.ket-b{grid-column:1/-1}
 @media(min-width:760px){.barang-isi{grid-template-columns:repeat(3,110px) 1fr}.ket-b{grid-column:auto}}
@@ -3691,6 +3693,89 @@ function rekapWali_(w, sem, d) {
   return { hari: hari, manual: man, dariMapel: !man && !hari.length && pertemuan > 0, siswa: siswa };
 }
 
+/* --- apresiasi siswa satu semester (dipakai mode Supabase & demo) --- */
+/** Ketepatan mengumpulkan tugas unggah dan kuis: { siswa: [{ id, tepat, lewat, awal }], tugasAwal }.
+    lewat = terlambat atau tidak mengumpulkan; awal = berapa kali pengumpul pertama (tugas unggah perorangan saja).
+    Tugas yang tidak dikumpulkan siapa pun di aplikasi, dan nilai yang diketik tanpa pengumpulan, tidak dihitung. */
+function rekapKumpul(token, idKelas) {
+  const u = auth_(token, 'guru'), k = cekKelas_(u, idKelas), kini = new Date();
+  const siswa = siswaKelas_(k.id), h = {};
+  let tugasAwal = 0;
+  siswa.forEach(function (s) { h[s.id] = { id: s.id, tepat: 0, lewat: 0, awal: 0 }; });
+  ST.rows('Tugas').filter(function (t) { return t.idKelas === k.id && dinilai_(t) && t.jenis !== 'kelas'; }).forEach(function (t) {
+    const kumpul = ST.rows('Kumpul').filter(function (x) { return x.idTugas === t.id && h[x.idSiswa]; });
+    const masuk = kumpul.filter(function (x) { return x.namaFile; });
+    if (!masuk.length) return;
+    siswa.forEach(function (s) {
+      const st = status_(t, kumpul.find(function (x) { return x.idSiswa === s.id; }));
+      if (st === 'Tepat waktu') h[s.id].tepat++;
+      else if (st === 'Terlambat' || (st === 'Belum' && new Date(t.tenggat) < kini)) h[s.id].lewat++;
+    });
+    if ((t.jenis || 'unggah') !== 'unggah' || json_(t.kelompok, null) || masuk.length < 2) return;
+    const pertama = masuk.reduce(function (a, b) { return new Date(b.waktu) < new Date(a.waktu) ? b : a; });
+    if (status_(t, pertama) === 'Tepat waktu') { tugasAwal++; h[pertama.idSiswa].awal++; }
+  });
+  return { siswa: siswa.map(function (s) { return h[s.id]; }), tugasAwal: tugasAwal };
+}
+/** Hasil hitungan tiap kategori otomatis: { kunci: { juara: [id], ket: { id: keterangan } } }.
+    siswa: hasil rekapWali_; nilai dan kumpul: satu rekap tiap mapel; satuan: 'hari' | 'pertemuan'. */
+function hitungApresiasi_(siswa, nilai, kumpul, satuan) {
+  const hasil = {}, koma = function (x) { return String(x).replace('.', ','); };
+  const daftar = nilai.flatMap(function (r) {
+    const n = {}; r.siswa.forEach(function (s) { n[s.id] = s.nilai; });
+    return r.tugas.map(function (t) { return { kategori: t.kategori, tenggat: t.tenggat, id: t.id, n: n }; });
+  }).sort(function (a, b) { return a.tenggat.localeCompare(b.tenggat); });
+  const ambil = function (id, saring) {
+    return daftar.filter(saring).map(function (t) { return t.n[id] && t.n[id][t.id].e; }).filter(function (e) { return e != null; });
+  };
+  /* isi: { id: { v: angka pembanding, ket } }; yang tertinggi menang, nilai sama menang bersama */
+  const catat = function (kunci, isi, layak) {
+    const ids = Object.keys(isi).filter(function (id) { return !layak || layak(isi[id]); });
+    const puncak = Math.max.apply(null, ids.map(function (id) { return isi[id].v; })), ket = {};
+    Object.keys(isi).forEach(function (id) { ket[id] = isi[id].ket; });
+    hasil[kunci] = { juara: ids.filter(function (id) { return isi[id].v === puncak; }), ket: ket };
+  };
+  /* siswa yang nilainya kurang dari separuh nilai teman sekelas tidak dibandingkan, supaya satu nilai 100 tidak langsung menang */
+  const banding = function (kunci, saring, hitung, layak) {
+    const v = {}, isi = {};
+    siswa.forEach(function (s) { v[s.id] = ambil(s.id, saring); });
+    const maks = Math.max.apply(null, [0].concat(siswa.map(function (s) { return v[s.id].length; })));
+    siswa.forEach(function (s) { const x = v[s.id].length && v[s.id].length * 2 >= maks ? hitung(v[s.id], s) : null; if (x) isi[s.id] = x; });
+    catat(kunci, isi, layak);
+  };
+  const rata = function (v) { const x = bulat_(avg_(v)); return { v: x, ket: 'Rata-rata ' + koma(x) }; };
+  const ujian = function (t) { return ['UH', 'PTS', 'PAS'].indexOf(t.kategori) >= 0; };
+  banding('akhir', function () { return true; }, function (v, s) {
+    const a = nilai.map(function (r) { return (r.siswa.find(function (x) { return x.id === s.id; }) || {}).akhir; }).filter(function (x) { return x != null; });
+    if (!a.length) return null;
+    const x = bulat_(avg_(a)); return { v: x, ket: (a.length > 1 ? 'Rata-rata nilai akhir ' : 'Nilai akhir ') + koma(x) };
+  });
+  banding('harian', function (t) { return !ujian(t); }, rata);
+  banding('ulangan', function (t) { return t.kategori === 'UH'; }, rata);
+  banding('naik', function () { return true; }, function (v) {
+    if (v.length < 4) return null;
+    const n = Math.floor(v.length / 2), a = bulat_(avg_(v.slice(0, n))), b = bulat_(avg_(v.slice(-n)));
+    return { v: bulat_(b - a), ket: b > a ? 'Rata-rata naik dari ' + koma(a) + ' menjadi ' + koma(b) : b < a ? 'Rata-rata turun dari ' + koma(a) + ' menjadi ' + koma(b) : 'Rata-rata tetap ' + koma(a) };
+  }, function (x) { return x.v > 0; });
+  const jumlah = {};
+  let tugasAwal = 0;
+  kumpul.forEach(function (r) {
+    tugasAwal += r.tugasAwal;
+    r.siswa.forEach(function (s) { const j = jumlah[s.id] = jumlah[s.id] || { tepat: 0, lewat: 0, awal: 0 }; ['tepat', 'lewat', 'awal'].forEach(function (k) { j[k] += s[k]; }); });
+  });
+  const tepat = {}, awal = {}, hadir = {};
+  siswa.forEach(function (s) {
+    const j = jumlah[s.id] || { tepat: 0, lewat: 0, awal: 0 }, n = j.tepat + j.lewat, hari = s.H + s.I + s.S + s.A;
+    // semua yang memenuhi syarat menang bersama, jadi angka pembandingnya 1 atau 0
+    if (n) tepat[s.id] = { v: !j.lewat && j.tepat >= 3 ? 1 : 0, ket: j.lewat ? j.tepat + ' dari ' + n + ' tugas tepat waktu' : 'Semua ' + n + ' tugas tepat waktu' };
+    if (j.awal) awal[s.id] = { v: j.awal, ket: 'Pengumpul pertama di ' + j.awal + ' dari ' + tugasAwal + ' tugas' };
+    if (hari) hadir[s.id] = { v: s.H === hari && hari >= 5 ? 1 : 0, ket: 'Hadir ' + (s.H === hari ? 'semua ' + hari : s.H + ' dari ' + hari) + ' ' + satuan };
+  });
+  const ada = function (x) { return x.v > 0; };
+  catat('tepat', tepat, ada); catat('awal', awal, function (x) { return x.v >= 2; }); catat('hadir', hadir, ada);
+  return hasil;
+}
+
 /* --- game biologi: skor, papan skor kelas, soal dari guru (mode demo; di Supabase dihitung server) --- */
 function kirimSkor(token, game, skor) {
   const u = auth_(token, 'siswa');
@@ -4269,6 +4354,7 @@ const API = {
   },
 
   async rekapNilai(t, k) { await snap(SEGAR); return rekapNilai(t, k); },
+  async rekapKumpul(t, k) { await snap(SEGAR); return rekapKumpul(t, k); },
   async tabelNilai(t, k) { await snap(SEGAR); return tabelNilai(t, k); },
   async daftarRemedial(t, k) { await snap(SEGAR); return daftarRemedial(t, k); },
   async simpanRemedial(t, id, daftar) {
@@ -4839,6 +4925,7 @@ function kembali_(){
   if ($('#edSoal') && S.soalTugas.jenis !== 'latihan') return pindah_(() => act.pantau(S.soalTugas.id));
   if (($('.grid-jp') && S.jpHari.length) || $('#invSimpan:not([hidden])')) return aksiWali.batalUbah();
   if ($('#bina') && S.binaUbah) return aksiWali.ubahBina('');
+  if ($('#apresiasi') && S.aprUbah) return aksiWali.ubahApresiasi(false);
   if (TEMPAT.endsWith('/')) return go(TEMPAT.slice(0, -1));
   history.back();
 }
@@ -5214,7 +5301,7 @@ const keTSV = rows => rows.map(r => r.map(v => String(v == null ? '' : v).replac
 /* Hasil pembacaan data untuk halaman yang sudah ditinggalkan diabaikan, supaya tidak menimpa menu yang sedang dibuka.
    Penyimpanan dan unduhan tidak termasuk: keduanya tetap diselesaikan. */
 let LANGKAH = 0;
-const BACA_ = new Set(['guruData', 'daftarSemester', 'dasbor', 'siswaData', 'daftarSiswa', 'fotoKelas', 'monitor', 'rekapNilai', 'daftarRemedial', 'deskripsiRapor', 'dataDeskripsi',
+const BACA_ = new Set(['guruData', 'daftarSemester', 'dasbor', 'siswaData', 'daftarSiswa', 'fotoKelas', 'monitor', 'rekapNilai', 'rekapKumpul', 'daftarRemedial', 'deskripsiRapor', 'dataDeskripsi',
   'presensiHari', 'rekapPresensi', 'rekapSemester', 'laporanOrtu', 'dataSikap', 'dataGame', 'dataWali', 'dataDiri', 'dataBank', 'dataKisi', 'dataKetik', 'isiKetik', 'bahanTukin', 'dataTukin', 'dataTerhapus']);
 function call(fn, ...args){
   busy(true);
@@ -5426,7 +5513,7 @@ function keluar(diam, yakin){
 }
 function go(tab, yakin, mundur){
   if (!yakin && adaUbah_()) return pindah_(() => go(tab, true));
-  S.waliUbah = false; S.binaUbah = ''; S.aturBuka = {};
+  S.waliUbah = false; S.binaUbah = ''; S.aprUbah = false; S.aturBuka = {};
   const kini = semesterKini_();
   if (kini !== S.semKini){ SEMESTER_AKTIF = S.semKini = kini; S.g = null; tampilSemester(); } // aplikasi masih terbuka saat semester berganti
   tinggalkanUjian_(); modeUjian_(false);
@@ -6387,10 +6474,11 @@ async function gWali(){
     return;
   }
   const tiapMapel = fn => Promise.all(mapelKelas_(kelas.id).map(fn));
-  const [siswa, nilai, hadir, sikap] = await Promise.all([call('daftarSiswa', t, kelas.id), tiapMapel(k => call('rekapNilai', t, k.id)),
+  const [siswa, nilai, kumpul, hadir, sikap] = await Promise.all([call('daftarSiswa', t, kelas.id), tiapMapel(k => call('rekapNilai', t, k.id)), tiapMapel(k => call('rekapKumpul', t, k.id)),
     tiapMapel(k => call('rekapSemester', t, k.id, SEMESTER_AKTIF)), call('dataSikap', t, kelas.id)]);
   if (S.tab !== 'wali') return;
-  S.w = Object.assign(rekapWali_(w, SEMESTER_AKTIF, { siswa, nilai, hadir, sikap }), { kelas: kelas, d: w });
+  S.w = Object.assign(rekapWali_(w, SEMESTER_AKTIF, { siswa, nilai, hadir, sikap }), { kelas: kelas, d: w, sikap: sikap.siswa });
+  S.w.hitung = hitungApresiasi_(S.w.siswa, nilai, kumpul, S.w.dariMapel ? 'pertemuan' : 'hari');
   if (!S.waliTgl) S.waliTgl = hariIni();
   if (!TAB_WALI.some(x => x[0] === S.waliTab)) S.waliTab = 'ringkas';
   const isi = { ringkas: waliRingkas_, hadir: waliHadir_, siswa: waliSiswa_, jurnal: waliJurnal_, bina: waliBina_, struktur: waliStruktur_, jadwal: waliJadwal_, denah: waliDenah_, tatib: waliTatib_, barang: waliBarang_ }[S.waliTab];
@@ -6422,7 +6510,43 @@ function waliRingkas_(w){
     ${ultah.length ? `<div class="card"><h2>Ulang tahun bulan ini</h2><p style="margin:0">${ultah.map(s => `${esc(s.nama)} <span class="muted">(${+s.bio.tglLahir.slice(8)} ${namaBulan(hariIni().slice(0, 7)).split(' ')[0]})</span>`).join(', ')}</p></div>` : ''}
     <div class="card"><div class="baris"><span>Nomor orang tua yang belum diisi</span><b>${tanpaHp} siswa</b></div></div>
     <div class="card"><h2>Laporan wali kelas</h2><p class="muted small">Berisi seluruh data di menu ini untuk semester aktif. Laporan Word dilengkapi otomatis dengan sampul, kata pengantar, pendahuluan, penutup, dan kolom tanda tangan.</p>
-      <div class="row"><button class="btn" onclick="aksiWali.unduhLaporan()">Unduh laporan (Word)</button><button class="btn sec" onclick="aksiWali.unduh()">Unduh Excel</button></div></div>`;
+      <div class="row"><button class="btn" onclick="aksiWali.unduhLaporan()">Unduh laporan (Word)</button><button class="btn sec" onclick="aksiWali.unduh()">Unduh Excel</button></div></div>
+    <div class="card" id="apresiasi">${isiApresiasi_(w)}</div>`;
+}
+
+/* Apresiasi siswa: [kunci, nama, 'data' (dihitung otomatis) | 'sikap' (dipilih wali kelas), dasar penilaian | aspek Catatan Sikap yang jadi petunjuk].
+   Tersimpan di info['apresiasi:<semester>'] = { pilih: { kunci: { siswa: [id], ket } }, lain: [{ id, nama }] }; kategori 'data' tanpa pilih = ikut hitungan. */
+const APRESIASI = [['akhir', 'Nilai akhir tertinggi', 'data', 'Nilai akhir di mapel Anda.'],
+  ['harian', 'Nilai harian tertinggi', 'data', 'Rata-rata nilai harian, tugas, dan kuis.'],
+  ['ulangan', 'Nilai ulangan tertinggi', 'data', 'Rata-rata ulangan harian.'],
+  ['naik', 'Nilai paling meningkat', 'data', 'Rata-rata paruh akhir dibandingkan paruh awal semester, minimal 4 nilai.'],
+  ['tepat', 'Selalu tepat waktu mengumpulkan tugas', 'data', 'Semua tugas dan kuis terkirim sebelum tenggat, minimal 3.'],
+  ['awal', 'Paling awal mengumpulkan tugas', 'data', 'Paling sering menjadi pengumpul pertama, minimal 2 kali. Tugas kelompok tidak dihitung.'],
+  ['hadir', 'Kehadiran 100%', 'data', 'Tanpa izin, sakit, atau alpa, minimal 5 hari tercatat.'],
+  ['aktif', 'Siswa paling aktif', 'sikap', ['Keaktifan']], ['sopan', 'Siswa paling sopan', 'sikap', ['Sopan santun']], ['jujur', 'Siswa paling jujur', 'sikap', ['Kejujuran']],
+  ['rajin', 'Siswa paling rajin', 'sikap', ['Disiplin']], ['dedikasi', 'Siswa paling berdedikasi', 'sikap', ['Tanggung jawab']], ['baca', 'Siswa paling rajin membaca', 'sikap', []],
+  ['tolong', 'Siswa paling suka menolong', 'sikap', ['Kepedulian', 'Kerja sama']], ['bersih', 'Siswa paling peduli kebersihan', 'sikap', []], ['pimpin', 'Pemimpin yang baik', 'sikap', []]];
+const kunciApresiasi_ = () => 'apresiasi:' + SEMESTER_AKTIF;
+/** Semua kategori beserta penerimanya: [{ kunci, nama, data, dasar, lain, otomatis, siswa: [{ id, nama, ket }], ket }]. */
+function apresiasiKelas_(w){
+  const a = w.d.info[kunciApresiasi_()] || {}, pilih = a.pilih || {};
+  return APRESIASI.concat((a.lain || []).map(x => [x.id, x.nama, 'lain', []])).map(([kunci, nama, jenis, dasar]) => {
+    const p = pilih[kunci], h = jenis === 'data' ? w.hitung[kunci] : { juara: [], ket: {} }, ids = p ? p.siswa : h.juara;
+    return { kunci, nama, data: jenis === 'data', dasar, lain: jenis === 'lain', otomatis: jenis === 'data' && !p, ket: (p && p.ket) || '',
+      siswa: w.siswa.filter(s => ids.includes(s.id)).map(s => ({ id: s.id, nama: s.nama, ket: (p && p.ket) || h.ket[s.id] || '' })) };
+  });
+}
+/** Keterangan satu kategori: sekali saja bila sama untuk semua penerima, selain itu per nama. */
+const ketApresiasi_ = x => { const k = [...new Set(x.siswa.map(s => s.ket))]; return k.length < 2 ? k[0] || '' : x.siswa.filter(s => s.ket).map(s => `${s.nama}: ${s.ket}`).join('\n'); };
+function isiApresiasi_(w){
+  const semua = apresiasiKelas_(w), ubah = !!S.aprUbah, kosong = semua.filter(x => !x.siswa.length);
+  return `<div class="item-head"><h2>Apresiasi siswa</h2>${ubah ? '<span class="small muted">Sedang diubah</span>' : ''}</div>
+    <p class="muted small" style="margin:0 0 4px">Semester ${esc(namaSemester_(SEMESTER_AKTIF))}. Nilai, tugas, dan kehadiran dihitung otomatis; sikap Anda yang memilih. Ikut tercetak di bagian akhir laporan Word. Tidak terlihat oleh siswa.</p>
+    ${(ubah ? semua : semua.filter(x => x.siswa.length)).map(x => `<div class="apr"><div class="grow"><div class="apr-j">${esc(x.nama)}</div>
+        ${x.siswa.length ? `<b>${x.siswa.map(s => esc(s.nama)).join(', ')}</b><div class="small muted" style="white-space:pre-line">${esc(ketApresiasi_(x))}</div>` : `<span class="muted">${x.otomatis ? 'Belum ada yang memenuhi' : 'Belum dipilih'}</span>`}</div>
+      ${ubah ? `<div class="row">${x.lain ? `<button class="btn danger sm" onclick="aksiWali.hapusApresiasi('${x.kunci}')">Hapus</button>` : ''}<button class="btn sec sm" aria-label="Pilih siswa untuk ${esc(x.nama)}" onclick="aksiWali.apresiasi('${x.kunci}')">${x.siswa.length ? 'Ganti' : 'Pilih'}</button></div>` : ''}</div>`).join('') || '<p class="muted" style="margin:10px 0">Belum ada apresiasi di semester ini.</p>'}
+    ${!ubah && kosong.length ? `<p class="small muted" style="margin:10px 0 0">Belum terisi dan tidak ikut di laporan: ${kosong.map(x => esc(x.nama)).join(', ')}.</p>` : ''}
+    ${w.siswa.length ? `<div class="row" style="margin-top:12px"><button class="btn ${ubah ? '' : 'sec '}sm" onclick="aksiWali.ubahApresiasi(${!ubah})">${ubah ? 'Selesai mengubah' : 'Pilih siswa'}</button><button class="btn sec sm" onclick="aksiWali.kategoriApresiasi()">+ Tambah kategori</button></div>` : ''}`;
 }
 
 async function waliHadir_(w){
@@ -6716,7 +6840,7 @@ function laporanWali_(w, ttd){
 
   const pengantar = pWord_('KATA PENGANTAR', { gaya: 'Heading1', rata: 'center', sesudah: 240 }) + (madrasah ? pWord_("Assalamu'alaikum warahmatullahi wabarakatuh.", { ukuran: 24, spasi: 360, sesudah: 80 }) : '') +
     alinea(`Puji syukur ke hadirat ${madrasah ? 'Allah Swt.' : 'Tuhan Yang Maha Esa'} atas rahmat dan karunia-Nya sehingga Laporan Wali Kelas ${w.kelas.nama}${diSekolah} Semester ${sem} ini dapat disusun.`) +
-    alinea(`Laporan ini memuat identitas dan data siswa, kehadiran, jurnal kegiatan wali kelas, pembinaan, prestasi, struktur kelas, jadwal, denah duduk, tata tertib, komitmen, dan inventaris kelas. Laporan ini disusun sebagai pertanggungjawaban pelaksanaan tugas wali kelas selama satu semester.`) +
+    alinea(`Laporan ini memuat identitas dan data siswa, kehadiran, jurnal kegiatan wali kelas, pembinaan, prestasi, struktur kelas, jadwal, denah duduk, tata tertib, komitmen, inventaris kelas, dan apresiasi siswa. Laporan ini disusun sebagai pertanggungjawaban pelaksanaan tugas wali kelas selama satu semester.`) +
     alinea(`Terima kasih kami sampaikan kepada kepala ${lembaga}, para guru, tenaga kependidikan, orang tua atau wali siswa, serta seluruh siswa ${kelasIni} atas dukungan dan kerja samanya.`) +
     alinea('Kami menyadari laporan ini masih memiliki kekurangan. Saran dan masukan yang membangun sangat kami harapkan untuk perbaikan pada masa mendatang.') +
     (madrasah ? pWord_("Wassalamu'alaikum warahmatullahi wabarakatuh.", { ukuran: 24, spasi: 360 }) : '') + pWord_('') +
@@ -6795,12 +6919,16 @@ function laporanWali_(w, ttd){
   const inv = info_.inventaris || [];
   const barang = judul('Inventaris Kelas') + tabel([['No', 560, 1], ['Nama barang', 3078], ['Jumlah', 900, 1], ['Baik', 800, 1], ['Rusak ringan', 900, 1], ['Rusak berat', 900, 1], ['Keterangan', 2500]],
     inv.map((x, i) => [i + 1, x.nama, jumlahBarang_(x), x.baik, x.ringan, x.berat, x.ket]), 'Belum ada barang yang dicatat.');
+  const apr = apresiasiKelas_(w).filter(x => x.siswa.length);
+  const apresiasi = judul('Apresiasi Siswa') + (apr.length ? pWord_(`Sebagai bentuk penghargaan, wali kelas memberikan apresiasi kepada siswa ${kelasIni} berikut atas capaian dan sikapnya selama Semester ${sem}.`, { kiri: 480, rata: 'both', ukuran: 24, spasi: 320, sesudah: 120, lengket: true }) : '') +
+    tabel([['No', 560, 1], ['Apresiasi', 3000], ['Nama siswa', 3200], ['Keterangan', 2878]],
+      apr.map((x, i) => [i + 1, x.nama, x.siswa.map((s, n) => (x.siswa.length > 1 ? n + 1 + '. ' : '') + s.nama).join('\n'), ketApresiasi_(x)]), 'Belum ada apresiasi yang ditetapkan pada semester ini.');
   const angkaPenutup = [ps.length ? `rata-rata kehadiran siswa ${angka(ps.reduce((a, b) => a + b, 0) / ps.length)}%` : '', jurnalIni.length ? jurnalIni.length + ' kegiatan wali kelas' : '', binaIni.length ? binaIni.length + ' catatan pembinaan' : '', prestasiIni.length ? prestasiIni.length + ' prestasi siswa' : ''].filter(Boolean);
   const penutup = judul('Penutup', true) + alinea(`Demikian Laporan Wali Kelas ${w.kelas.nama}${diSekolah} Semester ${sem} ini disusun berdasarkan data dan kegiatan yang tercatat selama semester berjalan.${angkaPenutup.length ? ` Pada semester ini tercatat ${angkaPenutup.length > 1 ? angkaPenutup.slice(0, -1).join(', ') + (angkaPenutup.length > 2 ? ',' : '') + ' dan ' + angkaPenutup.slice(-1) : angkaPenutup[0]}.` : ''}`, 480) +
     alinea(`Semoga laporan ini bermanfaat sebagai bahan evaluasi dan perencanaan pembinaan ${kelasIni} pada masa mendatang. Atas perhatian, dukungan, dan kerja sama semua pihak, kami mengucapkan terima kasih.`, 480);
   const sah = pWord_('', { lengket: true }) + tabelWord_([5638, 4000], [[ttdWord_('Mengetahui,', jabatanKepala_(), ttd.kepala, ttd.nipKepala), ttdWord_(tempatTanggal_(), 'Wali Kelas ' + w.kelas.nama, S.user.nama, ttd.nipWali)]]);
 
-  return dokumenWord_([{ isi: sampul, sampul: true }, { isi: pengantar }, { isi: pendahuluan }, { isi: identitas }, { isi: siswa, mendatar: true }, { isi: hadir + jurnal }, { isi: bina, mendatar: true }, { isi: bagan + piket + jadwal, mendatar: true }, { isi: denah, mendatar: true }, { isi: tatib }, { isi: barang + penutup + sah }]);
+  return dokumenWord_([{ isi: sampul, sampul: true }, { isi: pengantar }, { isi: pendahuluan }, { isi: identitas }, { isi: siswa, mendatar: true }, { isi: hadir + jurnal }, { isi: bina, mendatar: true }, { isi: bagan + piket + jadwal, mendatar: true }, { isi: denah, mendatar: true }, { isi: tatib }, { isi: barang + apresiasi + penutup + sah }]);
 }
 
 async function dialogWali_(judul, isi, simpan, siap){
@@ -6822,13 +6950,14 @@ const lembarWali_ = {
   jadwal: w => [['Hari', 'Jam ke-', 'Mulai', 'Selesai', 'Mata pelajaran', 'Guru']].concat(jadwalKelas_(w).map(j => [NAMA_HARI[j.hari], j.jamKe || '', j.mulai, j.selesai, j.mapel, j.guru])),
   tatib: w => [['Tata tertib kelas']].concat(butirTatib_(w, 'aturan').map((t, i) => [`${i + 1}. ${t}`]), [[], ['Komitmen kelas']], butirTatib_(w, 'komitmen').map((t, i) => [`${i + 1}. ${t}`])),
   barang: w => [['Nama barang', 'Jumlah'].concat(KONDISI.map(k => k[1]), 'Keterangan')].concat((w.d.info.inventaris || []).map(b => [b.nama, jumlahBarang_(b)].concat(KONDISI.map(k => b[k[0]]), b.ket))),
+  apresiasi: w => [['Apresiasi', 'Nama siswa', 'Keterangan']].concat(apresiasiKelas_(w).flatMap(x => x.siswa.map(s => [x.nama, s.nama, s.ket]))),
   struktur: w => { const pk = w.d.info.piket || {};
     return [['Jabatan', 'Nama']].concat(susunanKelas_(w).map(x => [x.jabatan, x.nama]), [[], ['Hari piket', 'Nama']], [1, 2, 3, 4, 5, 6].map(h => [NAMA_HARI[h], w.siswa.filter(s => +pk[s.id] === h).map(s => s.nama).join(', ')])); }
 };
 const namaFileWali_ = awal => `${awal} ${S.w.kelas.nama} ${namaSemester_(SEMESTER_AKTIF)}`;
 
 const aksiWali = {
-  tab: t => jalan(async () => { if (!await bolehPindah_()) return; S.waliTab = t; S.binaUbah = ''; await gWali(); window.scrollTo(0, 0); }),
+  tab: t => jalan(async () => { if (!await bolehPindah_()) return; S.waliTab = t; S.binaUbah = ''; S.aprUbah = false; await gWali(); window.scrollTo(0, 0); }),
   pilih: id => jalan(async () => { await simpanWali_('aturWali', id); S.waliTab = 'ringkas'; toast('Kelas perwalian tersimpan'); await gWali(); }),
   ganti: () => jalan(async () => {
     const ok = await modal('Ganti kelas perwalian', `<label>Kelas<select id="wKelas">${kelasUtama_().map(k => `<option value="${k.id}" ${k.id === S.w.kelas.id ? 'selected' : ''}>${esc(k.nama)}</option>`).join('')}<option value="">Saya tidak lagi menjadi wali kelas</option></select></label>
@@ -6919,8 +7048,48 @@ const aksiWali = {
   selesai: id => jalan(async () => { await simpanWali_('simpanCatatanWali', Object.assign({}, S.w.d.catatan.find(c => c.id === id), { selesai: true })); toast('Ditandai selesai'); await gWali(); }),
   hapusBina: id => jalan(async () => { if (!await tanya('Hapus catatan pembinaan ini?')) return; await simpanWali_('hapusCatatanWali', id); toast('Catatan dihapus'); await gWali(); }),
 
+  /* apresiasi: dibaca ulang sebelum diubah supaya pilihan dari perangkat lain tidak tertimpa */
+  ubahApresiasi(v){ S.aprUbah = v; $('#apresiasi').innerHTML = isiApresiasi_(S.w); if (!v) $('#apresiasi').scrollIntoView({ block: 'nearest' }); },
+  async tulisApresiasi(ubah){
+    const k = kunciApresiasi_(), a = Object.assign({ pilih: {}, lain: [] }, (await call('dataWali', S.user.token)).info[k]);
+    ubah(a); await simpanWali_('simpanInfoWali', { [k]: a });
+  },
+  apresiasi: kunci => jalan(() => {
+    const w = S.w, x = apresiasiKelas_(w).find(a => a.kunci === kunci), h = x.data ? w.hitung[kunci] : null;
+    const positif = id => x.data ? 0 : ((w.sikap.find(s => s.id === id) || {}).catatan || []).filter(c => c.jenis === 'positif' && x.dasar.includes(c.aspek)).length;
+    const list = w.siswa.map(s => { const n = positif(s.id); return { s, n, juara: !!h && h.juara.includes(s.id), ket: h ? h.ket[s.id] || '' : n ? n + ' catatan sikap positif' : '' }; })
+      .sort((a, b) => b.juara - a.juara || b.n - a.n);
+    return dialogWali_(x.nama, `<div class="form">${x.data ? `<p class="small muted" style="margin:0">${esc(x.dasar)}</p>
+        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="aprAuto" style="margin:0" ${x.otomatis ? 'checked' : ''} onchange="aksiWali.aprAuto(this.checked)">Ikuti hitungan otomatis</label>`
+      : `<p class="small muted" style="margin:0">Boleh lebih dari satu siswa.${x.dasar.length ? ` Siswa dengan catatan sikap positif (${esc(x.dasar.join(', ').toLowerCase())}) ada di atas.` : ''}</p>`}
+      <div class="apr-daftar">${list.map(({ s, juara, ket }) => `<label><input type="checkbox" value="${s.id}" ${juara ? 'data-juara' : ''} ${x.siswa.some(p => p.id === s.id) ? 'checked' : ''} ${x.otomatis ? 'disabled' : ''}><span class="grow">${esc(s.nama)}${ket ? `<span class="small muted" style="display:block;font-weight:400">${esc(ket)}</span>` : ''}</span></label>`).join('')}</div>
+      ${x.data ? '' : `<label>Keterangan (opsional)<input id="aprKet" maxlength="150" value="${esc(x.ket)}" placeholder="Alasan singkat, ikut di laporan"></label>`}</div>`, async () => {
+      const auto = x.data && $('#aprAuto').checked, siswa = $$('.apr-daftar input:checked').map(el => el.value), ket = x.data ? '' : $('#aprKet').value.trim();
+      await aksiWali.tulisApresiasi(a => { if (auto || (!x.data && !siswa.length)) delete a.pilih[kunci]; else a.pilih[kunci] = ket ? { siswa, ket } : { siswa }; });
+      toast('Apresiasi tersimpan');
+    });
+  }),
+  aprAuto(v){ $$('.apr-daftar input').forEach(el => { el.disabled = v; if (v) el.checked = 'juara' in el.dataset; }); },
+  kategoriApresiasi: () => jalan(async () => {
+    const id = 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    let ada = false;
+    await dialogWali_('Tambah kategori apresiasi', '<div class="form"><label>Nama kategori<input id="aprNama" maxlength="80" placeholder="Misalnya: Siswa paling kreatif"></label></div>', async () => {
+      const nama = $('#aprNama').value.trim();
+      if (!nama) throw new Error('Isi nama kategorinya dulu.');
+      if (apresiasiKelas_(S.w).some(x => x.nama.toLowerCase() === nama.toLowerCase())) throw new Error('Kategori itu sudah ada.');
+      await aksiWali.tulisApresiasi(a => { a.lain = a.lain.filter(x => x.id !== id).concat({ id, nama }); });
+      ada = true; S.aprUbah = true;
+    });
+    if (ada) aksiWali.apresiasi(id); // langsung memilih siswanya
+  }),
+  hapusApresiasi: id => jalan(async () => {
+    if (!await tanya('Hapus kategori apresiasi ini?')) return;
+    await aksiWali.tulisApresiasi(a => { a.lain = a.lain.filter(x => x.id !== id); delete a.pilih[id]; });
+    toast('Kategori dihapus'); await gWali();
+  }),
+
   /* unduhan */
-  unduh: () => jalan(() => unduhXlsx(namaFileWali_('Administrasi Wali Kelas'), [['Data siswa', 'siswa'], ['Kehadiran', 'hadir'], ['Jurnal', 'jurnal'], ['Pembinaan & prestasi', 'bina'], ['Struktur & piket', 'struktur'], ['Jadwal pelajaran', 'jadwal'], ['Denah duduk', 'denah'], ['Tata tertib & komitmen', 'tatib'], ['Inventaris', 'barang']]
+  unduh: () => jalan(() => unduhXlsx(namaFileWali_('Administrasi Wali Kelas'), [['Data siswa', 'siswa'], ['Kehadiran', 'hadir'], ['Jurnal', 'jurnal'], ['Pembinaan & prestasi', 'bina'], ['Struktur & piket', 'struktur'], ['Jadwal pelajaran', 'jadwal'], ['Denah duduk', 'denah'], ['Tata tertib & komitmen', 'tatib'], ['Inventaris', 'barang'], ['Apresiasi siswa', 'apresiasi']]
     .map(x => ({ nama: x[0], rows: lembarWali_[x[1]](S.w) })))),
 
   unduhLaporan: () => jalan(async () => {
