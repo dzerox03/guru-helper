@@ -422,6 +422,17 @@ body.gelap .mt-tebal,body.gelap .mt-urut summary{color:#fff}
 .rekap-isi .angka-isa label{margin:0;width:54px;text-align:center;font-size:12px;font-weight:700}
 .rekap-isi .angka-isa input{padding:9px 4px;text-align:center;font-size:16px;margin-top:2px}
 .rekap-isi input.salah{border-color:var(--bad);background:var(--bad-soft)}
+.jrn-kartu.jrn-kosong{border:2px dashed var(--line);box-shadow:none}
+.jrn-bulan{margin-bottom:12px}
+.jrn-bulan>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.jrn-bulan>summary::-webkit-details-marker{display:none}
+.jrn-bulan>summary span{margin-left:auto}
+.jrn-bulan>summary::after{content:'›';font-size:24px;line-height:1;color:var(--muted);transition:transform .2s}
+.jrn-bulan[open]>summary{margin-bottom:10px}
+.jrn-bulan[open]>summary::after{transform:rotate(90deg)}
+.jrn-isian{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:10px}
+.jrn-isian label{margin:0}
+.jrn-isian .jrn-lebar{grid-column:1/-1}
 
 /* tabel */
 .tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card)}
@@ -2481,7 +2492,8 @@ function rekapSemester(token, idKelas, sem) {
   return { kelas: infoKelas_(k), semester: sem, namaSemester: namaSemester_(sem), bulan: bulan, pertemuanBulan: nBulan,
     pertemuan: man ? man.n : pert.length, manual: !!man, pertemuanHarian: pert.length, rataBulan: rataBulan, siswa: siswa };
 }
-/** Jurnal mengajar satu kelas untuk satu bulan ("2026-07") atau satu semester ("2026-1"). */
+/** Jurnal mengajar satu kelas untuk satu bulan ("2026-07") atau satu semester ("2026-1").
+    kosong = tanggal yang ada di jadwal mengajar sampai hari ini, bukan hari libur, tetapi belum tercatat. */
 function rekapJurnal(token, idKelas, periode) {
   const u = auth_(token, 'guru');
   const k = cekKelas_(u, idKelas);
@@ -2492,8 +2504,19 @@ function rekapJurnal(token, idKelas, periode) {
   siswaKelas_(idKelas, semesterPeriode_(periode)).forEach(function (s, i) { sk[s.id] = s; urut[s.id] = i; });
   const ab = ST.rowsMentah('Absen').filter(function (a) { return cocok(a) && sk[a.idSiswa]; })
     .sort(function (a, b) { return urut[a.idSiswa] - urut[b.idSiswa]; });
+  const ada = {}, jadwal = {}, kosong = [], semester = semesterPeriode_(periode), bulan = sem ? bulanSemester_(periode) : [periode];
+  ST.rowsMentah('Pertemuan').filter(cocok).forEach(function (p) { ada[p.tanggal] = true; });
+  ST.rowsMentah('Jadwal').filter(function (j) { return j.idKelas === idKelas && (j.semester || semester) === semester; })
+    .sort(function (a, b) { return String(a.mulai).localeCompare(String(b.mulai)); })
+    .forEach(function (j) { const h = jadwal[+j.hari] = jadwal[+j.hari] || []; if (j.jamKe && h.indexOf(j.jamKe) < 0) h.push(j.jamKe); });
+  bulan.forEach(function (b) {
+    for (let d = 1; d <= +akhirBulan_(b).slice(8); d++) {
+      const t = b + '-' + pad2_(d), h = jadwal[hariKe(t)];
+      if (h && t <= hariIni() && !ada[t] && !libur_(t)) kosong.push({ tanggal: t, jamKe: h.join(', ') });
+    }
+  });
   return {
-    kelas: infoKelas_(k),
+    kelas: infoKelas_(k), periode: periode, kosong: kosong,
     pertemuan: ST.rowsMentah('Pertemuan').filter(cocok).sort(function (a, b) { return a.tanggal.localeCompare(b.tanggal); })
       .map(function (p) {
         return { tanggal: p.tanggal, jamKe: p.jamKe, materi: p.materi, catatan: p.catatan,
@@ -6052,6 +6075,7 @@ async function gPresensi(idK){
     hitungHISA();
   } else if (S.presMode === 'semester'){
     const r = S.rekapSem = await call('rekapSemester', S.user.token, id, SEMESTER_AKTIF);
+    S.jurnal = await call('rekapJurnal', S.user.token, id, r.semester);
     const batas = +(load('batas_hadir') || 80);
     const NB = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
     const lb = r.bulan.map(b => NB[+b.slice(5) - 1]);
@@ -6079,14 +6103,15 @@ async function gPresensi(idK){
       </div>
       ${bawah.length ? `<div class="card" style="border-color:var(--bad)"><b style="color:var(--bad)">Perlu perhatian (${bawah.length} siswa)</b>
         <div class="small" style="margin-top:6px">${bawah.sort((a, b) => a.persen - b.persen).map(s => `${esc(s.nama)} <b>${s.persen}%</b> (A ${s.A}, S ${s.S}, I ${s.I})`).join(' · ')}</div></div>` : ''}
-      ${r.siswa.length ? `<div class="tbl-wrap"><table><thead><tr><th class="nama">Nama</th>${r.manual ? '' : lb.map(l => `<th>${l}</th>`).join('')}<th>H</th><th>I</th><th>S</th><th>A</th><th>% Hadir</th></tr></thead>
+      ${htmlJurnal_(S.jurnal)}
+      ${r.siswa.length ? `<h2 class="sec-title">Kehadiran siswa</h2><div class="tbl-wrap"><table><thead><tr><th class="nama">Nama</th>${r.manual ? '' : lb.map(l => `<th>${l}</th>`).join('')}<th>H</th><th>I</th><th>S</th><th>A</th><th>% Hadir</th></tr></thead>
         <tbody>${r.siswa.map(s => `<tr><td class="nama">${esc(s.nama)}</td>${r.manual ? '' : s.perBulan.map(sel).join('')}<td>${s.H}</td><td>${s.I || ''}</td><td>${s.S || ''}</td><td ${s.A ? 'class="bawah"' : ''}>${s.A || ''}</td>
           <td class="na ${s.persen != null && s.persen < batas ? 'bawah' : ''}">${s.persen == null ? '-' : s.persen + '%'}</td></tr>`).join('')}</tbody></table></div>`
         : '<div class="card"><p class="muted">Belum ada siswa.</p></div>'}
       ${r.pertemuan ? '' : '<p class="muted">Belum ada presensi tercatat di semester ini.</p>'}`;
   } else {
-    const [r, tb] = await Promise.all([call('rekapPresensi', S.user.token, id, S.presBulan), call('tabelPresensi', S.user.token, id, S.presBulan)]);
-    S.tabelPres = tb;
+    const [r, tb, jr] = await Promise.all(['rekapPresensi', 'tabelPresensi', 'rekapJurnal'].map(f => call(f, S.user.token, id, S.presBulan)));
+    S.tabelPres = tb; S.jurnal = jr;
     const ps = r.siswa.filter(s => s.persen != null).map(s => s.persen);
     const rata = ps.length ? Math.round(ps.reduce((a, b) => a + b, 0) / ps.length) : null;
     main.innerHTML = seg + chipsKelas(id, 'act.kelasPresensi') + `
@@ -6102,15 +6127,67 @@ async function gPresensi(idK){
       ${r.siswa.length ? `<div class="tbl-wrap"><table><thead><tr><th class="nama">Nama</th><th>H</th><th>I</th><th>S</th><th>A</th><th>% Hadir</th></tr></thead>
         <tbody>${r.siswa.map(s => `<tr><td class="nama">${esc(s.nama)}</td><td>${s.H}</td><td>${s.I || ''}</td><td>${s.S || ''}</td><td ${s.A ? 'class="bawah"' : ''}>${s.A || ''}</td>
           <td class="na ${s.persen != null && s.persen < 80 ? 'bawah' : ''}">${s.persen == null ? '-' : s.persen + '%'}</td></tr>`).join('')}</tbody></table></div>` : ''}
-      <h2 class="sec-title">Jurnal mengajar</h2>
-      ${r.pertemuan.length ? r.pertemuan.slice().reverse().map(p => `<div class="card item">
-        <div class="item-head"><b>${tglHari(p.tanggal)}</b>${p.jamKe ? `<span class="badge mute">Jam ${esc(p.jamKe)}</span>` : ''}</div>
-        <p class="pre">${p.materi ? esc(p.materi) : '<span class="muted">Materi belum diisi</span>'}</p>
-        ${p.catatan ? `<div class="catatan">${esc(p.catatan)}</div>` : ''}
-        <div class="row"><button class="btn sec sm" onclick="S.presMode='hari';S.presTgl='${p.tanggal}';gPresensi()">Buka / ubah</button></div>
-      </div>`).join('') : '<p class="muted">Belum ada pertemuan tercatat di bulan ini.</p>'}`;
+      ${htmlJurnal_(jr)}`;
   }
 }
+/* --- jurnal di rekap bulanan dan rekap semester: presensi harian muncul sendiri, yang kosong bisa dilengkapi --- */
+/** Pertemuan yang jurnalnya perlu dilengkapi: sudah presensi tetapi materinya kosong, atau terjadwal tetapi belum tercatat. */
+const jurnalKurang_ = r => r.pertemuan.filter(p => !p.materi).map(p => Object.assign({ ada: true }, p)).concat(r.kosong).sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+function htmlJurnal_(r){
+  const kurang = jurnalKurang_(r).length, isi = r.pertemuan.length - r.pertemuan.filter(p => !p.materi).length;
+  const semua = r.pertemuan.map(p => Object.assign({ ada: true }, p)).concat(r.kosong).sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+  const hadir = p => p.tidakHadir.length ? 'Tidak hadir: ' + p.tidakHadir.map(a => `${esc(a.nama)} (${UI_STATUS[a.status]})`).join(', ') : 'Semua siswa hadir';
+  const kartu = p => `<div class="card item jrn-kartu ${p.materi ? '' : 'jrn-kosong'}">
+    <div class="item-head"><b>${tglHari(p.tanggal)}</b>${p.jamKe ? `<span class="badge mute">Jam ${esc(p.jamKe)}</span>` : ''}</div>
+    <p class="pre">${p.materi ? esc(p.materi) : `<span class="muted">${p.ada ? 'Sudah presensi, jurnal belum diisi' : 'Ada di jadwal, belum presensi dan belum ada jurnal'}</span>`}</p>
+    ${p.catatan ? `<div class="catatan">${esc(p.catatan)}</div>` : ''}
+    ${p.ada ? `<p class="small muted" style="margin:8px 0 0">${hadir(p)}</p>` : ''}
+    <div class="row"><button class="btn ${p.materi ? 'sec ' : ''}sm" onclick="act.ubahJurnal('${p.tanggal}')">${p.materi ? 'Ubah jurnal' : 'Isi jurnal'}</button>
+      <button class="btn sec sm" onclick="act.bukaPresensi({presMode:'hari',presTgl:'${p.tanggal}'})">${p.ada ? 'Ubah presensi' : 'Isi presensi'}</button></div></div>`;
+  const bulan = [...new Set(semua.map(p => p.tanggal.slice(0, 7)))], buka = S.jurnalBuka || [];
+  const daftar = r.periode.length === 7 ? semua.map(kartu).join('') : bulan.map(b => {
+    const x = semua.filter(p => p.tanggal.slice(0, 7) === b), n = x.filter(p => !p.materi).length;
+    return `<details class="jrn-bulan" data-bulan="${b}" ${buka.includes(b) ? 'open' : ''}><summary><b>${namaBulan(b)}</b><span class="small muted">${x.length - n} terisi${n ? ` · ${n} belum` : ''}</span></summary>${x.map(kartu).join('')}</details>`;
+  }).join('');
+  return `<h2 class="sec-title" id="jurnalRekap">Jurnal mengajar</h2>
+    <div class="card"><b>${isi} jurnal terisi${kurang ? `, ${kurang} belum diisi` : ''}</b>
+      <p class="small muted" style="margin:4px 0 0">Presensi harian yang disimpan otomatis muncul di sini.${r.kosong.length ? ' Tanggal yang belum diisi diambil dari jadwal mengajar; lewati saja bila hari itu memang tidak mengajar.' : ''}</p>
+      <div class="row" style="margin-top:12px">${kurang ? `<button class="btn sm" onclick="gIsiJurnal()">Isi yang terlewat (${kurang})</button>` : ''}
+        <button class="btn ${kurang ? 'sec ' : ''}sm" onclick="act.ubahJurnal('')">+ Tambah jurnal</button></div></div>
+    ${daftar || '<p class="muted">Belum ada pertemuan tercatat.</p>'}`;
+}
+const barisJurnal_ = p => `<div class="card jrn-baris" data-tgl="${p.tanggal || ''}">
+  ${p.tanggal ? `<div class="item-head"><b>${tglHari(p.tanggal)}</b><span class="badge ${p.ada ? 'ok' : 'mute'}">${p.ada ? 'Sudah presensi' : 'Dari jadwal'}</span></div>` : ''}
+  <div class="jrn-isian">${p.tanggal ? '' : `<label>Tanggal<input type="date" data-j="tanggal" max="${hariIni()}"></label>`}
+    <label>Jam ke-<input data-j="jamKe" value="${esc(p.jamKe || '')}" placeholder="mis. 3–4"></label>
+    <label class="jrn-lebar">Materi yang diajarkan<textarea data-j="materi" rows="2" placeholder="mis. Struktur sel tumbuhan"></textarea></label>
+    <label class="jrn-lebar">Catatan (opsional)<input data-j="catatan" value="${esc(p.catatan || '')}"></label></div></div>`;
+/** Mengisi banyak jurnal sekaligus untuk bulan atau semester yang sedang dibuka. */
+function gIsiJurnal(){
+  const r = S.jurnal, kurang = jurnalKurang_(r);
+  setCrumb(S.label.presensi + ' / Isi jurnal yang terlewat'); window.scrollTo(0, 0);
+  main.innerHTML = `<div data-jaga="semua">
+    <div class="card"><h2 style="margin:0">${esc(r.kelas.nama)}</h2><div class="small muted">${r.periode.length === 7 ? namaBulan(r.periode) : 'Semester ' + esc(namaSemester_(r.periode))}</div>
+      <p class="small muted" style="margin:10px 0 0">Isi yang perlu saja, tanggal tanpa materi dilewati. Tanggal yang belum presensi akan tercatat sebagai pertemuan dengan semua siswa hadir. Bila ada yang tidak hadir, ubah lewat Presensi harian.</p></div>
+    <div id="jrnDaftar">${kurang.map(barisJurnal_).join('')}</div>
+    <button class="btn sec" onclick="act.barisJurnal()">+ Tanggal lain</button>
+    <div class="savebar"><button class="btn sec" onclick="go('presensi')">Batal</button><button class="btn" onclick="act.simpanJurnalBanyak(this)">Simpan jurnal</button></div></div>`;
+}
+/** Menyimpan jurnal tanpa mengubah presensi tanggal itu. daftar = [{ tanggal, jamKe, materi, catatan }]; sesudah(d) dipanggil tiap satu tersimpan. */
+async function simpanJurnal_(idKelas, daftar, sesudah){
+  const tk = S.user.token;
+  basi(); // presensi dibaca ulang, supaya perubahan dari perangkat lain tidak tertimpa
+  const lama = [];
+  for (const d of daftar) lama.push(await call('presensiHari', tk, idKelas, d.tanggal));
+  if (S.luring) throw new Error('Tidak ada sinyal. Jurnal belum disimpan, coba lagi saat sinyal kembali.');
+  for (let i = 0; i < daftar.length; i++){
+    const d = daftar[i];
+    await call('simpanPresensi', tk, idKelas, d.tanggal, { absen: lama[i].siswa.filter(s => s.status !== 'H').map(s => ({ idSiswa: s.id, status: s.status, ket: s.ket, bukti: s.bukti })),
+      jurnal: { jamKe: d.jamKe, materi: d.materi, catatan: d.catatan } });
+    if (sesudah) sesudah(d);
+  }
+}
+const cekTglJurnal_ = t => { if (!t) throw new Error('Tanggal wajib diisi.'); if (t > hariIni()) throw new Error(tglHari(t) + ' belum tiba.'); };
 /** Isi manual rekap satu semester, dipakai Presensi & Jurnal dan Wali Kelas.
     r = { menu: 'presensi' | 'wali', kelas, satuan: 'pertemuan' | 'hari sekolah', n, siswa: [{ id, nama, I, S, A }], simpan } */
 function gIsiRekap(r){
@@ -13061,6 +13138,57 @@ const act = {
     if (!rekap.length) throw new Error('Belum ada jurnal tercatat pada ' + nama + '.');
     unduhBlob_(dokumenJurnal_(rekap, nama, S.user.nama), 'Jurnal Mengajar ' + (semua ? 'Semua Kelas' : k.nama) + ' ' + nama + '.docx');
     toast('File Word diunduh');
+  }),
+  ubahJurnal: tanggal => jalan(async () => {
+    const r = S.jurnal, idKelas = r.kelas.id, cari = t => r.pertemuan.concat(r.kosong).find(p => p.tanggal === t);
+    const p = cari(tanggal) || { jamKe: '', materi: '', catatan: '' }, ada = r.pertemuan.includes(p);
+    const catatan = ada ? 'Presensi tanggal ini tidak berubah.' : 'Tanggal ini akan tercatat sebagai pertemuan dengan semua siswa hadir. Bila ada yang tidak hadir, ubah lewat Presensi harian.';
+    let tersimpan = '';
+    if (!await dialogIsi_(tanggal ? tglHari(tanggal) : 'Tambah jurnal', `<div class="form">
+      ${tanggal ? '' : `<label>Tanggal<input type="date" id="jrTgl" max="${hariIni()}"></label>`}
+      <label>Jam pelajaran ke-<input id="jrJam" value="${esc(p.jamKe)}" placeholder="mis. 3–4"></label>
+      <label>Materi yang diajarkan<textarea id="jrMateri" rows="3" placeholder="mis. Struktur sel tumbuhan">${esc(p.materi || '')}</textarea></label>
+      <label>Catatan kejadian (opsional)<textarea id="jrCatatan" rows="2">${esc(p.catatan || '')}</textarea></label>
+      <p class="small muted" style="margin:0">${catatan}</p></div>`, async () => {
+      const t = tanggal || $('#jrTgl').value, materi = $('#jrMateri').value.trim();
+      cekTglJurnal_(t);
+      if (!materi) throw new Error('Materi wajib diisi.');
+      if (!tanggal && (await call('presensiHari', S.user.token, idKelas, t)).sudah) throw new Error(tglHari(t) + ' sudah tercatat. Pakai tombol Ubah jurnal atau Isi jurnal di tanggal itu.');
+      await simpanJurnal_(idKelas, [{ tanggal: t, jamKe: $('#jrJam').value, materi, catatan: $('#jrCatatan').value }]);
+      tersimpan = t;
+    })) return;
+    toast('Jurnal ' + tglHari(tersimpan) + ' tersimpan');
+    S.jurnalBuka = $$('.jrn-bulan[open]').map(x => x.dataset.bulan).concat(tersimpan.slice(0, 7));
+    if (!tanggal && S.presMode === 'rekap') S.presBulan = tersimpan.slice(0, 7);
+    await gPresensi();
+  }),
+  barisJurnal(){
+    $('#jrnDaftar').insertAdjacentHTML('beforeend', barisJurnal_({}));
+    $('#jrnDaftar').lastElementChild.querySelector('input').focus();
+  },
+  simpanJurnalBanyak: btn => jalan(async () => {
+    const r = S.jurnal, daftar = [], dipakai = {};
+    r.pertemuan.forEach(p => { if (p.materi) dipakai[p.tanggal] = true; });
+    $$('.jrn-baris').forEach(el => {
+      const d = { tanggal: el.dataset.tgl, el }, salah = pesan => { el.scrollIntoView({ block: 'center' }); throw new Error(pesan); };
+      el.querySelectorAll('[data-j]').forEach(i => { d[i.dataset.j] = i.value.trim(); });
+      const catatanBaru = el.querySelector('[data-j=catatan]'), diisi = d.materi || catatanBaru.value !== catatanBaru.defaultValue;
+      if (!diisi) return;
+      if (!d.materi) salah((d.tanggal ? tglHari(d.tanggal) : 'Tanggal lain') + ': materi belum diisi.');
+      try { cekTglJurnal_(d.tanggal); } catch(e){ salah(e.message); }
+      if (dipakai[d.tanggal]) salah(tglHari(d.tanggal) + ' sudah ada jurnalnya.');
+      dipakai[d.tanggal] = true; daftar.push(d);
+    });
+    if (!daftar.length) throw new Error('Belum ada materi yang diisi.');
+    btn.disabled = true;
+    try {
+      for (const d of daftar.filter(d => !d.el.dataset.tgl))
+        if ((await call('presensiHari', S.user.token, r.kelas.id, d.tanggal)).jurnal.materi) throw new Error(tglHari(d.tanggal) + ' sudah ada jurnalnya.');
+      // yang sudah tersimpan hilang dari daftar, jadi bila sinyal putus di tengah tinggal melanjutkan sisanya
+      await simpanJurnal_(r.kelas.id, daftar, d => { dipakai[d.tanggal] = true; r.pertemuan = r.pertemuan.filter(p => p.tanggal !== d.tanggal).concat(d); d.el.remove(); });
+    } finally { btn.disabled = false; }
+    S.jurnalBuka = [...new Set(daftar.map(d => d.tanggal.slice(0, 7)))];
+    toast(daftar.length + ' jurnal tersimpan'); go('presensi', true);
   }),
   isiRekap: () => jalan(async () => {
     if (S.tanpaManual){ // mungkin SQL-nya baru saja dijalankan
