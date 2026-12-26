@@ -377,6 +377,10 @@ details.buat[open]>summary{margin-bottom:14px}
 .mt-fig>img[data-w]{max-height:none;height:auto}
 .mt-fig[data-l]{display:inline-block;vertical-align:top;margin:6px 5px;box-sizing:border-box}.mt-fig[data-l]>img{width:100%;min-height:40px;border-radius:10px}
 .mt-tulis .mt-fig[data-l]{padding:5px}.mt-fig[data-l] .mt-fig-alat{gap:4px}.mt-fig[data-l] .mt-fig-alat .btn{font-size:12px;padding:0 8px;min-height:36px;min-width:36px}.mt-fig[data-l] .mt-ukur{gap:4px;font-size:12px}.mt-fig[data-l] .mt-ukur b{min-width:32px}
+.mt-potong{position:relative;width:fit-content;margin:0 auto;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:move}
+.mt-potong>img{display:block;max-width:100%;max-height:52vh;pointer-events:none}
+.mt-potong>div{position:absolute;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 2000px rgba(0,0,0,.55);background:linear-gradient(#fff,#fff) 33.3% 0/1px 100% no-repeat,linear-gradient(#fff,#fff) 66.6% 0/1px 100% no-repeat,linear-gradient(#fff,#fff) 0 33.3%/100% 1px no-repeat,linear-gradient(#fff,#fff) 0 66.6%/100% 1px no-repeat}
+.mt-potong i{position:absolute;width:22px;height:22px;border:5px solid var(--sun,#ffb938)}
 .mt-ukur{display:flex!important;align-items:center;gap:10px;width:100%;max-width:340px;margin:0 auto;font-size:14px}
 .mt-ukur input{flex:1;min-width:0;padding:0;border:0;height:32px;accent-color:var(--pri)}.mt-ukur b{min-width:44px;text-align:right}
 .mt-urut{padding:4px 16px}
@@ -7431,7 +7435,7 @@ function hiasFigur_(wadah, sunting){
     f.className = 'mt-fig'; f.style.width = d.l ? `calc(${+d.w}% - 10px)` : '';
     f.innerHTML = (d.g ? `<img data-gbrm="${esc(d.g)}" alt="${esc(teks || 'Gambar materi')}" ${sunting ? '' : 'onclick="perbesarGambar_(this, \'Gambar materi\')"'}${+d.w && !d.l ? ` data-w style="width:${+d.w}%"` : ''}>` : isiVideo_({ id: d.yt, mulai: +d.t || 0, tegak: !!d.p }))
       + (teks ? `<figcaption>${esc(teks)}</figcaption>` : '')
-      + (sunting ? `<div class="mt-fig-alat">${d.g ? `<label class="mt-ukur">${d.l ? '' : 'Ukuran'}<input type="range" min="20" max="100" step="${d.l ? 1 : 5}" value="${+d.w || 100}" aria-label="Ukuran gambar" oninput="act.ukurFigur(this)"><b>${+d.w || 100}%</b></label>` : ''}${[...(d.l ? [['naik', '←', 'Pindah ke kiri'], ['turun', '→', 'Pindah ke kanan'], ['pisah', 'Pisahkan', '']] : [['naik', '↑', 'Pindah ke atas'], ['turun', '↓', 'Pindah ke bawah'], ...(d.g ? [['jajar', 'Sejajarkan', '']] : [])]), ['ket', d.l ? 'Teks' : 'Keterangan', d.l ? 'Keterangan' : ''], ['hapus', 'Hapus', '']].map(x =>
+      + (sunting ? `<div class="mt-fig-alat">${d.g ? `<label class="mt-ukur">${d.l ? '' : 'Ukuran'}<input type="range" min="20" max="100" step="${d.l ? 1 : 5}" value="${+d.w || 100}" aria-label="Ukuran gambar" oninput="act.ukurFigur(this)"><b>${+d.w || 100}%</b></label>` : ''}${[...(d.l ? [['naik', '←', 'Pindah ke kiri'], ['turun', '→', 'Pindah ke kanan'], ['pisah', 'Pisahkan', '']] : [['naik', '↑', 'Pindah ke atas'], ['turun', '↓', 'Pindah ke bawah'], ...(d.g ? [['jajar', 'Sejajarkan', '']] : [])]), ...(d.g ? [['potong', 'Potong', 'Potong gambar']] : []), ['ket', d.l ? 'Teks' : 'Keterangan', d.l ? 'Keterangan' : ''], ['hapus', 'Hapus', '']].map(x =>
           `<button type="button" class="btn ${x[0] === 'hapus' ? 'danger' : 'sec'} sm" ${x[2] ? `aria-label="${x[2]}"` : ''} onclick="act.aturFigur(this,'${x[0]}')">${x[1]}</button>`).join('')}</div>` : '');
     if (sunting) f.contentEditable = 'false';
   });
@@ -7772,6 +7776,43 @@ function bagiJajar_(isi){
     segarkanFigur_(f);
   });
   hiasFigur_($('#mtIsi'), true);
+}
+/** Dialog potong gambar. Kotaknya digeser, sisi dan sudutnya ditarik. Mengembalikan data gambar baru, atau '' bila tidak jadi. */
+async function potongGambar_(src){
+  const k = { x: 0, y: 0, w: 1, h: 1 }; let hasil = ''; // bagian yang disimpan, 0 sampai 1
+  await dialogIsi_('Potong gambar', `<p class="small muted" style="margin:0 0 12px">Tarik sudut atau sisi kotak. Geser bagian tengahnya untuk memindahkan kotak.</p>
+    <div class="mt-potong" id="mtPotong"><img alt="Gambar yang dipotong" src="${esc(src)}"><div>${['left:-2px;top:-2px;border-right:0;border-bottom:0', 'right:-2px;top:-2px;border-left:0;border-bottom:0', 'left:-2px;bottom:-2px;border-right:0;border-top:0', 'right:-2px;bottom:-2px;border-left:0;border-top:0'].map(x => `<i style="${x}"></i>`).join('')}</div></div>`, async () => {
+    if (k.w > .995 && k.h > .995) return;
+    const img = $('#mtPotong img'), W = img.naturalWidth, H = img.naturalHeight, c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(k.w * W)); c.height = Math.max(1, Math.round(k.h * H));
+    c.getContext('2d').drawImage(img, Math.round(k.x * W), Math.round(k.y * H), c.width, c.height, 0, 0, c.width, c.height);
+    hasil = await kecilkanGambar_(await new Promise(r => c.toBlob(r, 'image/png')));
+  }, 'Potong', () => {
+    const wadah = $('#mtPotong'), kotak = wadah.querySelector('div');
+    const gambar = () => { kotak.style.left = k.x * 100 + '%'; kotak.style.top = k.y * 100 + '%'; kotak.style.width = k.w * 100 + '%'; kotak.style.height = k.h * 100 + '%'; };
+    let t = null; gambar();
+    wadah.onpointerdown = e => {
+      if (t) return;
+      const r = wadah.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const sisi = (p, a, b) => { const j = Math.min(30, (b - a) / 3); return Math.abs(p - a) < j ? -1 : Math.abs(p - b) < j ? 1 : 0; }; // dekat sisi awal, akhir, atau di tengah
+      t = { id: e.pointerId, x: x, y: y, r: r, k: Object.assign({}, k), sx: sisi(x, k.x * r.width, (k.x + k.w) * r.width), sy: sisi(y, k.y * r.height, (k.y + k.h) * r.height) };
+      wadah.setPointerCapture(e.pointerId); e.preventDefault();
+    };
+    wadah.onpointermove = e => {
+      if (!t || e.pointerId !== t.id) return;
+      const geser = (p, l, sisi, d, min) => { // p = letak, l = panjang
+        const a = t.k[p], b = a + t.k[l];
+        if (!t.sx && !t.sy) k[p] = Math.max(0, Math.min(1 - t.k[l], a + d));
+        else if (sisi < 0) { k[p] = Math.max(0, Math.min(b - min, a + d)); k[l] = b - k[p]; }
+        else if (sisi > 0) k[l] = Math.max(min, Math.min(1 - a, t.k[l] + d));
+      };
+      geser('x', 'w', t.sx, (e.clientX - t.r.left - t.x) / t.r.width, Math.min(1, 40 / t.r.width));
+      geser('y', 'h', t.sy, (e.clientY - t.r.top - t.y) / t.r.height, Math.min(1, 40 / t.r.height));
+      gambar();
+    };
+    wadah.onpointerup = wadah.onpointercancel = e => { if (t && e.pointerId === t.id) t = null; };
+  });
+  return hasil;
 }
 function sisipVideo_(v, ket){
   const f = document.createElement('figure');
@@ -11636,6 +11677,15 @@ const act = {
     const f = btn.closest('figure'); catatMundur_();
     const baris = f.dataset.l ? jajaran_(f) : [f], lain = baris.filter(x => x !== f), ujung = baris[baris.length - 1];
     if (aksi === 'hapus') { f.remove(); if (lain.length) bagiJajar_(lain); }
+    else if (aksi === 'potong') {
+      const ini = S.tulis, src = GBR_SOAL[f.dataset.g];
+      if (!src) return toast('Gambarnya belum selesai dimuat. Tunggu sebentar, lalu coba lagi.', true);
+      const d = await potongGambar_(src);
+      if (!d) return;
+      const id = await call('simpanGambarMateri', S.user.token, d);
+      if (S.tulis !== ini || !f.isConnected) return;
+      GBR_SOAL[id] = d; f.dataset.g = id; segarkanFigur_(f); hiasFigur_($('#mtIsi'), true);
+    }
     else if (aksi === 'pisah') { ujung.after(f); bagiJajar_([f]); if (lain.length) bagiJajar_(lain); }
     else if (aksi === 'jajar') {
       const cari = arah => { let x = f[arah]; const lewat = []; while (x && x.tagName === 'P' && !x.textContent.trim() && !x.querySelector('figure')) { lewat.push(x); x = x[arah]; } return x && x.tagName === 'FIGURE' && x.dataset.g ? { x: x, lewat: lewat } : null; };
