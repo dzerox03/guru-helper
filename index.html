@@ -6224,7 +6224,8 @@ async function isiKelas_(id){
       <div class="row" style="margin-top:12px"><button class="btn" onclick="act.tambahSiswa()">+ Siswa</button>
         <button class="btn sec" onclick="act.editKelas('${id}')">Edit kelas</button>
         ${adaMapelLain_() ? `<button class="btn sec" onclick="act.tambahMapel('${id}')">+ Mapel</button>` : ''}
-        ${siswa.length ? `<button class="btn sec" onclick="act.pindahSiswa('${id}')">Pindah / naik kelas</button>` : ''}</div>
+        ${siswa.length ? `<button class="btn sec" onclick="act.pindahSiswa('${id}')">Pindah / naik kelas</button>
+        <button class="btn sec" onclick="act.unduhDiri(this)">Unduh data diri</button>` : ''}</div>
       ${mapel.length > 1 ? `<h3 style="margin:18px 0 0">Mapel di kelas ini</h3>${mapel.map(k => `<div class="baris"><div class="grow"><b>${esc(k.mapel || 'Belum diisi')}</b><div class="small muted">KKM ${k.setelan.kkm}</div></div>
         <button class="btn sec sm" onclick="act.ubahMapel('${k.id}')">Ubah</button>${k.induk ? `<button class="btn danger sm" onclick="act.hapusMapel('${k.id}')">Hapus</button>` : ''}</div>`).join('')}
         <p class="small muted" style="margin:8px 0 0">Daftar siswanya sama. Tugas, presensi, jadwal, dan nilai tiap mapel terpisah.</p>` : ''}
@@ -12575,6 +12576,17 @@ const act = {
     if (!await dialogHapus_(`Hapus mapel ${k.mapel} di ${k.namaKelas}`, [[d.pertemuan, 'jurnal mengajar dan rekap presensinya'], [d.jadwal, 'jadwal mengajar']],
       'KKM, bobot, dan deskripsi rapor mapel ini. Siswa dan mapel lain tidak berubah', () => call('hapusKelas', S.user.token, id))) return;
     toast('Mapel dihapus'); await isiKelas_(k.induk);
+  }),
+  /* Excel data diri satu kelas; diambil 6 siswa sekaligus supaya cepat tanpa membanjiri server */
+  unduhDiri: btn => jalan(async () => {
+    const siswa = S.kelasSiswa, kelas = S.g.kelas.find(k => k.id === S.kelasSel), data = [];
+    btn.disabled = true;
+    try {
+      for (let i = 0; i < siswa.length; i += 6) data.push(...await Promise.all(siswa.slice(i, i + 6).map(s => perluSql_(call('dataDiri', S.user.token, s.id)))));
+      if (!data.some(d => Object.keys(d).length)) { await info('Data diri masih kosong', `Belum ada siswa ${kelas.nama} yang mengisi. Siswa bisa mengisinya sendiri di menu Akun.`); return; }
+      await unduhXlsx('Data Diri Siswa ' + kelas.nama, [{ nama: 'Data diri', rows: [['No', 'NISN', 'Nama'].concat(DATA_DIRI.map(f => f[1]))]
+        .concat(siswa.map((s, i) => [i + 1, s.nis, s.nama].concat(DATA_DIRI.map(f => data[i][f[0]] ? isiDataDiri_(f[0], data[i][f[0]]) : '')))) }]);
+    } finally { btn.disabled = false; }
   }),
   lihatDiri: id => jalan(async () => {
     const s = S.kelasSiswa.find(x => x.id === id), d = await perluSql_(call('dataDiri', S.user.token, id)), wa = linkWA_(d.hp, '');
